@@ -1,6 +1,10 @@
 import { BookOpen, CalendarClock, GraduationCap, Inbox, Layers, LayoutTemplate, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
+import Link from "next/link";
+import { PaymentsTable } from "@/components/admin/payments/payments-table";
 import { countNewEnquiries } from "@/lib/admin/content/enquiries";
+import { paymentStats } from "@/lib/admin/payments/payments";
+import { formatINR } from "@/lib/format";
 import { requireRole } from "@/lib/auth/session";
 
 // The page reads the session to guard the route; see the layout.
@@ -8,19 +12,40 @@ export const instant = false;
 
 export default async function AdminHome() {
   const user = await requireRole(["admin"], "/admin");
-  const newEnquiries = await countNewEnquiries();
+  const [newEnquiries, stats] = await Promise.all([countNewEnquiries(), paymentStats()]);
   return (
     <>
       <h1 className="text-3xl font-extrabold">Welcome, {user.name.split(" ")[0]}</h1>
       <p className="mt-2 text-slate-600">Manage Aimers from here. Sections without a link arrive in later build steps.</p>
+      <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+        {[
+          ["Revenue today", formatINR(stats.revenueToday / 100)],
+          ["Revenue this month", formatINR(stats.revenueMonth / 100)],
+          ["Active enrolments", String(stats.activeEnrolments)],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-2xl border border-navy-100 bg-white p-5">
+            <dt className="text-sm font-semibold text-slate-600">{k}</dt>
+            <dd className="mt-1 text-3xl font-extrabold text-navy-900">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {stats.recent.length > 0 && (
+        <section aria-labelledby="recent-payments" className="mt-8">
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <h2 id="recent-payments" className="text-lg font-bold">Recent payments</h2>
+            <Link href="/admin/payments" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-700">All payments →</Link>
+          </div>
+          <PaymentsTable rows={stats.recent} caption="Recent payments" />
+        </section>
+      )}
       <ComingSoonGrid
         items={[
   { title: "Exam categories", description: "PAU CET, PPMET and the other exam groups.", icon: GraduationCap, href: "/admin/exam-categories" },
   { title: "Subjects & chapters", description: "Subjects, chapters and topics.", icon: Layers, href: "/admin/subjects" },
   { title: "Courses & batches", description: "Catalogue, prices and batches.", icon: BookOpen, href: "/admin/courses" },
   { title: "Faculty", description: "Teacher profiles and photos.", icon: UserSquare, href: "/admin/faculty" },
-  { title: "Students", description: "Accounts, enrolments and consent.", icon: Users },
-  { title: "Payments", description: "Online and offline payments.", icon: Receipt },
+  { title: "Students", description: "Accounts, enrolments and consent.", icon: Users, href: "/admin/students" },
+  { title: "Payments", description: "Online and offline payments, receipts and CSV export.", icon: Receipt, href: "/admin/payments" },
   { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock },
   { title: "Website content", description: "Homepage text, FAQs, resources and testimonials.", icon: LayoutTemplate, href: "/admin/website" },
   { title: "Announcements", description: "Notices on the website and, later, student dashboards.", icon: Megaphone, href: "/admin/announcements" },

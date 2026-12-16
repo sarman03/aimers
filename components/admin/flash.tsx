@@ -1,4 +1,11 @@
-const MESSAGES: Record<string, string> = { saved: "Saved.", created: "Created.", deleted: "Deleted." };
+const MESSAGES: Record<string, string> = {
+  saved: "Saved.",
+  created: "Created.",
+  deleted: "Deleted.",
+  recorded: "Payment recorded and the course activated.",
+  extended: "Payment recorded. The student's existing access was extended.",
+  granted: "Access granted.",
+};
 
 /** Shows a one-line confirmation after a redirect such as ?done=saved. */
 export async function Flash({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

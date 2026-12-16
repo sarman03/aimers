@@ -1,0 +1,60 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { adminActor } from "@/lib/admin/actor";
+import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
+import { enrolmentUpdateSchema, grantEnrolment, grantEnrolmentSchema, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
+import { recordGuardianConsentByAdmin } from "@/lib/auth/guardian-consent";
+
+const DONE: Record<string, string> = {
+  extend: "Validity updated.",
+  suspend: "Enrolment suspended. The student has lost access.",
+  reactivate: "Enrolment reactivated.",
+  move: "Moved to the new batch.",
+  refund: "Marked as refunded. Access removed. Remember to send the money back in your payment app or bank.",
+};
+
+export async function updateEnrolmentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const parsed = enrolmentUpdateSchema.safeParse(formValues(fd));
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    await updateEnrolment(String(fd.get("id")), parsed.data, actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  refresh();
+  return { ok: true, at: Date.now(), message: DONE[parsed.data.op] };
+}
+
+export async function grantEnrolmentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const parsed = grantEnrolmentSchema.safeParse(formValues(fd));
+  if (!parsed.success) return invalid(parsed.error);
+  try {
+    await grantEnrolment(parsed.data, actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  refresh();
+  return { ok: true, at: Date.now(), message: "Access granted." };
+}
+
+export async function setStudentStatusAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const status = fd.get("status") === "suspended" ? "suspended" : "active";
+  try {
+    await setStudentStatus(String(fd.get("id")), status, actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  refresh();
+  return { ok: true, at: Date.now(), message: status === "suspended" ? "Account suspended and signed out." : "Account reactivated." };
+}
+
+export async function recordConsentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  await recordGuardianConsentByAdmin(String(fd.get("id")), actor.id);
+  refresh();
+  return { ok: true, at: Date.now(), message: "Guardian consent recorded." };
+}

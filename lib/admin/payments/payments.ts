@@ -1,0 +1,161 @@
+import mongoose from "mongoose";
+import { z } from "zod";
+import { todayInIndia } from "@/lib/auth/age";
+import { writeAudit } from "@/lib/audit/write-audit";
+import { connectDB } from "@/lib/db/connect";
+import { Batch, Course, Enrolment, Payment, PAYMENT_STATUSES } from "@/lib/db/models";
+import { activateEnrolment } from "@/lib/payments/enrolment";
+import { METHOD_LABELS } from "@/lib/payments/student";
+import type { Actor } from "../actor";
+import { FieldError, NotFoundError } from "../errors";
+import { intField, objectId, optionalText } from "../form-data";
+import { findOrCreateStudent, usersCollection } from "../students/accounts";
+
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+export const OFFLINE_METHODS = ["bank_transfer", "upi_offline", "cash", "other"] as const;
+const PAGE_SIZE = 25;
+
+const istDayStart = (d: Date) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d)}T00:00:00+05:30`);
+
+export const offlinePaymentSchema = z.object({
+  studentEmail: z.email({ error: "Enter a valid email address" }).trim().toLowerCase(),
+  studentName: optionalText(100),
+  batchId: objectId,
+  amount: intField("Amount", 1, 1_000_000),
+  method: z.enum(OFFLINE_METHODS, { error: "Choose how they paid" }),
+  paidOn: z
+    .string({ error: "Enter the payment date" })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the payment date")
+    .refine((d) => d <= todayInIndia(), "The date can't be in the future"),
+  reference: optionalText(100),
+  note: optionalText(500),
+});
+export type OfflinePaymentInput = z.infer<typeof offlinePaymentSchema>;
+
+export async function recordOfflinePayment(
+  input: OfflinePaymentInput,
+  actor: Actor,
+): Promise<{ paymentId: string; studentId: string; createdStudent: boolean; extended: boolean }> {
+  await connectDB();
+  const batch = await Batch.findById(input.batchId).lean();
+  if (!batch) throw new FieldError("batchId", "This batch no longer exists");
+  const student = await findOrCreateStudent({ email: input.studentEmail, name: input.studentName }, actor);
+  const wasActive = await Enrolment.exists({ student: student.id, batch: batch._id, status: "active", validUntil: { $gt: new Date() } });
+  const p = await Payment.create({
+    student: student.id, course: batch.course, batch: batch._id, amount: input.amount * 100, method: input.method, gateway: "none",
+    reference: input.reference, note: input.note, paidAt: new Date(`${input.paidOn}T12:00:00+05:30`), recordedBy: actor.id,
+  });
+  const { receiptNo } = await activateEnrolment(p._id.toString());
+  await writeAudit({
+    actorId: actor.id, actorRole: actor.role, action: "payment.offline_recorded", targetType: "payment", targetId: p._id.toString(),
+    meta: { student: student.id, batch: input.batchId, amount: input.amount, method: input.method, receiptNo },
+  });
+  return { paymentId: p._id.toString(), studentId: student.id, createdStudent: student.created, extended: !!wasActive };
+}
+
+export type AdminPaymentRow = {
+  id: string; receiptNo: string | null; date: string; amount: number; method: string; status: PaymentStatus; reference: string;
+  student: { id: string; name: string; email: string }; course: string; batch: string;
+};
+
+async function studentIdsMatching(q: string): Promise<mongoose.Types.ObjectId[]> {
+  const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+  const users = await usersCollection().find({ $or: [{ email: rx }, { name: rx }, { mobile: rx }] }, { projection: { _id: 1 } }).limit(500).toArray();
+  return users.map((u) => u._id as mongoose.Types.ObjectId);
+}
+
+async function buildFilter(opts: { status?: PaymentStatus | "all"; q?: string; studentId?: string }) {
+  const filter: Record<string, unknown> = {};
+  if (opts.status && opts.status !== "all") filter.status = opts.status;
+  if (opts.studentId) filter.student = new mongoose.Types.ObjectId(opts.studentId);
+  const q = opts.q?.trim();
+  if (q) {
+    const or: Record<string, unknown>[] = [{ student: { $in: await studentIdsMatching(q) } }, { receiptNo: q.toUpperCase() }];
+    if (q.length >= 3) or.push({ reference: new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") });
+    filter.$or = or;
+  }
+  return filter;
+}
+
+async function toRows(docs: Awaited<ReturnType<typeof findPayments>>): Promise<AdminPaymentRow[]> {
+  const [users, courses, batches] = await Promise.all([
+    usersCollection().find({ _id: { $in: docs.map((d) => d.student) } }, { projection: { name: 1, email: 1 } }).toArray(),
+    Course.find({ _id: { $in: docs.map((d) => d.course) } }, { title: 1 }).lean(),
+    Batch.find({ _id: { $in: docs.map((d) => d.batch) } }, { name: 1 }).lean(),
+  ]);
+  const u = new Map(users.map((x) => [x._id.toString(), x]));
+  const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
+  const b = new Map(batches.map((x) => [x._id.toString(), x.name]));
+  return docs.map((d) => {
+    const user = u.get(d.student.toString());
+    return {
+      id: d._id.toString(),
+      receiptNo: d.receiptNo ?? null,
+      date: (d.paidAt ?? d.createdAt ?? new Date()).toISOString(),
+      amount: d.amount,
+      method: d.method,
+      status: (d.status ?? "created") as PaymentStatus,
+      reference: d.reference ?? "",
+      student: { id: d.student.toString(), name: String(user?.name ?? "Deleted user"), email: String(user?.email ?? "") },
+      course: c.get(d.course.toString()) ?? "Course removed",
+      batch: b.get(d.batch.toString()) ?? "Batch removed",
+    };
+  });
+}
+
+function findPayments(filter: Record<string, unknown>, skip = 0, limit = 0) {
+  return Payment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean();
+}
+
+export async function listPaymentsAdmin(opts: { status: PaymentStatus | "all"; q?: string; page?: number; studentId?: string }) {
+  await connectDB();
+  const page = Math.max(1, Math.floor(opts.page ?? 1) || 1);
+  const filter = await buildFilter(opts);
+  const [docs, total] = await Promise.all([findPayments(filter, (page - 1) * PAGE_SIZE, PAGE_SIZE), Payment.countDocuments(filter)]);
+  return { rows: await toRows(docs), total, pageSize: PAGE_SIZE };
+}
+
+export async function getPaymentAdmin(id: string): Promise<AdminPaymentRow> {
+  if (!mongoose.isValidObjectId(id)) throw new NotFoundError("This payment");
+  await connectDB();
+  const doc = await Payment.findById(id).lean();
+  if (!doc) throw new NotFoundError("This payment");
+  return (await toRows([doc]))[0];
+}
+
+export async function paymentStats(now = new Date()) {
+  await connectDB();
+  const today = istDayStart(now);
+  const ym = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" }).format(now);
+  const month = new Date(`${ym}-01T00:00:00+05:30`);
+  const sum = async (from: Date) =>
+    (await Payment.aggregate<{ t: number }>([{ $match: { status: "paid", paidAt: { $gte: from } } }, { $group: { _id: null, t: { $sum: "$amount" } } }]))[0]?.t ?? 0;
+  const [revenueToday, revenueMonth, activeEnrolments, recent] = await Promise.all([
+    sum(today),
+    sum(month),
+    Enrolment.countDocuments({ status: "active", validUntil: { $gt: now } }),
+    findPayments({ status: "paid" }, 0, 5),
+  ]);
+  return { revenueToday, revenueMonth, activeEnrolments, recent: await toRows(recent) };
+}
+
+/** Spreadsheet-safe CSV: quotes every cell and defuses cells that Excel would treat as formulas. */
+export function toCsv(rows: (string | number)[][]): string {
+  const cell = (v: string | number) => {
+    let s = String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+  };
+  return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
+}
+
+export async function exportPaymentsCsv(opts: { status: PaymentStatus | "all"; q?: string }): Promise<string> {
+  await connectDB();
+  const rows = await toRows(await findPayments(await buildFilter(opts), 0, 10_000));
+  return toCsv([
+    ["Receipt no", "Date", "Student", "Email", "Course", "Batch", "Amount (Rs)", "Method", "Status", "Reference"],
+    ...rows.map((r) => [
+      r.receiptNo ?? "", todayInIndia(new Date(r.date)), r.student.name, r.student.email, r.course, r.batch, r.amount / 100, METHOD_LABELS[r.method] ?? r.method, r.status, r.reference,
+    ]),
+  ]);
+}

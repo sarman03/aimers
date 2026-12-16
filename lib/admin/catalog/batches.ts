@@ -1,0 +1,70 @@
+import { z } from "zod";
+import { writeAudit } from "@/lib/audit/write-audit";
+import { connectDB } from "@/lib/db/connect";
+import { Batch, Course } from "@/lib/db/models";
+import type { Actor } from "../actor";
+import { istDate, toDateInput } from "../dates";
+import { NotFoundError } from "../errors";
+import { checkbox, optionalInt, requiredText } from "../form-data";
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
+
+export const batchSchema = z
+  .object({
+    name: requiredText("Batch name", 120),
+    startDate: day,
+    endDate: z.preprocess((v) => (typeof v === "string" ? v : ""), z.union([z.literal(""), day])),
+    isOpenForEnrolment: checkbox,
+    capacity: optionalInt("Capacity", 1, 100000),
+  })
+  .refine((v) => !v.endDate || v.endDate >= v.startDate, { path: ["endDate"], message: "End date must be on or after the start date" });
+export type BatchInput = z.infer<typeof batchSchema>;
+
+export type BatchRow = { id: string; name: string; startDate: string; endDate: string; isOpenForEnrolment: boolean; capacity: number | null };
+
+const audit = (actor: Actor, action: string, id: string, meta: Record<string, unknown> = {}) =>
+  writeAudit({ actorId: actor.id, actorRole: actor.role, action: `batch.${action}`, targetType: "batch", targetId: id, meta });
+
+const toDoc = (input: BatchInput) => ({
+  name: input.name,
+  startDate: istDate(input.startDate),
+  endDate: input.endDate ? istDate(input.endDate) : null,
+  isOpenForEnrolment: input.isOpenForEnrolment,
+  capacity: input.capacity,
+});
+
+export async function listBatchesAdmin(courseId: string): Promise<BatchRow[]> {
+  await connectDB();
+  const rows = await Batch.find({ course: courseId }).sort({ startDate: 1, name: 1 }).lean();
+  return rows.map((b) => ({
+    id: b._id.toString(),
+    name: b.name,
+    startDate: toDateInput(b.startDate),
+    endDate: toDateInput(b.endDate),
+    isOpenForEnrolment: b.isOpenForEnrolment ?? true,
+    capacity: b.capacity ?? null,
+  }));
+}
+
+export async function createBatch(courseId: string, input: BatchInput, actor: Actor): Promise<string> {
+  await connectDB();
+  if (!(await Course.exists({ _id: courseId }))) throw new NotFoundError("This course");
+  const doc = await Batch.create({ course: courseId, ...toDoc(input) });
+  await audit(actor, "created", doc._id.toString(), { course: courseId, name: input.name });
+  return doc._id.toString();
+}
+
+export async function updateBatch(id: string, input: BatchInput, actor: Actor): Promise<void> {
+  await connectDB();
+  const res = await Batch.updateOne({ _id: id }, { $set: toDoc(input) });
+  if (res.matchedCount === 0) throw new NotFoundError("This batch");
+  await audit(actor, "updated", id, { name: input.name, isOpenForEnrolment: input.isOpenForEnrolment });
+}
+
+/** Step 4 must refuse this while the batch has enrolments. */
+export async function deleteBatch(id: string, actor: Actor): Promise<void> {
+  await connectDB();
+  const doc = await Batch.findByIdAndDelete(id).lean();
+  if (!doc) throw new NotFoundError("This batch");
+  await audit(actor, "deleted", id, { course: doc.course.toString(), name: doc.name });
+}

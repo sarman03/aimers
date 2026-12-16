@@ -7,6 +7,7 @@ const schema = new Schema(
     startDate: { type: Date, required: true },
     endDate: { type: Date, default: null },
     isOpenForEnrolment: { type: Boolean, default: true },
+    capacity: { type: Number, default: null, min: 1 },
   },
   { timestamps: true },
 );

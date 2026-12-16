@@ -3,6 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
+import { batchSchema, createBatch, deleteBatch, updateBatch } from "@/lib/admin/catalog/batches";
 import { courseSchema, createCourse, deleteCourse, getCourseAdmin, updateCourse } from "@/lib/admin/catalog/courses";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
@@ -49,4 +50,32 @@ export async function removeCourse(_prev: AdminFormState, fd: FormData): Promise
   }
   updateTag(CACHE_TAGS.catalog);
   redirect("/admin/courses?done=deleted");
+}
+
+export async function saveBatch(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const parsed = batchSchema.safeParse(formValues(fd));
+  if (!parsed.success) return invalid(parsed.error);
+  const id = String(fd.get("id") ?? "");
+  try {
+    if (id) await updateBatch(id, parsed.data, actor);
+    else await createBatch(String(fd.get("courseId")), parsed.data, actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  updateTag(CACHE_TAGS.catalog); // course pages list open batches
+  refresh();
+  return { ok: true, at: Date.now(), message: id ? "Batch saved." : "Batch added." };
+}
+
+export async function removeBatch(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  try {
+    await deleteBatch(String(fd.get("id")), actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  updateTag(CACHE_TAGS.catalog);
+  refresh();
+  return { ok: true, at: Date.now() };
 }

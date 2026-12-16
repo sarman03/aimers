@@ -6,12 +6,14 @@ import { CACHE_TAGS } from "./cache-tags";
 export type PublicAnnouncement = { id: string; title: string; linkLabel: string; linkUrl: string };
 
 /**
- * The announcement for the public notice bar. Edits refresh it immediately (updateTag); scheduled start and end
- * times take effect within about a minute, because the cached result is refreshed every 60 seconds.
+ * The announcement for the public notice bar. Edits refresh it immediately (updateTag). Scheduled start and end
+ * times take effect within about a minute on the server ("minutes" revalidates every 60s); a visitor's browser may
+ * keep its copy for up to 5 minutes. A stale time under 5 minutes would push the bar out of the App Shell and make
+ * every public page block on it.
  */
 export async function getPublicAnnouncement(): Promise<PublicAnnouncement | null> {
   "use cache";
-  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+  cacheLife("minutes");
   cacheTag(CACHE_TAGS.announcements);
   await connectDB();
   const now = new Date();

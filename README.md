@@ -26,7 +26,7 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Mon
 | `npm run seed` | Seed the database in `.env.local` |
 
 ## How caching works
-Pages are pre-rendered and cached. Content functions in `lib/content/` use `"use cache"` with a one-hour lifetime and a cache tag (`site-content`, `catalog`, `people`, `resources`), so edits made directly in the database appear within an hour. The admin panel (build step 3) will refresh the relevant tag immediately after each edit.
+Pages are pre-rendered and cached. Content functions in `lib/content/` use `"use cache"` with a cache tag (`site-content`, `catalog`, `people`, `resources`, `announcements`), and the admin panel refreshes the relevant tag immediately after each edit. Most content keeps a one-hour lifetime, so edits made directly in the database appear within an hour. The announcement bar uses the `minutes` profile so scheduled announcements start and end on time; as a result, public pages regenerate at most once a minute while they are being visited.
 
 ## Replacing the logo
 Replace `public/brand/logo.svg` (for light backgrounds) and `public/brand/logo-light.svg` (for navy backgrounds). Keep a roughly 220×48 aspect ratio, or adjust `width`/`height` in `components/brand/logo.tsx`.
@@ -51,7 +51,7 @@ Gmail allows about 500 emails a day on a personal account, which is ample for lo
 ## Admin panel
 Log in with an admin account (see "The first admin" above) and open `/admin`.
 
-**What can be managed now:** exam categories; subjects with their chapters and topics; faculty profiles; and courses with their batches. The other admin areas (students, payments, live classes, website content, enquiries) arrive in later steps.
+**What can be managed now:** exam categories; subjects with their chapters and topics; faculty profiles; courses with their batches; website content; announcements; and enquiries. Students, payments and live classes arrive in later steps.
 
 **How changes go live:** saving refreshes the public pages straight away. New courses start hidden; tick "Published" when the course is ready. Unticking "Published" hides an item without deleting it.
 
@@ -60,6 +60,12 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 **Syllabus format:** start each section with a `# Section title` line, then put one topic per line below it (a leading `-` is optional).
 
 **Images:** faculty photos and course cover images accept JPG, PNG or WebP up to 4 MB. They are resized (faculty 800 px, covers 1600 px), converted to WebP with photo metadata removed, stored in MongoDB (`mediaimages`), and served from `/media/<id>` with a one-year cache. Replacing or removing an image deletes the old one. Step 6 may move images to file storage; pages only use the URL, so nothing else changes.
+
+**Website** (`/admin/website`): seven text sections (homepage banner, about, vision and mission, why choose Aimers, contact details, social links, WhatsApp), plus FAQs, free resources and testimonials. Links must be a page path such as `/courses` or a full `https://` link; social links must start with `https://`. Leaving the WhatsApp number blank hides the WhatsApp button. In the About sections box, start each section with `# Title` and write its text below. Testimonials need "Consent to publish is recorded" before they can be marked ready, and are not shown publicly yet (results stay admin-only for now).
+
+**Announcements** (`/admin/announcements`): the newest showing announcement for "Everyone" (pinned ones first) appears in a slim bar at the top of every public page. Start and end times are India time and take effect within about a minute (a visitor's open browser may keep its copy up to 5 minutes). Announcements for all students or chosen batches are stored now and appear on student dashboards from step 5.
+
+**Enquiries** (`/admin/enquiries`): messages from the Contact page, in New, Contacted and Closed tabs, with tap-to-call, WhatsApp and email links and a note only admins see. The admin home shows how many are new.
 
 Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 
@@ -71,6 +77,5 @@ Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 5. Keep an eye on Netlify's monthly credits on the free plan.
 
 ## Content
-Exam categories, subjects, chapters, topics, courses, batches and faculty are edited in `/admin` (see above). Until step 3b, the remaining content is edited directly in MongoDB (`sitecontents`, `testimonials`, `freeresources`, `faqs`).
-Testimonials only appear when both `isPublished` and `consentRecorded` are `true`.
-Enquiries from the website are saved in the `enquiries` collection.
+All website content is edited in `/admin` (see above). Only the legal pages (privacy, terms, refund policy) are still edited in code.
+Enquiries from the website are saved in the `enquiries` collection and handled in `/admin/enquiries`.

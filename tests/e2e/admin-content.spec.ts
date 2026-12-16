@@ -1,0 +1,148 @@
+import { expect, test, type Page } from "@playwright/test";
+import { latestCode } from "./helpers/outbox";
+
+// See admin-catalogue.spec.ts: role queries with exact names, and wait for each page's h1, because Next keeps
+// hidden copies of visited pages in the DOM. Other specs share this database and run alongside: the headline keeps
+// "Aim higher" (smoke.spec), the WhatsApp number stays 98765 43210 (layout.spec), and the announcement uses
+// stamped text so no other spec's link query can match it.
+
+test.describe.configure({ mode: "serial" });
+
+const ADMIN = "content-admin@example.com";
+const stamp = Date.now().toString(36);
+let page: Page;
+
+const heading = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
+
+test.beforeAll(async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "desktop only: one shared admin account");
+  page = await browser.newPage();
+  const since = new Date(Date.now() - 1000);
+  await page.goto("/login?next=%2Fadmin");
+  await page.getByLabel("Email address").fill(ADMIN);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(page.request, ADMIN, since));
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
+test.afterAll(async () => page?.close());
+
+test("edit the homepage banner", async () => {
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Website" }).click();
+  await expect(heading("Website")).toBeVisible();
+  await page.getByRole("link", { name: "Homepage banner" }).click();
+  await expect(heading("Homepage banner")).toBeVisible();
+  await textbox("Headline").fill(`Aim higher and crack PAU CET ${stamp}`);
+  await textbox("Main button link").fill("javascript:alert(1)");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(textbox("Main button link")).toBeFocused();
+  await textbox("Main button link").fill("/courses");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved. The website now shows these changes.")).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(`Aim higher and crack PAU CET ${stamp}`);
+});
+
+test("WhatsApp number is validated and used by the button", async () => {
+  await page.goto("/admin/website/sections/whatsapp");
+  await expect(heading("WhatsApp")).toBeVisible();
+  await textbox("WhatsApp number").fill("12345");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Enter a 10-digit Indian mobile number", { exact: false })).toBeVisible();
+  await textbox("WhatsApp number").fill("+91 98765 43210");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved. The website now shows these changes.")).toBeVisible();
+
+  await page.goto("/contact");
+  await page.getByRole("button", { name: "Chat on WhatsApp" }).click();
+  await expect(page.getByRole("menuitem", { name: "New admission" })).toHaveAttribute("href", /^https:\/\/wa\.me\/919876543210\?text=/);
+});
+
+test("FAQ appears on the FAQ page and disappears when unpublished", async () => {
+  const question = `Is there a demo class ${stamp}?`;
+  await page.goto("/admin/website/faqs/new");
+  await expect(heading("Add FAQ")).toBeVisible();
+  await textbox("Question").fill(question);
+  await textbox("Answer").fill("Yes, every Sunday.");
+  await page.getByRole("button", { name: "Add FAQ" }).click();
+  await expect(page.getByText("Created.")).toBeVisible();
+  await page.goto("/faq");
+  await expect(page.getByText(question)).toBeVisible();
+
+  await page.goto("/admin/website/faqs");
+  await expect(heading("FAQs")).toBeVisible();
+  await page.getByRole("link", { name: question }).click();
+  await expect(heading("Edit FAQ")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Published (visible on the website)" }).uncheck();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto("/faq");
+  await expect(page.getByText(question)).toHaveCount(0);
+});
+
+test("a testimonial cannot be published without consent", async () => {
+  await page.goto("/admin/website/testimonials/new");
+  await expect(heading("Add testimonial")).toBeVisible();
+  await textbox("Student name").fill(`Harpreet ${stamp}`);
+  await textbox("Exam").fill("PAU CET");
+  await page.getByRole("spinbutton", { name: "Year", exact: true }).fill("2026");
+  await textbox("Quote").fill("The mock tests made the real exam feel familiar.");
+  await page.getByRole("checkbox", { name: "Ready to publish" }).check();
+  await page.getByRole("button", { name: "Add testimonial" }).click();
+  await expect(page.getByText("Record the student's (or guardian's) consent before publishing")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Consent to publish is recorded" }).check();
+  await page.getByRole("button", { name: "Add testimonial" }).click();
+  await expect(page.getByText("Created.")).toBeVisible();
+});
+
+test("a website announcement shows in the notice bar until deleted", async () => {
+  const title = `Notice ${stamp}: weekend batch starts soon`;
+  const label = `Details ${stamp}`;
+  await page.goto("/admin/announcements/new");
+  await expect(heading("New announcement")).toBeVisible();
+  await textbox("Title").fill(title);
+  await textbox("Link text (optional)").fill(label);
+  await textbox("Link (optional)").fill("/courses");
+  await page.getByRole("checkbox", { name: /Pinned/ }).check();
+  await page.getByRole("button", { name: "Create announcement" }).click();
+  await expect(page.getByText("Created.")).toBeVisible();
+
+  await page.goto("/about");
+  await expect(page.getByText(title)).toBeVisible();
+  await expect(page.getByRole("link", { name: label })).toHaveAttribute("href", "/courses");
+
+  await page.goto("/admin/announcements");
+  await expect(heading("Announcements")).toBeVisible();
+  await page.getByRole("link", { name: title }).click();
+  await expect(heading(title)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete announcement" }).click();
+  await expect(page.getByText("Deleted.")).toBeVisible();
+  await page.goto("/about");
+  await expect(page.getByText(title)).toHaveCount(0);
+});
+
+test("an enquiry from the contact page can be marked contacted", async () => {
+  const name = `Simran ${stamp}`;
+  await page.goto("/contact");
+  await page.getByLabel("Full name").fill(name);
+  await page.getByLabel("Mobile number").fill("98765 43210");
+  await page.getByLabel("Purpose").selectOption("admission");
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Thank you" })).toBeVisible();
+
+  await page.goto("/admin/enquiries");
+  await expect(heading("Enquiries")).toBeVisible();
+  const card = page.getByRole("article", { name });
+  await expect(card).toBeVisible();
+  await card.getByRole("combobox", { name: "Status" }).selectOption("contacted");
+  await card.getByRole("textbox", { name: "Note (only admins see this)" }).fill("Called back");
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("article", { name })).toHaveCount(0);
+
+  await page.getByRole("link", { name: /^Contacted/ }).click();
+  await expect(page.getByRole("article", { name })).toBeVisible();
+});

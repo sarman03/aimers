@@ -1,8 +1,9 @@
-import { BookOpen, Presentation, CalendarClock, GraduationCap, Inbox, Layers, LayoutTemplate, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
+import { BookOpen, MessageSquareHeart, Presentation, CalendarClock, GraduationCap, Inbox, Layers, LayoutTemplate, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import Link from "next/link";
 import { PaymentsTable } from "@/components/admin/payments/payments-table";
 import { countNewEnquiries } from "@/lib/admin/content/enquiries";
+import { countNewFeedback } from "@/lib/admin/content/feedback";
 import { paymentStats } from "@/lib/admin/payments/payments";
 import { formatINR } from "@/lib/format";
 import { requireRole } from "@/lib/auth/session";
@@ -12,7 +13,7 @@ export const instant = false;
 
 export default async function AdminHome() {
   const user = await requireRole(["admin"], "/admin");
-  const [newEnquiries, stats] = await Promise.all([countNewEnquiries(), paymentStats()]);
+  const [newEnquiries, newFeedback, stats] = await Promise.all([countNewEnquiries(), countNewFeedback(), paymentStats()]);
   return (
     <>
       <h1 className="text-3xl font-extrabold">Welcome, {user.name.split(" ")[0]}</h1>
@@ -49,8 +50,9 @@ export default async function AdminHome() {
   { title: "Payments", description: "Online and offline payments, receipts and CSV export.", icon: Receipt, href: "/admin/payments" },
   { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock, href: "/admin/classes" },
   { title: "Website content", description: "Homepage text, FAQs, resources and testimonials.", icon: LayoutTemplate, href: "/admin/website" },
-  { title: "Announcements", description: "Notices on the website and, later, student dashboards.", icon: Megaphone, href: "/admin/announcements" },
+  { title: "Announcements", description: "Notices on the website and student dashboards.", icon: Megaphone, href: "/admin/announcements" },
   { title: "Enquiries", description: newEnquiries === 1 ? "1 new enquiry." : `${newEnquiries} new enquiries.`, icon: Inbox, href: "/admin/enquiries" },
+  { title: "Feedback", description: newFeedback === 1 ? "1 new piece of feedback." : `${newFeedback} new feedback.`, icon: MessageSquareHeart, href: "/admin/feedback" },
 ]}
       />
     </>

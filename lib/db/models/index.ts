@@ -22,3 +22,4 @@ export * from "./enrolment";
 export * from "./counter";
 export * from "./teacher-assignment";
 export * from "./live-class";
+export * from "./feedback";

@@ -1,8 +1,21 @@
 import { spawn } from "node:child_process";
 import { MongoMemoryServer } from "mongodb-memory-server";
+import mongoose from "mongoose";
+import { Batch, Course, Enrolment } from "@/lib/db/models";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
 import { seedUser } from "@/lib/seed/seed-users";
+
+/** Gives a seeded student an active enrolment in the course's first batch (classes.spec.ts). */
+async function enrolForE2E(email: string, courseSlug: string) {
+  const user = await mongoose.connection.db!.collection("users").findOne({ email });
+  const course = await Course.findOne({ slug: courseSlug }).lean();
+  const batch = await Batch.findOne({ course: course!._id }).sort({ startDate: 1 }).lean();
+  await Enrolment.create({
+    student: user!._id, course: course!._id, batch: batch!._id, status: "active", source: "admin_grant",
+    validFrom: new Date(), validUntil: new Date(Date.now() + 365 * 86_400_000),
+  });
+}
 
 async function main() {
   const mongod = await MongoMemoryServer.create();
@@ -16,6 +29,9 @@ async function main() {
   await seedUser({ email: "content-admin@example.com", name: "Content Admin", role: "admin" }); // used only by admin-content.spec.ts
   await seedUser({ email: "buyer@example.com", name: "Bhavna Buyer", role: "student" }); // used only by payments.spec.ts
   await seedUser({ email: "payments-admin@example.com", name: "Payments Admin", role: "admin" }); // used only by payments.spec.ts
+  await seedUser({ email: "classes-admin@example.com", name: "Classes Admin", role: "admin" }); // used only by classes.spec.ts
+  await seedUser({ email: "class-student@example.com", name: "Charan Student", role: "student" }); // used only by classes.spec.ts
+  await enrolForE2E("class-student@example.com", "university-entrance-foundation-2027");
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

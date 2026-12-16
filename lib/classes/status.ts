@@ -27,3 +27,8 @@ export function joinWindow(c: { status?: string | null; startAt: Date; durationM
 export function joinOpensAt(c: { startAt: Date }): Date {
   return new Date(c.startAt.getTime() - JOIN_EARLY_MIN * MIN);
 }
+
+/** The request's clock, for pages that pass "now" to client components (keeps render code free of Date.now()). */
+export function requestNow(): number {
+  return Date.now();
+}

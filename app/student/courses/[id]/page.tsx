@@ -51,7 +51,7 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
       {usable && (
         <ComingSoonGrid
           items={[
-            { title: "Live classes", description: "Your timetable and Join links.", icon: CalendarClock },
+            { title: "Live classes", description: "Your timetable and Join links.", icon: CalendarClock, href: "/student/classes" },
             { title: "Study material", description: "Notes and previous-year papers.", icon: FileText },
             { title: "Tests", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck },
           ]}

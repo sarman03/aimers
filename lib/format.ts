@@ -46,3 +46,16 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {
 export function formatDateTime(iso: string): string {
   return dateTimeFmt.format(new Date(iso));
 }
+
+const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+/** "9:30 am" in India time. */
+export function formatTime(iso: string): string {
+  return timeFmt.format(new Date(iso));
+}
+
+/** "Monday 11 Jan" in India time. */
+export function formatDay(iso: string): string {
+  return dayFmt.format(new Date(iso));
+}

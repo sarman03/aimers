@@ -3,7 +3,10 @@ import { DashboardNav } from "./dashboard-nav";
 const ITEMS = [
   { href: "/student", label: "Home" },
   { href: "/student/courses", label: "My courses" },
+  { href: "/student/classes", label: "Classes" },
+  { href: "/student/announcements", label: "Announcements" },
   { href: "/student/payments", label: "Payments" },
+  { href: "/student/support", label: "Support" },
 ];
 
 export function StudentNav() {

@@ -4,6 +4,10 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async redirects() {
+    // Faculty now lives on the About page; profile pages stay at /faculty/[slug].
+    return [{ source: "/faculty", destination: "/about#faculty", permanent: true }];
+  },
   turbopack: {
     rules: {
       "*.css": {

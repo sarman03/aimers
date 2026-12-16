@@ -4,7 +4,7 @@ test("header navigation reaches every main section", async ({ page, isMobile }) 
   await page.goto("/login");
   if (isMobile) await page.getByRole("button", { name: /open menu/i }).click();
   const nav = page.getByRole("navigation", { name: /main/i });
-  for (const label of ["Home", "About Us", "Courses", "Test Series", "Study Material", "Faculty", "Results", "Contact Us"]) {
+  for (const label of ["Home", "About Us", "Courses", "Test Series", "Study Material", "Contact Us"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: /student login/i }).first()).toBeVisible();

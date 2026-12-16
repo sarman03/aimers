@@ -16,8 +16,7 @@ const QUICK_LINKS = [
   { href: "/about", label: "About Us" },
   { href: "/courses", label: "All Courses" },
   { href: "/free-resources", label: "Free Resources" },
-  { href: "/faculty", label: "Faculty" },
-  { href: "/results", label: "Results" },
+  { href: "/about#faculty", label: "Our Faculty" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact Us" },
 ];

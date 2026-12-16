@@ -4,7 +4,7 @@ import { listFaculty } from "@/lib/content/people";
 import { getSiteUrl } from "@/lib/seo";
 
 const STATIC_PATHS = [
-  "", "/about", "/courses", "/test-series", "/study-material", "/faculty", "/results",
+  "", "/about", "/courses", "/test-series", "/study-material",
   "/free-resources", "/faq", "/contact", "/privacy", "/terms", "/refund-policy",
 ];
 

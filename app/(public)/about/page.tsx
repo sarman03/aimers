@@ -3,14 +3,21 @@ import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ButtonLink } from "@/components/ui/button";
+import { FacultyCard } from "@/components/features/public/faculty-card";
+import { listFaculty } from "@/lib/content/people";
 import { WhyChooseGrid } from "@/components/features/public/why-choose-grid";
 import { getSiteContent } from "@/lib/content/site-content";
 import { buildMetadata } from "@/lib/seo";
 
-export const metadata = buildMetadata({ title: "About Us", description: "The story, vision and teaching approach of Aimers by Armaan Sood.", path: "/about" });
+export const metadata = buildMetadata({ title: "About Us", description: "The story, vision, teaching approach and faculty of Aimers by Armaan Sood.", path: "/about" });
 
 export default async function AboutPage() {
-  const [about, vm, why] = await Promise.all([getSiteContent("about"), getSiteContent("visionMission"), getSiteContent("whyChoose")]);
+  const [about, vm, why, faculty] = await Promise.all([
+    getSiteContent("about"),
+    getSiteContent("visionMission"),
+    getSiteContent("whyChoose"),
+    listFaculty(),
+  ]);
   return (
     <>
       <PageHero eyebrow="About us" title={about.title} description={about.intro} />
@@ -35,6 +42,16 @@ export default async function AboutPage() {
             </ul>
           </section>
         </div>
+        {faculty.length > 0 && (
+          <section id="faculty" aria-labelledby="faculty-heading" className="mt-16 scroll-mt-24">
+            <SectionHeading eyebrow="Learn from the best" title="Our faculty" description="Qualified, experienced teachers who know your examination inside out." headingId="faculty-heading" />
+            <div className="mt-10 flex flex-wrap justify-center gap-6">
+              {faculty.map((f) => (
+                <div key={f.id} className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)]"><FacultyCard faculty={f} /></div>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="mt-16">
           <SectionHeading title={why.title} description={why.description} />
           <div className="mt-10"><WhyChooseGrid items={why.items} /></div>

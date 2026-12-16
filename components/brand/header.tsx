@@ -15,8 +15,6 @@ export const NAV_ITEMS = [
   { href: "/courses", label: "Courses" },
   { href: "/test-series", label: "Test Series" },
   { href: "/study-material", label: "Study Material" },
-  { href: "/faculty", label: "Faculty" },
-  { href: "/results", label: "Results" },
   { href: "/contact", label: "Contact Us" },
 ] as const;
 

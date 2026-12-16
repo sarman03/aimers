@@ -15,7 +15,7 @@ export function FacultyPreview({ faculty }: { faculty: FacultySummary[] }) {
             <div key={f.id} className="w-full sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)]"><FacultyCard faculty={f} /></div>
           ))}
         </div>
-        <div className="mt-10 text-center"><ButtonLink href="/faculty" variant="outline">View all faculty</ButtonLink></div>
+        <div className="mt-10 text-center"><ButtonLink href="/about#faculty" variant="outline">View all faculty</ButtonLink></div>
       </Container>
     </section>
   );

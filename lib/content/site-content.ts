@@ -5,7 +5,8 @@ import type { EnquiryPurpose } from "@/lib/enquiries/purposes";
 import { CACHE_TAGS } from "./cache-tags";
 
 export type Cta = { label: string; href: string };
-export type WhyIcon = "faculty" | "live" | "tests" | "practice" | "analysis" | "affordable" | "support" | "material";
+export const WHY_ICONS = ["faculty", "live", "tests", "practice", "analysis", "affordable", "support", "material"] as const;
+export type WhyIcon = (typeof WHY_ICONS)[number];
 
 export type SiteContentMap = {
   hero: { eyebrow: string; headline: string; description: string; primaryCta: Cta; secondaryCta: Cta; highlights: string[] };

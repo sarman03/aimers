@@ -67,6 +67,15 @@ export function DateField(p: Base & { defaultValue?: string; required?: boolean 
   );
 }
 
+export function DateTimeField(p: Base & { defaultValue?: string; required?: boolean }) {
+  const id = useFieldIds(p.name);
+  return (
+    <Wrap {...p} id={id}>
+      <input {...a11y(id, p)} type="datetime-local" defaultValue={p.defaultValue} required={p.required} className={inputClass} />
+    </Wrap>
+  );
+}
+
 export function SelectField(p: Base & { options: { value: string; label: string }[]; defaultValue?: string; required?: boolean; placeholder?: string }) {
   const id = useFieldIds(p.name);
   return (

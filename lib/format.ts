@@ -31,3 +31,18 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
 export function formatDate(iso: string): string {
   return dateFmt.format(new Date(iso));
 }
+
+const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Kolkata",
+});
+
+/** "10 Jan 2027, 9:30 am" in India time. */
+export function formatDateTime(iso: string): string {
+  return dateTimeFmt.format(new Date(iso));
+}

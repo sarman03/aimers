@@ -10,3 +10,14 @@ export function toDateInput(d: Date | null | undefined): string {
   if (!d) return "";
   return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 }
+
+/** "2027-01-10T09:30" from <input type="datetime-local"> → that moment in India. */
+export function istDateTime(value: string): Date {
+  return new Date(`${value}:00+05:30`);
+}
+
+/** Date → "YYYY-MM-DDTHH:mm" in India time, for <input type="datetime-local">. */
+export function toDateTimeInput(d: Date | null | undefined): string {
+  if (!d) return "";
+  return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 16);
+}

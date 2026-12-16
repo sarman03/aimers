@@ -7,9 +7,12 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/exam-categories", label: "Exam categories" },
-  { href: "/admin/subjects", label: "Subjects & chapters" },
-  { href: "/admin/courses", label: "Courses & batches" },
+  { href: "/admin/subjects", label: "Subjects" },
+  { href: "/admin/courses", label: "Courses" },
   { href: "/admin/faculty", label: "Faculty" },
+  { href: "/admin/website", label: "Website" },
+  { href: "/admin/announcements", label: "Announcements" },
+  { href: "/admin/enquiries", label: "Enquiries" },
 ];
 
 export function AdminNav() {

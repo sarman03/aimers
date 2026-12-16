@@ -1,5 +1,6 @@
 import { BookOpen, CalendarClock, GraduationCap, Inbox, Layers, LayoutTemplate, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
+import { countNewEnquiries } from "@/lib/admin/content/enquiries";
 import { requireRole } from "@/lib/auth/session";
 
 // The page reads the session to guard the route; see the layout.
@@ -7,10 +8,11 @@ export const instant = false;
 
 export default async function AdminHome() {
   const user = await requireRole(["admin"], "/admin");
+  const newEnquiries = await countNewEnquiries();
   return (
     <>
       <h1 className="text-3xl font-extrabold">Welcome, {user.name.split(" ")[0]}</h1>
-      <p className="mt-2 text-slate-600">Manage Aimers from here. These sections arrive in the next build steps.</p>
+      <p className="mt-2 text-slate-600">Manage Aimers from here. Sections without a link arrive in later build steps.</p>
       <ComingSoonGrid
         items={[
   { title: "Exam categories", description: "PAU CET, PPMET and the other exam groups.", icon: GraduationCap, href: "/admin/exam-categories" },
@@ -22,7 +24,7 @@ export default async function AdminHome() {
   { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock },
   { title: "Website content", description: "Homepage text, FAQs, resources and testimonials.", icon: LayoutTemplate, href: "/admin/website" },
   { title: "Announcements", description: "Notices on the website and, later, student dashboards.", icon: Megaphone, href: "/admin/announcements" },
-  { title: "Enquiries", description: "Admission and course enquiries.", icon: Inbox },
+  { title: "Enquiries", description: newEnquiries === 1 ? "1 new enquiry." : `${newEnquiries} new enquiries.`, icon: Inbox, href: "/admin/enquiries" },
 ]}
       />
     </>

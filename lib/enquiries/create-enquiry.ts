@@ -22,7 +22,8 @@ export async function createEnquiry(raw: unknown, ctx: { ip: string }): Promise<
   }
 
   await connectDB();
-  if (!(await checkRateLimit(`enquiry:${ctx.ip}`, 5, 3600))) return { ok: false, reason: "rate_limited" };
+  const limit = Number(process.env.ENQUIRY_IP_HOURLY_LIMIT ?? 5) || 5;
+  if (!(await checkRateLimit(`enquiry:${ctx.ip}`, limit, 3600))) return { ok: false, reason: "rate_limited" };
 
   await Enquiry.create({ ...parsed.data, email: parsed.data.email ?? null });
   return { ok: true };

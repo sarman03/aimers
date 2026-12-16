@@ -9,6 +9,7 @@ const schema = new Schema(
     message: { type: String, default: "" },
     source: { type: String, default: "contact" },
     status: { type: String, enum: ["new", "contacted", "closed"], default: "new", index: true },
+    adminNote: { type: String, default: "" },
   },
   { timestamps: true },
 );

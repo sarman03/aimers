@@ -27,6 +27,7 @@ async function main() {
       BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-1234",
       BETTER_AUTH_URL: "http://localhost:3100",
       OTP_IP_HOURLY_LIMIT: "100000",
+      ENQUIRY_IP_HOURLY_LIMIT: "100000",
     },
   });
 

@@ -17,3 +17,6 @@ export * from "./media-image";
 export * from "./chapter";
 export * from "./topic";
 export * from "./announcement";
+export * from "./payment";
+export * from "./enrolment";
+export * from "./counter";

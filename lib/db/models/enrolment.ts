@@ -1,0 +1,22 @@
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+export const ENROLMENT_STATUSES = ["active", "suspended", "expired", "refunded"] as const;
+export const ENROLMENT_SOURCES = ["online", "offline", "admin_grant", "free"] as const;
+
+const schema = new Schema(
+  {
+    student: { type: Schema.Types.ObjectId, required: true, index: true },
+    course: { type: Schema.Types.ObjectId, ref: "Course", required: true },
+    batch: { type: Schema.Types.ObjectId, ref: "Batch", required: true, index: true },
+    status: { type: String, enum: ENROLMENT_STATUSES, default: "active" },
+    validFrom: { type: Date, required: true },
+    validUntil: { type: Date, required: true },
+    source: { type: String, enum: ENROLMENT_SOURCES, required: true },
+    payment: { type: Schema.Types.ObjectId, default: null },
+  },
+  { timestamps: true },
+);
+schema.index({ student: 1, batch: 1 }, { unique: true });
+
+export type EnrolmentDoc = InferSchemaType<typeof schema>;
+export const Enrolment: Model<EnrolmentDoc> = (models.Enrolment as Model<EnrolmentDoc>) ?? model<EnrolmentDoc>("Enrolment", schema);

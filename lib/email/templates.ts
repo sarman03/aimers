@@ -35,3 +35,23 @@ export function guardianConsentEmail(args: { guardianName: string; studentName: 
 <p>The link is valid for 7 days.</p>`),
   };
 }
+
+export function paymentConfirmationEmail(args: {
+  studentName: string;
+  courseTitle: string;
+  batchName: string;
+  amount: string;
+  receiptNo: string;
+  validUntil: string;
+  link: string;
+}): Template {
+  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(v)])) as typeof args;
+  return {
+    subject: `You're enrolled: ${args.courseTitle}`,
+    text: `Dear ${args.studentName},\n\nYour payment of ${args.amount} was received and your course is active.\n\nCourse: ${args.courseTitle}\nBatch: ${args.batchName}\nReceipt: ${args.receiptNo}\nValid until: ${args.validUntil}\n\nOpen your course: ${args.link}`,
+    html: layout(`<p>Dear ${e.studentName},</p>
+<p>Your payment of <strong>${e.amount}</strong> was received and your course is active.</p>
+<p>Course: <strong>${e.courseTitle}</strong><br>Batch: ${e.batchName}<br>Receipt: ${e.receiptNo}<br>Valid until: ${e.validUntil}</p>
+<p><a href="${e.link}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">Open my course</a></p>`),
+  };
+}

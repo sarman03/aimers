@@ -1,0 +1,53 @@
+export type ExamCategorySummary = { id: string; name: string; shortName: string; slug: string; description: string };
+
+export type FacultySummary = {
+  id: string;
+  name: string;
+  slug: string;
+  photo: string | null;
+  title: string;
+  qualifications: string;
+  specialisation: string;
+  subjectsAtAimers: string[];
+};
+
+export type FacultyProfile = FacultySummary & { university: string; background: string; bio: string; experience: string };
+
+export type CourseSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  category: { name: string; shortName: string; slug: string };
+  description: string;
+  price: number;
+  mrp: number | null;
+  validityDays: number;
+  durationText: string;
+  thumbnail: string | null;
+  isFree: boolean;
+};
+
+export type SyllabusSection = { title: string; items: string[] };
+export type BatchSummary = { id: string; name: string; startDate: string; endDate: string | null };
+
+export type CourseDetail = CourseSummary & {
+  highlights: string[];
+  syllabus: SyllabusSection[];
+  subjects: string[];
+  faculty: FacultySummary[];
+  openBatches: BatchSummary[];
+};
+
+export type TestimonialItem = {
+  id: string;
+  studentName: string;
+  photo: string | null;
+  exam: string;
+  year: number;
+  achievement: string;
+  quote: string;
+};
+
+export type FreeResourceType = "demo_lecture" | "sample_test" | "notes" | "article";
+export type FreeResourceItem = { id: string; type: FreeResourceType; title: string; description: string; url: string };
+export type FaqItem = { id: string; question: string; answer: string; category: string };

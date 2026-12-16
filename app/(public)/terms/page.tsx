@@ -1,0 +1,24 @@
+import { LegalPage } from "@/components/features/public/legal-page";
+import { buildMetadata } from "@/lib/seo";
+
+export const metadata = buildMetadata({ title: "Terms & Conditions", path: "/terms" });
+
+export default function TermsPage() {
+  return (
+    <LegalPage
+      title="Terms & Conditions"
+      updated="16 December 2026"
+      sections={[
+        { heading: "Acceptance", body: ["By creating an account or purchasing a course on Aimers, you agree to these terms. If you are under 18, your parent or guardian must agree to them on your behalf."] },
+        { heading: "Accounts", body: ["Each account is personal to one student. You must not share your login, class links, study material or test content with anyone else. We may suspend accounts that are shared or misused."] },
+        { heading: "Courses and validity", body: ["Course access is valid for the period shown on the course page — one year from activation unless stated otherwise. Access ends automatically when the validity period expires."] },
+        { heading: "Content and intellectual property", body: ["All lectures, notes, tests and other material on Aimers are owned by Aimers or its faculty and are provided for your personal learning only. Copying, recording, redistributing or reselling any content is prohibited."] },
+        { heading: "Live classes", body: ["Live classes are conducted on third-party platforms such as Google Meet. Schedules may change; we will inform you of any rescheduling or cancellation through the platform."] },
+        { heading: "Payments", body: ["Prices are in Indian Rupees. Online payments are processed securely by Razorpay. Offline payments are activated after verification by our team. Refunds are governed by our Refund & Cancellation Policy."] },
+        { heading: "Conduct in examinations", body: ["You must attempt tests yourself without unfair means. Results may be withheld or cancelled if misconduct is detected."] },
+        { heading: "Limitation of liability", body: ["We work hard to keep the platform available and accurate, but we do not guarantee any particular examination result. To the extent permitted by law, our liability is limited to the amount you paid for the relevant course."] },
+        { heading: "Changes", body: ["We may update these terms from time to time. Continued use of the platform after changes means you accept the updated terms."] },
+      ]}
+    />
+  );
+}

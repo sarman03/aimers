@@ -16,3 +16,4 @@ export * from "./guardian-consent";
 export * from "./media-image";
 export * from "./chapter";
 export * from "./topic";
+export * from "./announcement";

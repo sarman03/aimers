@@ -68,3 +68,11 @@ export async function deleteBatch(id: string, actor: Actor): Promise<void> {
   if (!doc) throw new NotFoundError("This batch");
   await audit(actor, "deleted", id, { course: doc.course.toString(), name: doc.name });
 }
+
+/** Every batch with its course, for pickers such as announcement audiences. */
+export async function batchOptions(): Promise<{ value: string; label: string }[]> {
+  await connectDB();
+  const [batches, courses] = await Promise.all([Batch.find().sort({ startDate: -1 }).lean(), Course.find({}, { title: 1 }).lean()]);
+  const title = new Map(courses.map((c) => [c._id.toString(), c.title]));
+  return batches.map((b) => ({ value: b._id.toString(), label: `${title.get(b.course.toString()) ?? "Course"}: ${b.name}` }));
+}

@@ -24,3 +24,4 @@ export * from "./teacher-assignment";
 export * from "./live-class";
 export * from "./feedback";
 export * from "./upload-intent";
+export * from "./material";

@@ -5,8 +5,8 @@ import { UserMenu } from "./user-menu";
 
 export function DashboardShell({ area, nav, children }: { area: string; nav?: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-navy-50/60">
-      <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur">
+    <div className="min-h-screen bg-navy-50/60 print:bg-white">
+      <header className="sticky top-0 z-40 border-b print:hidden border-navy-100 bg-white/95 backdrop-blur">
         <Container className="flex h-16 items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Logo />
@@ -20,7 +20,7 @@ export function DashboardShell({ area, nav, children }: { area: string; nav?: Re
         </Container>
       </header>
       {nav && (
-        <div className="border-b border-navy-100 bg-white">
+        <div className="border-b border-navy-100 bg-white print:hidden">
           <Container className="py-2">
             <Suspense fallback={<div className="h-11" />}>{nav}</Suspense>
           </Container>

@@ -1,0 +1,62 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CalendarClock, ClipboardCheck, FileText } from "lucide-react";
+import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
+import { EnrolmentStatus } from "@/components/features/payments/enrolment-status";
+import { ButtonLink } from "@/components/ui/button";
+import { requireRole } from "@/lib/auth/session";
+import { formatDate } from "@/lib/format";
+import { getMyEnrolment } from "@/lib/payments/student";
+
+export const instant = false;
+
+export default async function MyCoursePage({ params, searchParams }: PageProps<"/student/courses/[id]">) {
+  const { id } = await params;
+  const user = await requireRole(["student"], `/student/courses/${id}`);
+  const e = await getMyEnrolment(user.id, id);
+  if (!e) notFound();
+  const paid = (await searchParams).done === "paid";
+  const usable = e.state === "active" || e.state === "expiring";
+  return (
+    <>
+      {paid && (
+        <p role="status" className="mb-6 rounded-xl bg-emerald-50 p-4 font-semibold text-emerald-800">
+          Payment successful. Your course is active. We&rsquo;ve emailed you the details.
+        </p>
+      )}
+      <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
+        <Link href="/student/courses" className="font-semibold text-navy-800 underline-offset-4 hover:underline">My courses</Link> / {e.course.title}
+      </nav>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <h1 className="text-3xl font-extrabold">{e.course.title}</h1>
+        <EnrolmentStatus state={e.state} daysLeft={e.daysLeft} />
+      </div>
+      <dl className="mt-6 grid gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:grid-cols-3">
+        <div><dt className="text-sm text-slate-600">Batch</dt><dd className="font-semibold text-navy-900">{e.batch.name}</dd></div>
+        <div><dt className="text-sm text-slate-600">Batch starts</dt><dd className="font-semibold text-navy-900">{formatDate(e.batch.startDate)}</dd></div>
+        <div><dt className="text-sm text-slate-600">{e.state === "expired" ? "Ended on" : "Valid until"}</dt><dd className="font-semibold text-navy-900">{formatDate(e.validUntil)}</dd></div>
+      </dl>
+      {!usable && (
+        <div className="mt-6 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm text-navy-900">
+          {e.state === "expired" ? (
+            <>
+              <p className="font-bold">Your access to this course has ended.</p>
+              {e.course.slug && <ButtonLink href={`/student/checkout/${e.course.slug}`} size="sm" className="mt-3">Renew access</ButtonLink>}
+            </>
+          ) : (
+            <p className="font-bold">This enrolment is {e.state}. Contact us if you think this is a mistake.</p>
+          )}
+        </div>
+      )}
+      {usable && (
+        <ComingSoonGrid
+          items={[
+            { title: "Live classes", description: "Your timetable and Join links.", icon: CalendarClock },
+            { title: "Study material", description: "Notes and previous-year papers.", icon: FileText },
+            { title: "Tests", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck },
+          ]}
+        />
+      )}
+    </>
+  );
+}

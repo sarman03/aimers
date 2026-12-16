@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("course detail shows price, validity, open batch, syllabus and a Buy Now that goes to login", async ({ page }) => {
+test("course detail shows price, validity, open batch, syllabus and a Buy Now that goes to checkout (login first)", async ({ page }) => {
   await page.goto("/courses/pau-cet-complete-course-2027");
   await expect(page.getByText("₹9,999").first()).toBeVisible();
   await expect(page.getByText("₹14,999").first()).toBeVisible();
@@ -9,8 +9,10 @@ test("course detail shows price, validity, open batch, syllabus and a Buy Now th
   await expect(page.getByRole("heading", { level: 2, name: "Syllabus" })).toBeVisible();
   const buy = page.getByRole("link", { name: "Buy Now" });
   for (const link of await buy.all()) {
-    await expect(link).toHaveAttribute("href", "/login?next=/courses/pau-cet-complete-course-2027");
+    await expect(link).toHaveAttribute("href", "/student/checkout/pau-cet-complete-course-2027");
   }
+  await buy.first().click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fstudent%2Fcheckout%2Fpau-cet-complete-course-2027/);
 });
 
 test("mobile shows a sticky buy bar; desktop does not", async ({ page, isMobile }) => {

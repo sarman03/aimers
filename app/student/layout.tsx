@@ -1,4 +1,5 @@
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { StudentNav } from "@/components/dashboard/student-nav";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({ title: "Student dashboard", path: "/student", noIndex: true });
@@ -8,5 +9,5 @@ export const metadata = buildMetadata({ title: "Student dashboard", path: "/stud
 export const instant = false;
 
 export default function StudentLayout({ children }: LayoutProps<"/student">) {
-  return <DashboardShell area="Student">{children}</DashboardShell>;
+  return <DashboardShell area="Student" nav={<StudentNav />}>{children}</DashboardShell>;
 }

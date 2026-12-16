@@ -36,7 +36,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
   if (!course) notFound();
   const whatsapp = await getSiteContent("whatsapp");
   const discount = discountPercent(course.price, course.mrp);
-  const buyHref = `/login?next=/courses/${course.slug}`;
+  const buyHref = `/student/checkout/${course.slug}`;
 
   return (
     <>
@@ -151,7 +151,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                 <MessageCircle className="h-5 w-5" /> Ask on WhatsApp
               </a>
             )}
-            <p className="mt-4 text-xs text-slate-500">Secure online payment via Razorpay. Bank transfer also accepted — contact us.</p>
+            <p className="mt-4 text-xs text-slate-500">Pay online, or by bank transfer: contact us.</p>
           </div>
         </aside>
       </Container>

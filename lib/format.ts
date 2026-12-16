@@ -1,0 +1,33 @@
+const inr = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 0,
+});
+
+export function formatINR(rupees: number): string {
+  return inr.format(rupees);
+}
+
+export function discountPercent(price: number, mrp: number | null): number | null {
+  if (mrp === null || mrp <= price) return null;
+  return Math.round(((mrp - price) / mrp) * 100);
+}
+
+export function formatValidity(days: number): string {
+  if (days % 365 === 0) {
+    const years = days / 365;
+    return `${years} ${years === 1 ? "year" : "years"} access`;
+  }
+  return `${days} days access`;
+}
+
+const dateFmt = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Kolkata",
+});
+
+export function formatDate(iso: string): string {
+  return dateFmt.format(new Date(iso));
+}

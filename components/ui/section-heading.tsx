@@ -1,0 +1,13 @@
+import { cn } from "@/lib/utils";
+
+type Props = { eyebrow?: string; title: string; description?: string; align?: "left" | "center"; className?: string };
+
+export function SectionHeading({ eyebrow, title, description, align = "center", className }: Props) {
+  return (
+    <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center", className)}>
+      {eyebrow && <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold-600">{eyebrow}</p>}
+      <h2 className="mt-2 text-2xl font-bold sm:text-3xl">{title}</h2>
+      {description && <p className="mt-3 text-base text-slate-600">{description}</p>}
+    </div>
+  );
+}

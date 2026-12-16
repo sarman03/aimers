@@ -13,3 +13,4 @@ export * from "./dev-email";
 export * from "./otp-throttle";
 export * from "./audit-log";
 export * from "./guardian-consent";
+export * from "./media-image";

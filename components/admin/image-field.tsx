@@ -1,0 +1,53 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+
+const MAX = 4 * 1024 * 1024;
+
+export function ImageField({ name, label, current, hint, error }: { name: string; label: string; current: string | null; hint: string; error?: string }) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const [localError, setLocalError] = useState<string | null>(null);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const shown = preview ?? current;
+  const message = localError ?? error;
+  return (
+    <div>
+      <label htmlFor={name} className="text-sm font-semibold text-navy-900">{label}</label>
+      <div className="mt-1.5 flex flex-wrap items-center gap-4">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-navy-100 bg-navy-50 text-xs text-slate-600">
+          {shown ? <Image src={shown} alt="" width={96} height={96} unoptimized className="h-full w-full object-cover" /> : "No image"}
+        </div>
+        <div className="min-w-0 flex-1">
+          <input
+            id={name}
+            name={name}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-invalid={message ? true : undefined}
+            aria-describedby={`${name}-hint${message ? ` ${name}-error` : ""}`}
+            className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-navy-900 file:px-4 file:font-semibold file:text-white"
+            onChange={(e) => {
+              const f = e.currentTarget.files?.[0];
+              setLocalError(null);
+              if (!f) return setPreview(null);
+              if (f.size > MAX) {
+                e.currentTarget.value = "";
+                setPreview(null);
+                return setLocalError("Images must be 4 MB or smaller.");
+              }
+              setPreview(URL.createObjectURL(f));
+            }}
+          />
+          <p id={`${name}-hint`} className="mt-1 text-xs text-slate-600">{hint}</p>
+          {current && (
+            <label className="mt-1 flex min-h-11 items-center gap-2 text-sm text-navy-900">
+              <input type="checkbox" name={`${name}Remove`} className="h-5 w-5 accent-navy-900" /> Remove the current image
+            </label>
+          )}
+          {message && <p id={`${name}-error`} className="mt-1 text-sm text-red-700">{message}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}

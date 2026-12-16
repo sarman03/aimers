@@ -1,0 +1,87 @@
+import { isAPIError } from "better-auth/api";
+import type { Auth } from "./auth";
+import { isMinor, todayInIndia } from "./age";
+import { requestGuardianConsent } from "./guardian-consent";
+import { isRole, type Role } from "./roles";
+import type { RegistrationInput } from "./registration-schema";
+
+const OTP_MESSAGES: Record<string, string> = {
+  INVALID_OTP: "That code is not correct. Check the latest email and try again.",
+  OTP_EXPIRED: "That code has expired. Please request a new one.",
+  TOO_MANY_ATTEMPTS: "Too many wrong attempts. Please request a new code.",
+};
+const GENERIC = "We couldn't sign you in. Please try again.";
+const SUSPENDED = "This account is suspended. Please contact Aimers support.";
+
+/** Creates (or refreshes, if never verified) a student. The account becomes verified only after the email code. */
+export async function registerStudent(
+  auth: Auth,
+  input: RegistrationInput,
+  now: Date = new Date(),
+): Promise<{ ok: true } | { ok: false; reason: "already_registered" }> {
+  const ctx = await auth.$context;
+  const existing = await ctx.internalAdapter.findUserByEmail(input.email);
+  if (existing?.user.emailVerified) return { ok: false, reason: "already_registered" };
+
+  const fields = {
+    name: input.name,
+    mobile: input.mobile,
+    city: input.city,
+    state: input.state,
+    qualification: input.qualification,
+    targetExam: input.targetExam,
+    targetYear: input.targetYear,
+    coursePreference: input.coursePreference ?? null,
+    dateOfBirth: input.dateOfBirth,
+    guardianName: input.guardianName ?? null,
+    guardianEmail: input.guardianEmail ?? null,
+    termsAcceptedAt: now,
+  };
+  if (existing) await ctx.internalAdapter.updateUser(existing.user.id, fields);
+  else await ctx.internalAdapter.createUser({ ...fields, email: input.email, emailVerified: false, role: "student", status: "active" }, { method: "email-otp" });
+  return { ok: true };
+}
+
+export async function requestOtp(auth: Auth, email: string, headers: Headers): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    await auth.api.sendVerificationOTP({ body: { email: email.trim().toLowerCase(), type: "sign-in" }, headers });
+    return { ok: true };
+  } catch (err) {
+    if (isAPIError(err) && err.statusCode === 429) return { ok: false, message: err.message };
+    console.error("requestOtp failed", err);
+    return { ok: false, message: "We couldn't send the code. Please try again in a minute." };
+  }
+}
+
+export async function verifyOtp(
+  auth: Auth,
+  input: { email: string; otp: string },
+  headers: Headers,
+): Promise<{ ok: true; role: Role; headers: Headers } | { ok: false; message: string }> {
+  const email = input.email.trim().toLowerCase();
+  const ctx = await auth.$context;
+  const found = await ctx.internalAdapter.findUserByEmail(email);
+  if ((found?.user as { status?: string } | undefined)?.status === "suspended") return { ok: false, message: SUSPENDED };
+
+  let result: { headers: Headers; user: Record<string, unknown> & { id: string; name: string } };
+  try {
+    const res = await auth.api.signInEmailOTP({ body: { email, otp: input.otp.trim() }, headers, returnHeaders: true });
+    result = { headers: res.headers, user: res.response.user as Record<string, unknown> & { id: string; name: string } };
+  } catch (err) {
+    const code = isAPIError(err) ? String((err.body as { code?: string } | undefined)?.code ?? "") : "";
+    if (!code) console.error("verifyOtp failed", err);
+    return { ok: false, message: OTP_MESSAGES[code] ?? GENERIC };
+  }
+
+  const { user } = result;
+  const role = isRole(user.role) ? user.role : "student";
+  if (role === "student" && isMinor(user.dateOfBirth as string | undefined, todayInIndia()) && !user.guardianConsentAt) {
+    await requestGuardianConsent({
+      id: user.id,
+      name: user.name,
+      guardianName: user.guardianName as string | null,
+      guardianEmail: user.guardianEmail as string | null,
+    });
+  }
+  return { ok: true, role, headers: result.headers };
+}

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Clock, ShieldCheck } from "lucide-react";
 import { ExamIcon } from "@/components/features/public/exam-icon";
@@ -9,8 +10,14 @@ export function CourseCard({ course }: { course: CourseSummary }) {
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-xl hover:shadow-navy-900/10 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-navy-700">
       <div aria-hidden className="hero-backdrop relative flex h-32 items-center justify-between overflow-hidden px-5">
-        <span className="min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300">Course</span><span className="block truncate font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{course.category.shortName}</span></span>
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-gold-300 ring-1 ring-white/15 transition duration-300 group-hover:scale-105 group-hover:bg-gold-500 group-hover:text-navy-950">
+        {course.thumbnail && (
+          <>
+            <Image src={course.thumbnail} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+            <span className="absolute inset-0 bg-gradient-to-r from-navy-950/85 via-navy-950/50 to-transparent" />
+          </>
+        )}
+        <span className="relative min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300">Course</span><span className="block truncate font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{course.category.shortName}</span></span>
+        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-gold-300 ring-1 ring-white/15 transition duration-300 group-hover:scale-105 group-hover:bg-gold-500 group-hover:text-navy-950">
           <ExamIcon slug={course.category.slug} className="h-7 w-7" />
         </span>
       </div>

@@ -16,7 +16,14 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
   // Set on submit, cleared when the server reports a problem.
   const submitted = useRef(false);
   useEffect(() => {
-    if (state.error) submitted.current = false;
+    if (state.error) {
+      submitted.current = false;
+      // Long forms: the message is at the top, the button at the bottom. Take the admin to the first problem.
+      const form = ref.current;
+      const field = form?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      if (field) field.focus();
+      else form?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
+    }
     if (resetOnSuccess && state.ok) ref.current?.reset();
   }, [state, resetOnSuccess]);
   // Next keeps visited pages mounted but hidden (React Activity). When a page is hidden after a successful submit,

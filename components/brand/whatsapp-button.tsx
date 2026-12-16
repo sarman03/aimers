@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, m } from "motion/react";
 import { MessageCircle, X } from "lucide-react";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { ENQUIRY_PURPOSES, ENQUIRY_PURPOSE_LABELS, type EnquiryPurpose } from "@/lib/enquiries/purposes";
@@ -28,9 +29,17 @@ export function WhatsAppButton({ number, messages }: Props) {
   }, [open]);
 
   return (
-    <div ref={ref} className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div ref={ref} className="whatsapp-fab fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3 transition-[bottom] duration-200">
+      <AnimatePresence>
       {open && (
-        <div role="menu" aria-label="WhatsApp enquiry" className="w-64 overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-navy-100">
+        <m.div
+          role="menu"
+          aria-label="WhatsApp enquiry"
+          className="w-64 origin-bottom-right overflow-hidden rounded-2xl bg-white shadow-xl ring-1 ring-navy-100"
+          initial={{ opacity: 0, scale: 0.95, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0, transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] } }}
+          exit={{ opacity: 0, scale: 0.97, y: 4, transition: { duration: 0.12 } }}
+        >
           <p className="bg-[#075E54] px-4 py-3 text-sm font-semibold text-white">How can we help you?</p>
           {ENQUIRY_PURPOSES.map((p) => (
             <a
@@ -39,22 +48,24 @@ export function WhatsAppButton({ number, messages }: Props) {
               href={buildWhatsAppLink(number, messages[p])}
               target="_blank"
               rel="noopener noreferrer"
-              className="block border-t border-navy-50 px-4 py-3 text-sm font-medium text-navy-900 hover:bg-navy-50"
+              className="flex min-h-11 items-center border-t border-navy-50 px-4 py-3 text-sm font-medium text-navy-900 transition-colors hover:bg-navy-50"
             >
               {ENQUIRY_PURPOSE_LABELS[p]}
             </a>
           ))}
-        </div>
+        </m.div>
       )}
+      </AnimatePresence>
       <button
         type="button"
         aria-label={open ? "Close WhatsApp menu" : "Chat on WhatsApp"}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366]"
+        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:scale-105 active:scale-95"
       >
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-7 w-7" />}
+        {!open && <span aria-hidden className="absolute inset-0 rounded-full bg-[#25D366] motion-safe:animate-pulse-ring" />}
+        {open ? <X className="relative h-6 w-6" /> : <MessageCircle className="relative h-7 w-7" />}
       </button>
     </div>
   );

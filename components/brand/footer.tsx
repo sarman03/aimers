@@ -38,7 +38,7 @@ export function Footer({ categories, contact, social }: Props) {
   ).filter(([, url]) => url);
 
   return (
-    <footer className="bg-navy-950 text-navy-100">
+    <footer data-surface="dark" className="bg-navy-950 text-navy-100">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo variant="light" />
@@ -57,17 +57,17 @@ export function Footer({ categories, contact, social }: Props) {
         </div>
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-white">Quick links</h2>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-3 text-sm sm:mt-4 sm:space-y-1">
             {QUICK_LINKS.map((l) => (
-              <li key={l.href}><Link href={l.href} className="hover:text-gold-300">{l.label}</Link></li>
+              <li key={l.href}><Link href={l.href} className="inline-flex min-h-10 items-center transition-colors hover:text-gold-300 sm:min-h-0 sm:py-0.5">{l.label}</Link></li>
             ))}
           </ul>
         </div>
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider text-white">Examinations</h2>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-3 text-sm sm:mt-4 sm:space-y-1">
             {categories.map((c) => (
-              <li key={c.id}><Link href={`/exams/${c.slug}`} className="hover:text-gold-300">{c.name}</Link></li>
+              <li key={c.id}><Link href={`/exams/${c.slug}`} className="inline-flex min-h-10 items-center transition-colors hover:text-gold-300 sm:min-h-0 sm:py-0.5">{c.name}</Link></li>
             ))}
           </ul>
         </div>
@@ -92,7 +92,7 @@ export function Footer({ categories, contact, social }: Props) {
           <p>© <CopyrightYear /> Aimers by Armaan Sood. All rights reserved.</p>
           <ul className="flex flex-wrap gap-4">
             {LEGAL_LINKS.map((l) => (
-              <li key={l.href}><Link href={l.href} className="hover:text-gold-300">{l.label}</Link></li>
+              <li key={l.href}><Link href={l.href} className="inline-flex min-h-10 items-center transition-colors hover:text-gold-300 sm:min-h-0">{l.label}</Link></li>
             ))}
           </ul>
         </Container>

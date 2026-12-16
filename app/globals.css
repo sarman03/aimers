@@ -18,6 +18,23 @@
   --color-gold-500: #c9a227;
   --color-gold-600: #a8851c;
   --color-gold-700: #836715;
+
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-draw: draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both;
+  --animate-pulse-ring: pulse-ring 2.2s ease-out 1.5s 3;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.55; }
+    100% { transform: scale(1.7); opacity: 0; }
+  }
 }
 
 @theme inline {
@@ -36,5 +53,48 @@
 
   h1, h2, h3, h4 {
     @apply font-display text-navy-900;
+    text-wrap: balance;
   }
+
+  /* Tailwind 4 no longer gives buttons a pointer cursor */
+  button:not(:disabled), [role="button"], summary, select, label[for] {
+    cursor: pointer;
+  }
+
+  /* One visible focus ring everywhere: navy on light surfaces, gold on dark ones */
+  :focus-visible {
+    outline: 2px solid var(--color-navy-700);
+    outline-offset: 2px;
+  }
+  [data-surface="dark"] :focus-visible {
+    outline-color: var(--color-gold-300);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* Faint grid + gold glow used behind every navy hero */
+  .hero-backdrop {
+    background-image:
+      radial-gradient(60% 80% at 85% 0%, rgb(201 162 39 / 0.18), transparent 60%),
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(135deg, var(--color-navy-950), var(--color-navy-900) 45%, var(--color-navy-700));
+    background-size: auto, 48px 48px, 48px 48px, auto;
+  }
+}
+
+/* Unlayered on purpose so it beats the `bottom-5` utility on the button:
+   keeps the floating WhatsApp button above the mobile buy bar. */
+@media (width < 64rem) {
+  body:has([data-mobile-cta]) .whatsapp-fab { bottom: 6.5rem; }
+  body:has([data-mobile-cta]) main { padding-bottom: 5.5rem; }
 }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
+import { Stagger, StaggerItem } from "@/components/motion/motion";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
@@ -19,9 +20,9 @@ export default async function CoursesPage() {
     <>
       <PageHero eyebrow="Courses" title="All courses" description="Pick your examination and find the course and batch that suits you." />
       <Container className="py-14">
-        <nav aria-label="Examinations" className="flex flex-wrap gap-2">
+        <nav aria-label="Examinations" className="sticky top-16 z-30 -mx-4 flex gap-2 overflow-x-auto bg-white/90 px-4 py-3 backdrop-blur [scrollbar-width:none] sm:static sm:mx-0 sm:flex-wrap sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-none">
           {categories.map((c) => (
-            <Link key={c.id} href={`#${c.slug}`} className="rounded-full border border-navy-200 px-4 py-1.5 text-sm font-medium text-navy-900 hover:border-gold-500 hover:bg-gold-50">
+            <Link key={c.id} href={`#${c.slug}`} className="inline-flex min-h-11 items-center rounded-full border border-navy-200 bg-white px-5 text-sm font-semibold text-navy-900 transition-colors hover:border-gold-500 hover:bg-gold-50">
               {c.shortName}
             </Link>
           ))}
@@ -33,14 +34,14 @@ export default async function CoursesPage() {
           const items = courses.filter((c) => c.category.slug === cat.slug);
           if (items.length === 0) return null;
           return (
-            <section key={cat.id} id={cat.slug} className="mt-12 scroll-mt-24">
+            <section key={cat.id} id={cat.slug} className="mt-12 scroll-mt-36 sm:scroll-mt-24">
               <div className="flex items-end justify-between gap-4">
                 <h2 className="text-2xl font-bold">{cat.name}</h2>
-                <Link href={`/exams/${cat.slug}`} className="shrink-0 text-sm font-semibold text-gold-700 hover:underline">About this exam →</Link>
+                <Link href={`/exams/${cat.slug}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-gold-700 hover:underline">About this exam →</Link>
               </div>
-              <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map((c) => <CourseCard key={c.id} course={c} />)}
-              </div>
+              <Stagger className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {items.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
+              </Stagger>
             </section>
           );
         })}

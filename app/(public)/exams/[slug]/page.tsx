@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
+import { Stagger, StaggerItem } from "@/components/motion/motion";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
@@ -45,11 +46,11 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
             />
           </div>
         ) : (
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c) => <CourseCard key={c.id} course={c} />)}
-          </div>
+          <Stagger className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
+          </Stagger>
         )}
-        <div className="mt-14 rounded-2xl bg-navy-900 p-8 text-white sm:flex sm:items-center sm:justify-between">
+        <div data-surface="dark" className="hero-backdrop mt-14 rounded-2xl p-8 text-white sm:flex sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-bold text-white">Not sure which course is right for you?</h2>
             <p className="mt-1 text-navy-100">Our team will help you choose based on your target year and preparation level.</p>

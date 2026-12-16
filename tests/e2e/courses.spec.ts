@@ -8,7 +8,20 @@ test("course detail shows price, validity, open batch, syllabus and a Buy Now th
   await expect(page.getByText("PAU CET 2027 — Batch A")).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Syllabus" })).toBeVisible();
   const buy = page.getByRole("link", { name: "Buy Now" });
-  await expect(buy).toHaveAttribute("href", "/login?next=/courses/pau-cet-complete-course-2027");
+  for (const link of await buy.all()) {
+    await expect(link).toHaveAttribute("href", "/login?next=/courses/pau-cet-complete-course-2027");
+  }
+});
+
+test("mobile shows a sticky buy bar; desktop does not", async ({ page, isMobile }) => {
+  await page.goto("/courses/pau-cet-complete-course-2027");
+  const bar = page.locator("[data-mobile-cta]");
+  if (isMobile) {
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole("link", { name: "Buy Now" })).toBeVisible();
+  } else {
+    await expect(bar).toBeHidden();
+  }
 });
 
 test("exam category page lists only its courses", async ({ page }) => {

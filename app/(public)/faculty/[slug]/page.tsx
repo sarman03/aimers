@@ -38,7 +38,7 @@ export default async function FacultyProfilePage({ params }: PageProps<"/faculty
 
   return (
     <>
-      <section className="bg-gradient-to-br from-navy-950 via-navy-900 to-navy-700 py-14 text-white">
+      <section data-surface="dark" className="hero-backdrop py-14 text-white">
         <Container className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
           <Avatar name={f.name} photo={f.photo} size={128} className="ring-4 ring-gold-500/40" />
           <div>

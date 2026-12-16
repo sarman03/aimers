@@ -41,7 +41,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
   return (
     <>
       <JsonLd data={courseJsonLd(course)} />
-      <section className="bg-gradient-to-br from-navy-950 via-navy-900 to-navy-700 py-12 text-white sm:py-16">
+      <section data-surface="dark" className="hero-backdrop py-12 text-white sm:py-16">
         <Container>
           <nav aria-label="Breadcrumb" className="text-sm text-navy-200">
             <Link href="/courses" className="hover:text-gold-300">Courses</Link> /{" "}
@@ -61,7 +61,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
         <div className="space-y-12">
           {course.highlights.length > 0 && (
             <section>
-              <h2 className="text-2xl font-bold">What you get</h2>
+              <h2 className="text-2xl font-bold sm:text-3xl">What you get</h2>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {course.highlights.map((h) => (
                   <li key={h} className="flex gap-2 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{h}</li>
@@ -85,11 +85,11 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
               <div className="mt-5 divide-y divide-navy-100 rounded-2xl border border-navy-100">
                 {course.syllabus.map((s) => (
                   <details key={s.title} className="group p-5">
-                    <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-navy-900">
+                    <summary className="-m-5 flex min-h-14 list-none items-center justify-between p-5 font-semibold text-navy-900 transition-colors hover:text-gold-700 [&::-webkit-details-marker]:hidden">
                       {s.title}
-                      <span aria-hidden className="text-gold-600 transition group-open:rotate-45">+</span>
+                      <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-50 text-lg leading-none text-gold-700 transition duration-200 group-open:rotate-45 group-open:bg-gold-500 group-open:text-navy-950">+</span>
                     </summary>
-                    <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">
+                    <ul className="mt-8 list-disc space-y-1 pl-5 text-sm text-slate-600 marker:text-gold-500">
                       {s.items.map((i) => <li key={i}>{i}</li>)}
                     </ul>
                   </details>
@@ -105,10 +105,10 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             ) : (
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {course.openBatches.map((b) => (
-                  <li key={b.id} className="rounded-xl border border-navy-100 p-4">
+                  <li key={b.id} className="rounded-xl border border-navy-100 border-l-4 border-l-gold-500 bg-white p-4">
                     <p className="font-semibold text-navy-900">{b.name}</p>
                     <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-600">
-                      <CalendarDays className="h-4 w-4 text-gold-600" /> Starts {formatDate(b.startDate)}
+                      <CalendarDays className="h-4 w-4 text-gold-700" /> Starts {formatDate(b.startDate)}
                     </p>
                   </li>
                 ))}
@@ -120,21 +120,21 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             <section>
               <h2 className="text-2xl font-bold">Your faculty</h2>
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                {course.faculty.map((f) => <FacultyCard key={f.id} faculty={f} />)}
+                {course.faculty.map((f) => <FacultyCard key={f.id} faculty={f} variant="row" />)}
               </div>
             </section>
           )}
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-navy-100 bg-white p-6 shadow-lg">
+          <div className="rounded-2xl border border-navy-100 bg-white p-6 shadow-xl shadow-navy-900/10 ring-1 ring-gold-100">
             {course.isFree ? (
               <p className="text-3xl font-extrabold text-emerald-700">Free</p>
             ) : (
               <div>
                 <div className="flex items-baseline gap-3">
                   <span className="text-3xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
-                  {discount !== null && course.mrp !== null && <span className="text-lg text-slate-400 line-through">{formatINR(course.mrp)}</span>}
+                  {discount !== null && course.mrp !== null && <span className="text-lg text-slate-500 line-through">{formatINR(course.mrp)}</span>}
                 </div>
                 {discount !== null && <p className="mt-1 text-sm font-bold text-emerald-700">You save {discount}%</p>}
               </div>
@@ -155,6 +155,24 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
           </div>
         </aside>
       </Container>
+
+      {/* Mobile buy bar: the sticky price card above sits below the fold on small screens */}
+      <div data-mobile-cta className="fixed inset-x-0 bottom-0 z-40 border-t border-navy-100 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgb(11_31_58/0.08)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+          <div className="min-w-0">
+            {course.isFree ? (
+              <p className="text-xl font-extrabold text-emerald-700">Free</p>
+            ) : (
+              <p className="flex items-baseline gap-2">
+                <span className="text-xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
+                {discount !== null && course.mrp !== null && <span className="text-sm text-slate-500 line-through">{formatINR(course.mrp)}</span>}
+              </p>
+            )}
+            <p className="truncate text-xs text-slate-600">{formatValidity(course.validityDays)}</p>
+          </div>
+          <ButtonLink href={buyHref} size="lg" className="shrink-0 px-8">Buy Now</ButtonLink>
+        </div>
+      </div>
     </>
   );
 }

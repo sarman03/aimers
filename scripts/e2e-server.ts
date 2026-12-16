@@ -2,17 +2,31 @@ import { spawn } from "node:child_process";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
+import { seedUser } from "@/lib/seed/seed-users";
 
 async function main() {
   const mongod = await MongoMemoryServer.create();
   const uri = mongod.getUri("aimers-e2e");
   await connectDB(uri);
   await seed({ whatsappNumber: "919876543210", contactPhone: "+91 98765 43210", contactEmail: "hello@example.com" });
+  await seedUser({ email: "admin@example.com", name: "Aimers Admin", role: "admin" });
+  await seedUser({ email: "teacher@example.com", name: "Test Teacher", role: "teacher" });
+  await seedUser({ email: "teacher2@example.com", name: "Second Teacher", role: "teacher" }); // used only by the wrong-code test
   await disconnectDB();
 
+  // Never use real SMTP in e2e runs: emails go to the dev outbox instead.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { SMTP_USER, SMTP_PASS, ...env } = process.env;
   const child = spawn("npx", ["next", "dev", "--port", "3100"], {
     stdio: "inherit",
-    env: { ...process.env, MONGODB_URI: uri, NEXT_PUBLIC_SITE_URL: "http://localhost:3100" },
+    env: {
+      ...env,
+      MONGODB_URI: uri,
+      NEXT_PUBLIC_SITE_URL: "http://localhost:3100",
+      BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-1234",
+      BETTER_AUTH_URL: "http://localhost:3100",
+      OTP_IP_HOURLY_LIMIT: "100000",
+    },
   });
 
   const shutdown = async (code = 0) => {

@@ -31,11 +31,28 @@ Pages are pre-rendered and cached. Content functions in `lib/content/` use `"use
 ## Replacing the logo
 Replace `public/brand/logo.svg` (for light backgrounds) and `public/brand/logo-light.svg` (for navy backgrounds). Keep a roughly 220×48 aspect ratio, or adjust `width`/`height` in `components/brand/logo.tsx`.
 
+## Accounts and login
+Students, teachers and admins all log in with a 6-digit code sent to their email; there are no passwords. Codes last 10 minutes, are stored hashed, and lock after 5 wrong tries. A new code can be requested once a minute and at most 10 times an hour per email (plus a per-IP limit, `OTP_IP_HOURLY_LIMIT`, default 30). Sessions last 30 days. After login each role lands on its own area: `/student`, `/teacher` or `/admin`.
+
+Set `BETTER_AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`) and `BETTER_AUTH_URL` (the site URL; `http://localhost:3000` locally) in `.env.local`.
+
+**Logging in locally without Gmail.** If `SMTP_USER`/`SMTP_PASS` are not set, emails are not sent. They are saved to a dev outbox instead: open `http://localhost:3000/api/dev/outbox?to=you@example.com` to read the latest one. The outbox is disabled whenever SMTP is configured and always in production.
+
+**Setting up Gmail SMTP.**
+1. Turn on 2-Step Verification for the Gmail account that will send the emails.
+2. Create an App Password: Google Account → Security → App passwords.
+3. Set `SMTP_USER` (the Gmail address), `SMTP_PASS` (the 16-character App Password) and `EMAIL_FROM` (e.g. `Aimers <aimers@gmail.com>`).
+Gmail allows about 500 emails a day on a personal account, which is ample for login codes at launch.
+
+**The first admin.** Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`, then run `npm run seed`. It creates that account as an admin (or promotes it if it already exists). The admin then logs in at `/login` like everyone else. Teacher accounts are created from the admin panel, which arrives in step 4.
+
+**Students under 18.** Registration asks for the date of birth. If the student is under 18, a parent or guardian's name and email are required, and after the student verifies their email the guardian receives a one-time confirmation link (valid 7 days). Until the guardian confirms, the student dashboard shows a notice, and purchases will be blocked when payments arrive (step 4). Each confirmation is recorded with its time in the audit log. The consent wording on the page and in the email still needs a legal check before launch.
+
 ## Deploying to Netlify
 1. Create a Netlify site from this repository (build command and publish directory come from `netlify.toml`).
-2. Set environment variables: `MONGODB_URI` and `NEXT_PUBLIC_SITE_URL` (e.g. `https://aimers.in`).
+2. Set environment variables: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` (both the site URL, e.g. `https://aimers.in`), `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Without the SMTP variables, production refuses to send email, so login codes would fail.
 3. In MongoDB Atlas → Network Access, allow `0.0.0.0/0` (Netlify has no fixed IPs) and use a strong, database-specific user.
-4. Run `npm run seed` once against the production database (or add real content) before the first deploy.
+4. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
 5. Keep an eye on Netlify's monthly credits on the free plan.
 
 ## Content

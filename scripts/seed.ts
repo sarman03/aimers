@@ -1,5 +1,6 @@
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
+import { seedUser } from "@/lib/seed/seed-users";
 
 async function main() {
   await connectDB();
@@ -9,6 +10,10 @@ async function main() {
     contactEmail: process.env.SEED_CONTACT_EMAIL || undefined,
   });
   console.log("Seed complete:", summary);
+  if (process.env.SEED_ADMIN_EMAIL) {
+    const result = await seedUser({ email: process.env.SEED_ADMIN_EMAIL, name: process.env.SEED_ADMIN_NAME || "Aimers Admin", role: "admin" });
+    console.log(`Admin ${process.env.SEED_ADMIN_EMAIL}: ${result}`);
+  }
   await disconnectDB();
 }
 

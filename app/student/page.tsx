@@ -3,6 +3,9 @@ import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
 
+// The page reads the session to guard the route; see the layout.
+export const instant = false;
+
 export default async function StudentHome() {
   const user = await requireRole(["student"], "/student");
   const waiting = needsGuardianConsent(

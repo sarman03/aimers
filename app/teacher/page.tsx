@@ -2,6 +2,9 @@ import { ClipboardCheck, FileText, Library, Users } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import { requireRole } from "@/lib/auth/session";
 
+// The page reads the session to guard the route; see the layout.
+export const instant = false;
+
 export default async function TeacherHome() {
   const user = await requireRole(["teacher"], "/teacher");
   return (

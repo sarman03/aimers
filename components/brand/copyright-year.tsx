@@ -1,8 +1,5 @@
-import { cacheLife } from "next/cache";
+import { currentYear } from "@/lib/current-year";
 
-/** Cache Components forbids `new Date()` during prerender outside a cached scope, so the year is cached daily. */
 export async function CopyrightYear() {
-  "use cache";
-  cacheLife("days");
-  return <>{new Date().getFullYear()}</>;
+  return <>{await currentYear()}</>;
 }

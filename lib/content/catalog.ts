@@ -57,9 +57,12 @@ export async function listCourses(opts: { categorySlug?: string } = {}): Promise
   const scoped = opts.categorySlug ? cats.filter((c) => c.slug === opts.categorySlug) : cats;
   if (scoped.length === 0) return [];
   const byId = new Map(scoped.map((c) => [c._id.toString(), c]));
+  const categoryRank = new Map(scoped.map((c, i) => [c._id.toString(), i]));
   const courses = await Course.find({ isPublished: true, examCategory: { $in: scoped.map((c) => c._id) } })
     .sort({ order: 1, title: 1 })
     .lean<Lean<CourseDoc>[]>();
+  // Group by exam category order (PAU CET first), keeping each category's own course order.
+  courses.sort((a, b) => categoryRank.get(a.examCategory.toString())! - categoryRank.get(b.examCategory.toString())!);
   return courses.map((c) => toCourseSummary(c, byId.get(c.examCategory.toString())!));
 }
 

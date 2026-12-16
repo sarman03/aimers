@@ -63,6 +63,15 @@ describe("catalog", () => {
     expect(await listCourses({ categorySlug: "nope" })).toEqual([]);
   });
 
+  it("groups courses by exam category order before course order", async () => {
+    const first = await ExamCategory.create({ name: "First", shortName: "F", slug: "first", order: 1 });
+    const second = await ExamCategory.create({ name: "Second", shortName: "S", slug: "second", order: 2 });
+    await Course.create({ title: "Z in second", slug: "z2", examCategory: second._id, price: 1, order: 1 });
+    await Course.create({ title: "B in first", slug: "b1", examCategory: first._id, price: 1, order: 2 });
+    await Course.create({ title: "A in first", slug: "a1", examCategory: first._id, price: 1, order: 1 });
+    expect((await listCourses()).map((c) => c.slug)).toEqual(["a1", "b1", "z2"]);
+  });
+
   it("returns course detail with names, faculty and only open batches", async () => {
     await makeCatalog();
     const c = await getCourse("complete");

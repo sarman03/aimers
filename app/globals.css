@@ -25,14 +25,16 @@
   --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
-html {
-  scroll-behavior: smooth;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
 
-body {
-  @apply bg-white font-sans text-slate-700 antialiased;
-}
+  body {
+    @apply bg-white font-sans text-slate-700 antialiased;
+  }
 
-h1, h2, h3, h4 {
-  @apply font-display text-navy-900;
+  h1, h2, h3, h4 {
+    @apply font-display text-navy-900;
+  }
 }

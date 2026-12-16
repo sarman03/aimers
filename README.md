@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Aimers by Armaan Sood
 
-## Getting Started
+Online coaching platform for PAU CET, PPMET, university entrance and agriculture competitive examinations.
 
-First, run the development server:
+- Design: [`docs/superpowers/specs/2026-12-16-aimers-platform-design.md`](docs/superpowers/specs/2026-12-16-aimers-platform-design.md)
+- Plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack
+Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · MongoDB Atlas (Mongoose) · Netlify
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Local setup
+1. `npm install`
+2. `cp .env.example .env.local` and set `MONGODB_URI` (an Atlas M0 cluster is fine for development).
+   Optionally set `SEED_WHATSAPP_NUMBER`, `SEED_CONTACT_PHONE` and `SEED_CONTACT_EMAIL`.
+3. `npm run seed`: inserts placeholder categories, courses, FAQs and site content. Safe to re-run; it never overwrites existing data.
+4. `npm run dev` and open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / serve (**needs a reachable, seeded `MONGODB_URI`**, because pages are pre-rendered from the database) |
+| `npm test` | Unit + integration tests (in-memory MongoDB; no setup needed) |
+| `npm run test:e2e` | Playwright tests: start their own seeded in-memory database and dev server on port 3100 |
+| `npm run lint` / `npm run typecheck` | Static checks |
+| `npm run seed` | Seed the database in `.env.local` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How caching works
+Pages are pre-rendered and cached. Content functions in `lib/content/` use `"use cache"` with a one-hour lifetime and a cache tag (`site-content`, `catalog`, `people`, `resources`), so edits made directly in the database appear within an hour. The admin panel (build step 3) will refresh the relevant tag immediately after each edit.
 
-## Learn More
+## Replacing the logo
+Replace `public/brand/logo.svg` (for light backgrounds) and `public/brand/logo-light.svg` (for navy backgrounds). Keep a roughly 220×48 aspect ratio, or adjust `width`/`height` in `components/brand/logo.tsx`.
 
-To learn more about Next.js, take a look at the following resources:
+## Deploying to Netlify
+1. Create a Netlify site from this repository (build command and publish directory come from `netlify.toml`).
+2. Set environment variables: `MONGODB_URI` and `NEXT_PUBLIC_SITE_URL` (e.g. `https://aimers.in`).
+3. In MongoDB Atlas → Network Access, allow `0.0.0.0/0` (Netlify has no fixed IPs) and use a strong, database-specific user.
+4. Run `npm run seed` once against the production database (or add real content) before the first deploy.
+5. Keep an eye on Netlify's monthly credits on the free plan.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Content
+Until the admin panel is built, content is edited directly in MongoDB (`sitecontents`, `courses`, `batches`, `faculties`, `testimonials`, `freeresources`, `faqs`).
+Testimonials only appear when both `isPublished` and `consentRecorded` are `true`.
+Enquiries from the website are saved in the `enquiries` collection.

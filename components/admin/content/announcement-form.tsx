@@ -10,8 +10,8 @@ import type { AnnouncementRow } from "@/lib/admin/content/announcements";
 
 const AUDIENCES = [
   { value: "public", label: "Everyone (website notice bar)" },
-  { value: "all_students", label: "All students (dashboards, from step 5)" },
-  { value: "batches", label: "Chosen batches (dashboards, from step 5)" },
+  { value: "all_students", label: "All students (student dashboards)" },
+  { value: "batches", label: "Chosen batches (their dashboards)" },
 ];
 
 export function AnnouncementForm({ initial, batches, defaultPublishAt }: { initial?: AnnouncementRow; batches: { value: string; label: string }[]; defaultPublishAt: string }) {
@@ -22,7 +22,7 @@ export function AnnouncementForm({ initial, batches, defaultPublishAt }: { initi
       <div className="sm:col-span-2"><FormAlert state={state} /></div>
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <TextField className="sm:col-span-2" name="title" label="Title" defaultValue={initial?.title} required error={fe.title} hint="Keep it short: this is the line shown in the notice bar." />
-      <TextArea className="sm:col-span-2" name="body" label="Details (optional)" defaultValue={initial?.body} rows={3} error={fe.body} hint="Shown on student dashboards from step 5." />
+      <TextArea className="sm:col-span-2" name="body" label="Details (optional)" defaultValue={initial?.body} rows={3} error={fe.body} hint="Shown on student dashboards." />
       <TextField name="linkLabel" label="Link text (optional)" defaultValue={initial?.linkLabel} error={fe.linkLabel} hint='e.g. "See courses"' />
       <TextField name="linkUrl" label="Link (optional)" defaultValue={initial?.linkUrl} error={fe.linkUrl} hint='A page path such as "/courses", or an https:// link.' />
       <div className="sm:col-span-2" onChange={(e) => { const t = e.target; if (t instanceof HTMLSelectElement && t.name === "audience") setAudience(t.value as typeof audience); }}>

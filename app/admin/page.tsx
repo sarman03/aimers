@@ -47,7 +47,7 @@ export default async function AdminHome() {
   { title: "Teachers", description: "Teacher logins, batches and subjects.", icon: Presentation, href: "/admin/teachers" },
   { title: "Students", description: "Accounts, enrolments and consent.", icon: Users, href: "/admin/students" },
   { title: "Payments", description: "Online and offline payments, receipts and CSV export.", icon: Receipt, href: "/admin/payments" },
-  { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock },
+  { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock, href: "/admin/classes" },
   { title: "Website content", description: "Homepage text, FAQs, resources and testimonials.", icon: LayoutTemplate, href: "/admin/website" },
   { title: "Announcements", description: "Notices on the website and, later, student dashboards.", icon: Megaphone, href: "/admin/announcements" },
   { title: "Enquiries", description: newEnquiries === 1 ? "1 new enquiry." : `${newEnquiries} new enquiries.`, icon: Inbox, href: "/admin/enquiries" },

@@ -21,3 +21,11 @@ export function toDateTimeInput(d: Date | null | undefined): string {
   if (!d) return "";
   return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 16);
 }
+
+/** Tomorrow at the next whole hour in India, for a new class's start time. */
+export function defaultClassStart(now: Date = new Date()): string {
+  const d = new Date(now.getTime() + 86_400_000);
+  d.setUTCMinutes(30, 0, 0); // :30 UTC is :00 in India (UTC+5:30)
+  if (d.getTime() < now.getTime() + 86_400_000) d.setTime(d.getTime() + 3_600_000);
+  return toDateTimeInput(d);
+}

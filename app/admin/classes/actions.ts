@@ -1,0 +1,70 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { adminActor } from "@/lib/admin/actor";
+import { cancelClass, cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleClass, rescheduleSchema, updateClass } from "@/lib/admin/classes/classes";
+import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
+
+const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 1 ? "1 student emailed." : `${n} students emailed.`);
+
+export async function saveClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const id = fd.get("id") ? String(fd.get("id")) : null;
+  const values = formValues(fd, ["batches"]);
+  let created: string | null = null;
+  try {
+    if (id) {
+      const parsed = classUpdateSchema.safeParse(values);
+      if (!parsed.success) return invalid(parsed.error);
+      await updateClass(id, parsed.data, actor);
+    } else {
+      const parsed = classSchema.safeParse(values);
+      if (!parsed.success) return invalid(parsed.error);
+      created = await createClass(parsed.data, actor);
+    }
+  } catch (err) {
+    return toFormError(err);
+  }
+  if (created) redirect(`/admin/classes/${created}?done=created`);
+  refresh();
+  return { ok: true, at: Date.now(), message: "Saved." };
+}
+
+export async function rescheduleClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const parsed = rescheduleSchema.safeParse(formValues(fd));
+  if (!parsed.success) return invalid(parsed.error);
+  let emailed: number;
+  try {
+    ({ emailed } = await rescheduleClass(String(fd.get("id")), parsed.data, actor));
+  } catch (err) {
+    return toFormError(err);
+  }
+  refresh();
+  return { ok: true, at: Date.now(), message: `Rescheduled. A notice is on their dashboards. ${told(emailed)}` };
+}
+
+export async function cancelClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const parsed = cancelSchema.safeParse(formValues(fd));
+  if (!parsed.success) return invalid(parsed.error);
+  const id = String(fd.get("id"));
+  let emailed: number;
+  try {
+    ({ emailed } = await cancelClass(id, parsed.data, actor));
+  } catch (err) {
+    return toFormError(err);
+  }
+  redirect(`/admin/classes/${id}?done=cancelled&emailed=${emailed}`);
+}
+
+export async function deleteClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  try {
+    await deleteClass(String(fd.get("id")), actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  redirect("/admin/classes?done=deleted");
+}

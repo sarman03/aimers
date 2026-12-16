@@ -1,0 +1,30 @@
+import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+
+export const CLASS_PLATFORMS = ["google_meet", "youtube_live", "zoom", "other"] as const;
+export const CLASS_STATUSES = ["scheduled", "rescheduled", "cancelled", "completed"] as const;
+
+const schema = new Schema(
+  {
+    title: { type: String, required: true, trim: true },
+    batches: [{ type: Schema.Types.ObjectId, ref: "Batch", required: true }],
+    subject: { type: Schema.Types.ObjectId, ref: "Subject", required: true },
+    chapter: { type: Schema.Types.ObjectId, ref: "Chapter", default: null },
+    topic: { type: Schema.Types.ObjectId, ref: "Topic", default: null },
+    teacher: { type: Schema.Types.ObjectId, ref: "Faculty", default: null },
+    startAt: { type: Date, required: true },
+    durationMin: { type: Number, required: true, min: 15, max: 60, default: 60 },
+    platform: { type: String, enum: CLASS_PLATFORMS, default: "google_meet" },
+    meetingUrl: { type: String, required: true }, // never sent to student pages; only the join route reads it
+    status: { type: String, enum: CLASS_STATUSES, default: "scheduled" },
+    previousStartAt: [{ type: Date }],
+    notes: { type: String, default: "" },
+    cancelReason: { type: String, default: "" },
+    createdBy: { type: Schema.Types.ObjectId, default: null },
+  },
+  { timestamps: true },
+);
+schema.index({ batches: 1, startAt: 1 });
+schema.index({ startAt: 1 });
+
+export type LiveClassDoc = InferSchemaType<typeof schema>;
+export const LiveClass: Model<LiveClassDoc> = (models.LiveClass as Model<LiveClassDoc>) ?? model<LiveClassDoc>("LiveClass", schema);

@@ -5,6 +5,7 @@ const MESSAGES: Record<string, string> = {
   recorded: "Payment recorded and the course activated.",
   extended: "Payment recorded. The student's existing access was extended.",
   granted: "Access granted.",
+  cancelled: "Class cancelled. Students in its batches see a notice and were emailed.",
 };
 
 /** Shows a one-line confirmation after a redirect such as ?done=saved. */

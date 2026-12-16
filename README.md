@@ -51,7 +51,7 @@ Gmail allows about 500 emails a day on a personal account, which is ample for lo
 ## Admin panel
 Log in with an admin account (see "The first admin" above) and open `/admin`.
 
-**What can be managed now:** exam categories; subjects with their chapters and topics; faculty profiles; courses with their batches; website content; announcements; and enquiries. Students, payments and live classes arrive in later steps.
+**What can be managed now:** students and their course access; payments; exam categories; subjects with their chapters and topics; faculty profiles; courses with their batches; website content; announcements; and enquiries. Live classes arrive in a later step.
 
 **How changes go live:** saving refreshes the public pages straight away. New courses start hidden; tick "Published" when the course is ready. Unticking "Published" hides an item without deleting it.
 
@@ -67,7 +67,20 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 
 **Enquiries** (`/admin/enquiries`): messages from the Contact page, in New, Contacted and Closed tabs, with tap-to-call, WhatsApp and email links and a note only admins see. The admin home shows how many are new.
 
+**Payments** (`/admin/payments`): every online and offline payment, filtered by status (unfinished checkouts show as "Not completed") and searchable by student name, email, receipt number or reference. "CSV" downloads the current view for a spreadsheet. **Record offline payment** is for bank transfers, UPI to the institute's account, or cash. If no account uses the email, enter the student's name and one is created; they log in with that email. Saving activates the course for its full validity (or extends existing access), creates a numbered receipt, and emails the student. The overview shows revenue today and this month, active enrolments and recent payments.
+
+**Students** (`/admin/students`): search by name, email, mobile or city. A student's page shows their details, parent or guardian consent (with "Record guardian consent" for consent given by phone or in person), their courses and their payments. For each course you can change the end date, suspend or reactivate it, move it to another batch of the same course, or mark it refunded (access is removed; send the money back from your bank or payment app). "Give free access" enrols a student without a payment, for example a scholarship. "Suspend account" signs the student out and blocks login.
+
 Every change made in the admin panel is recorded in the audit log (`auditlogs`).
+
+## Payments
+**Test mode (now):** payments are simulated. "Buy Now" opens `/student/checkout/<course>`, the student picks a batch and presses Pay, and the payment always succeeds. No money moves, and every checkout says so. Everything after the payment is real: the payment record, the enrolment and its validity, the receipt number (`AIM-<year>-00001`), the confirmation email, My courses and Payment history.
+
+**Rules:** the price always comes from the course on the server. A student can't buy a batch they already have, a closed or full batch, or anything while under 18 without guardian consent. Free courses enrol at once with no payment step. Buying again after access ends starts a new validity period; an offline payment while access is still active adds to the current end date.
+
+**Receipts:** students open them from Payments, and admins from the payments list. "Print or save as PDF" uses the browser's print dialog. A receipt is not a GST tax invoice; if Aimers registers for GST, the format must change (GSTIN, SAC code, tax breakdown).
+
+**Switching to Razorpay (at launch):** add the keys from the Razorpay dashboard (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`). Then add a `razorpayGateway` next to `mockGateway` in `lib/payments/gateway.ts`, open Razorpay Checkout in the browser instead of the simulated step, and add the webhook route. Checkout rules, `activateEnrolment()` (which is safe to call twice, from the browser and the webhook), receipts and the admin screens stay as they are.
 
 ## Deploying to Netlify
 1. Create a Netlify site from this repository (build command and publish directory come from `netlify.toml`).

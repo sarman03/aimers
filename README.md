@@ -83,11 +83,19 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 
 ## Dashboards
-**Students** (`/student`): the home page shows the next live class with its Join button, the latest announcements, course expiry warnings and links. Other pages: My courses, Classes (Upcoming, Next 7 days and Past, grouped by day), Announcements, Payments and Support (WhatsApp, the contact form and feedback).
+**Students** (`/student`): the home page shows the next live class with its Join button, the latest announcements, course expiry warnings and links. Other pages: My courses, Classes (Upcoming, Next 7 days and Past, grouped by day), Announcements, Study material, Payments and Support (WhatsApp, the contact form and feedback).
 
-**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material, question bank and tests arrive in later steps.
+**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material lets them upload PDFs for their own batches and subjects. Question bank and tests arrive in later steps.
 
 **Emails about class changes** are sent one by one as they happen. Gmail allows about 500 recipients a day; step 10 adds a queue with a daily cap for larger batches.
+
+## Study materials
+Admins (`/admin/materials`) and teachers (`/teacher/materials`) upload PDFs: notes, practice papers, previous years' papers, important questions and revision sheets, each for a subject (and optionally a chapter and topic) and one or more batches.
+
+- **Who sees what:** students see published materials for batches they have an active enrolment in, plus anything marked free. Teachers can add materials only to their assigned batches, for a subject they teach there, and can edit or delete only their own uploads. Admins manage everything; an admin can also post a free material with no batch (for example a syllabus).
+- **Files are private.** The browser uploads straight to storage through a 15-minute upload link, so large files never pass through a Netlify function. Before saving, the server checks that the link was issued to that user, that the upload finished at the declared size, and that the file really is a PDF. PDFs only, up to 50 MB.
+- **Downloads:** Download goes through `/api/materials/<id>/download`, which checks access and then redirects to a link that works for 5 minutes. Students never see a permanent file URL, and an expired enrolment stops downloads at once.
+- **Storage:** Cloudflare R2 when the `R2_*` variables are set. In development and tests, files are kept in `.data/storage/` (git-ignored) and served through the same kind of signed, expiring links, so nothing changes when R2 is switched on.
 
 ## Payments
 **Test mode (now):** payments are simulated. "Buy Now" opens `/student/checkout/<course>`, the student picks a batch and presses Pay, and the payment always succeeds. No money moves, and every checkout says so. Everything after the payment is real: the payment record, the enrolment and its validity, the receipt number (`AIM-<year>-00001`), the confirmation email, My courses and Payment history.
@@ -102,8 +110,9 @@ Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 1. Create a Netlify site from this repository (build command and publish directory come from `netlify.toml`).
 2. Set environment variables: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` (both the site URL, e.g. `https://aimers.in`), `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Without the SMTP variables, production refuses to send email, so login codes would fail.
 3. In MongoDB Atlas → Network Access, allow `0.0.0.0/0` (Netlify has no fixed IPs) and use a strong, database-specific user.
-4. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
-5. Keep an eye on Netlify's monthly credits on the free plan.
+4. Create the study-material bucket in Cloudflare R2 (keep it **private**; no public access or custom domain). Create an R2 API token with Object Read & Write on that bucket only, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Under the bucket's CORS policy, allow `PUT` and `GET` from the site's origin with the `Content-Type` header, so browsers can upload directly. Production refuses to start uploads without these variables.
+5. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
+6. Keep an eye on Netlify's monthly credits on the free plan.
 
 ## Content
 All website content is edited in `/admin` (see above). Only the legal pages (privacy, terms, refund policy) are still edited in code.

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Table({ caption, head, children }: { caption: string; head: ReactNode; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-navy-100 bg-white">
+    <div className="relative overflow-x-auto rounded-2xl border border-navy-100 bg-white">
       <table className="w-full min-w-[40rem] text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-navy-100 bg-navy-50/60 text-xs uppercase tracking-wider text-slate-600">

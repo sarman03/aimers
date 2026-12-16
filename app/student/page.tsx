@@ -81,7 +81,7 @@ export default async function StudentHome() {
           },
           { title: "Live classes", description: nextClass ? "See your timetable and join classes." : "Your timetable and Join links.", icon: CalendarClock, href: "/student/classes" },
           { title: "Tests & results", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck },
-          { title: "Study material", description: "Notes and previous-year papers.", icon: FileText },
+          { title: "Study material", description: "Notes and previous years' papers.", icon: FileText, href: "/student/materials" },
           { title: "Payments", description: "Payment history and receipts.", icon: Receipt, href: "/student/payments" },
           { title: "Profile", description: "Your details and preferences.", icon: UserRound },
         ]}

@@ -3,6 +3,7 @@ import { DashboardNav } from "./dashboard-nav";
 const ITEMS = [
   { href: "/teacher", label: "Home" },
   { href: "/teacher/classes", label: "Classes" },
+  { href: "/teacher/materials", label: "Study material" },
 ];
 
 export function TeacherNav() {

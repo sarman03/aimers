@@ -506,7 +506,8 @@ export async function checkOtpSendAllowed(email: string, ip: string, now: Date =
   await connectDB();
   const key = email.trim().toLowerCase();
   const doc = await OtpThrottle.findOne({ email: key }).lean();
-  const recent = (doc?.sends ?? []).filter((d) => now.getTime() - d.getTime() < HOUR_MS);
+  const sends = (doc?.sends ?? []) as unknown as Date[];
+  const recent = sends.filter((d) => now.getTime() - d.getTime() < HOUR_MS);
   const last = recent.at(-1);
 
   if (last) {
@@ -618,7 +619,7 @@ describe("better auth config", () => {
   it("verifies an existing unverified user and returns a session with role", async () => {
     const { auth, sent } = makeTestAuth();
     const ctx = await auth.$context;
-    await ctx.internalAdapter.createUser({ email: "s@x.com", name: "S", emailVerified: false, role: "student", status: "active" });
+    await ctx.internalAdapter.createUser({ email: "s@x.com", name: "S", emailVerified: false, role: "student", status: "active" }, { method: "email-otp" });
     await auth.api.sendVerificationOTP({ body: { email: "s@x.com", type: "sign-in" }, headers: h() });
     expect(sent[0].otp).toMatch(/^\d{6}$/);
     const res = await auth.api.signInEmailOTP({ body: { email: "s@x.com", otp: sent[0].otp }, headers: h(), returnHeaders: true });
@@ -630,7 +631,7 @@ describe("better auth config", () => {
   it("stores OTPs hashed", async () => {
     const { auth, sent } = makeTestAuth();
     const ctx = await auth.$context;
-    await ctx.internalAdapter.createUser({ email: "h@x.com", name: "H", emailVerified: true });
+    await ctx.internalAdapter.createUser({ email: "h@x.com", name: "H", emailVerified: true }, { method: "email-otp" });
     await auth.api.sendVerificationOTP({ body: { email: "h@x.com", type: "sign-in" }, headers: h() });
     const raw = await (await import("mongoose")).default.connection.db!.collection("verifications").findOne({});
     expect(JSON.stringify(raw)).not.toContain(sent[0].otp);
@@ -639,7 +640,7 @@ describe("better auth config", () => {
   it("throttles a second send within 60 seconds", async () => {
     const { auth } = makeTestAuth();
     const ctx = await auth.$context;
-    await ctx.internalAdapter.createUser({ email: "t@x.com", name: "T", emailVerified: true });
+    await ctx.internalAdapter.createUser({ email: "t@x.com", name: "T", emailVerified: true }, { method: "email-otp" });
     await auth.api.sendVerificationOTP({ body: { email: "t@x.com", type: "sign-in" }, headers: h() });
     await expect(auth.api.sendVerificationOTP({ body: { email: "t@x.com", type: "sign-in" }, headers: h() })).rejects.toMatchObject({
       status: "TOO_MANY_REQUESTS",
@@ -649,7 +650,7 @@ describe("better auth config", () => {
   it("blocks sessions for suspended users", async () => {
     const { auth, sent } = makeTestAuth();
     const ctx = await auth.$context;
-    await ctx.internalAdapter.createUser({ email: "x@x.com", name: "X", emailVerified: true, status: "suspended" });
+    await ctx.internalAdapter.createUser({ email: "x@x.com", name: "X", emailVerified: true, status: "suspended" }, { method: "email-otp" });
     await auth.api.sendVerificationOTP({ body: { email: "x@x.com", type: "sign-in" }, headers: h() });
     await expect(auth.api.signInEmailOTP({ body: { email: "x@x.com", otp: sent[0].otp }, headers: h() })).rejects.toBeTruthy();
   });
@@ -657,7 +658,7 @@ describe("better auth config", () => {
   it("locks the code after 5 wrong attempts", async () => {
     const { auth, sent } = makeTestAuth();
     const ctx = await auth.$context;
-    await ctx.internalAdapter.createUser({ email: "w@x.com", name: "W", emailVerified: true });
+    await ctx.internalAdapter.createUser({ email: "w@x.com", name: "W", emailVerified: true }, { method: "email-otp" });
     await auth.api.sendVerificationOTP({ body: { email: "w@x.com", type: "sign-in" }, headers: h() });
     for (let i = 0; i < 5; i++) {
       await expect(auth.api.signInEmailOTP({ body: { email: "w@x.com", otp: "000000" }, headers: h() })).rejects.toBeTruthy();
@@ -1304,7 +1305,7 @@ export async function registerStudent(auth: Auth, input: RegistrationInput, now:
     termsAcceptedAt: now,
   };
   if (existing) await ctx.internalAdapter.updateUser(existing.user.id, fields);
-  else await ctx.internalAdapter.createUser({ ...fields, email: input.email, emailVerified: false, role: "student", status: "active" });
+  else await ctx.internalAdapter.createUser({ ...fields, email: input.email, emailVerified: false, role: "student", status: "active" }, { method: "email-otp" });
   return { ok: true };
 }
 
@@ -2110,7 +2111,7 @@ export async function seedUser(opts: { email: string; name: string; role: Role }
   const email = opts.email.trim().toLowerCase();
   const existing = await ctx.internalAdapter.findUserByEmail(email);
   if (!existing) {
-    const user = await ctx.internalAdapter.createUser({ email, name: opts.name, emailVerified: true, role: opts.role, status: "active" });
+    const user = await ctx.internalAdapter.createUser({ email, name: opts.name, emailVerified: true, role: opts.role, status: "active" }, { method: "admin" });
     await writeAudit({ actorId: null, actorRole: "system", action: "user.seeded", targetType: "user", targetId: user.id, meta: { role: opts.role } });
     return "created";
   }

@@ -17,7 +17,8 @@ export async function checkOtpSendAllowed(email: string, ip: string, now: Date =
   await connectDB();
   const key = email.trim().toLowerCase();
   const doc = await OtpThrottle.findOne({ email: key }).lean();
-  const recent = (doc?.sends ?? []).filter((d) => now.getTime() - d.getTime() < HOUR_MS);
+  const sends = (doc?.sends ?? []) as unknown as Date[];
+  const recent = sends.filter((d) => now.getTime() - d.getTime() < HOUR_MS);
   const last = recent.at(-1);
 
   if (last) {

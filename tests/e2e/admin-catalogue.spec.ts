@@ -1,0 +1,128 @@
+import path from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { latestCode } from "./helpers/outbox";
+
+// Next keeps recently visited pages mounted but hidden (React Activity), so the DOM can hold a hidden copy of a
+// form. Role queries skip hidden elements; getByLabel does not. This spec therefore finds fields by role with exact
+// names, and waits for each page's heading before touching its form.
+
+test.describe.configure({ mode: "serial" });
+
+const ADMIN = "catalog-admin@example.com";
+const stamp = Date.now().toString(36);
+const CATEGORY = `Bank Exams ${stamp}`;
+const FACULTY = `Ravi Teacher ${stamp}`;
+const COURSE = `Bank PO Course ${stamp}`;
+const COURSE_SLUG = `bank-po-course-${stamp}`;
+
+let page: Page;
+
+const heading = (name: string) => page.getByRole("heading", { level: 1, name, exact: true });
+const textbox = (name: string) => page.getByRole("textbox", { name, exact: true });
+const number = (name: string) => page.getByRole("spinbutton", { name, exact: true });
+
+test.beforeAll(async ({ browser }, info) => {
+  // One run is enough: the admin account is shared and login codes are throttled per email.
+  test.skip(info.project.name !== "desktop", "desktop only");
+  page = await browser.newPage();
+  const since = new Date(Date.now() - 1000);
+  await page.goto("/login?next=%2Fadmin");
+  await page.getByLabel("Email address").fill(ADMIN);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(page.request, ADMIN, since));
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+});
+
+test.afterAll(async () => page?.close());
+
+test("signed-out visitors cannot open admin screens", async ({ browser }) => {
+  const anon = await browser.newPage();
+  await anon.goto("/admin/courses");
+  await expect(anon).toHaveURL(/\/login\?next=%2Fadmin%2Fcourses$/);
+  await anon.close();
+});
+
+test("create an exam category and see it on the website", async () => {
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Exam categories" }).click();
+  await expect(heading("Exam categories")).toBeVisible();
+  await page.getByRole("link", { name: "New category" }).click();
+  await expect(heading("New exam category")).toBeVisible();
+  await textbox("Name").fill(CATEGORY);
+  await textbox("Short name").fill("Bank");
+  await page.getByRole("button", { name: "Create category" }).click();
+  await expect(page.getByText("Created.")).toBeVisible();
+  await expect(page.getByRole("link", { name: CATEGORY, exact: true })).toBeVisible();
+
+  await page.goto(`/exams/bank-exams-${stamp}`);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(CATEGORY);
+});
+
+test("create a faculty profile with a photo", async () => {
+  await page.goto("/admin/faculty/new");
+  await expect(heading("New faculty profile")).toBeVisible();
+  await page.getByRole("button", { name: "Photo", exact: true }).setInputFiles(path.join(__dirname, "fixtures/photo.png"));
+  await textbox("Full name").fill(FACULTY);
+  await textbox("Title").fill("Quantitative Aptitude");
+  await page.getByRole("button", { name: "Create profile" }).click();
+  await expect(page.getByText("Created.")).toBeVisible();
+
+  await page.goto("/about#faculty");
+  const img = page.getByRole("img", { name: FACULTY, exact: true });
+  await expect(img).toBeVisible();
+  await expect(img).toHaveAttribute("src", /media/);
+});
+
+test("create a course with a batch, publish it, then hide it", async () => {
+  await page.goto("/admin/courses/new");
+  await expect(heading("New course")).toBeVisible();
+  await textbox("Course title").fill(COURSE);
+  await page.getByRole("combobox", { name: "Exam category" }).selectOption({ label: CATEGORY });
+  await textbox("Short description").fill("Complete preparation for bank PO exams.");
+  await number("Price (₹)").fill("4999");
+  await number("MRP (₹, optional)").fill("3999");
+  await textbox("Syllabus").fill("# Reasoning\n- Puzzles\n- Seating arrangement");
+  await page.getByRole("checkbox", { name: FACULTY, exact: true }).check();
+  await page.getByRole("button", { name: "Create course" }).click();
+  // MRP below price is rejected, focus moves to it, and what was typed is kept
+  await expect(page.getByText("MRP must be at least the price")).toBeVisible();
+  await expect(number("MRP (₹, optional)")).toBeFocused();
+  await expect(textbox("Course title")).toHaveValue(COURSE);
+
+  await number("MRP (₹, optional)").fill("6999");
+  await page.getByRole("checkbox", { name: "Published (visible on the website)" }).check();
+  await page.getByRole("button", { name: "Create course" }).click();
+  await expect(heading(COURSE)).toBeVisible();
+  await expect(page.getByText("Created.")).toBeVisible();
+
+  const addBatch = page.locator("section", { has: page.getByRole("heading", { name: "Batches", exact: true }) }).locator("form").last();
+  await addBatch.getByRole("textbox", { name: "Batch name", exact: true }).fill("Morning batch");
+  await addBatch.getByLabel("Start date").fill("2027-01-10");
+  await addBatch.getByRole("button", { name: "Add batch" }).click();
+  await expect(page.getByText("Batch added.")).toBeVisible();
+
+  await page.goto(`/courses/${COURSE_SLUG}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(COURSE);
+  await expect(page.getByText("₹4,999").first()).toBeVisible();
+  await expect(page.getByText("Morning batch")).toBeVisible();
+  await expect(page.getByText(FACULTY).first()).toBeVisible();
+  await expect(page.getByText("Seating arrangement")).toBeAttached();
+
+  await page.goBack();
+  await expect(heading(COURSE)).toBeVisible();
+  await page.getByRole("checkbox", { name: "Published (visible on the website)" }).uncheck();
+  await page.getByRole("button", { name: "Save course" }).click();
+  await expect(page.getByText("Saved. The website now shows these changes.")).toBeVisible();
+  const res = await page.request.get(`/courses/${COURSE_SLUG}`);
+  expect(res.status()).toBe(404);
+});
+
+test("a category with courses cannot be deleted", async () => {
+  await page.goto("/admin/exam-categories");
+  await expect(heading("Exam categories")).toBeVisible();
+  await page.getByRole("link", { name: CATEGORY, exact: true }).click();
+  await expect(heading(CATEGORY)).toBeVisible();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete category" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "This category has 1 course" })).toBeVisible();
+});

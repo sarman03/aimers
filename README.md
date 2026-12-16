@@ -48,6 +48,21 @@ Gmail allows about 500 emails a day on a personal account, which is ample for lo
 
 **Students under 18.** Registration asks for the date of birth. If the student is under 18, a parent or guardian's name and email are required, and after the student verifies their email the guardian receives a one-time confirmation link (valid 7 days). Until the guardian confirms, the student dashboard shows a notice, and purchases will be blocked when payments arrive (step 4). Each confirmation is recorded with its time in the audit log. The consent wording on the page and in the email still needs a legal check before launch.
 
+## Admin panel
+Log in with an admin account (see "The first admin" above) and open `/admin`.
+
+**What can be managed now:** exam categories; subjects with their chapters and topics; faculty profiles; and courses with their batches. The other admin areas (students, payments, live classes, website content, enquiries) arrive in later steps.
+
+**How changes go live:** saving refreshes the public pages straight away. New courses start hidden; tick "Published" when the course is ready. Unticking "Published" hides an item without deleting it.
+
+**Deleting:** an exam category that still has courses, a subject used by a course, or a course that still has batches cannot be deleted; the message explains what to do instead. Deleting a subject or a chapter also deletes the chapters and topics inside it. Deleting a faculty profile removes it from every course.
+
+**Syllabus format:** start each section with a `# Section title` line, then put one topic per line below it (a leading `-` is optional).
+
+**Images:** faculty photos and course cover images accept JPG, PNG or WebP up to 4 MB. They are resized (faculty 800 px, covers 1600 px), converted to WebP with photo metadata removed, stored in MongoDB (`mediaimages`), and served from `/media/<id>` with a one-year cache. Replacing or removing an image deletes the old one. Step 6 may move images to file storage; pages only use the URL, so nothing else changes.
+
+Every change made in the admin panel is recorded in the audit log (`auditlogs`).
+
 ## Deploying to Netlify
 1. Create a Netlify site from this repository (build command and publish directory come from `netlify.toml`).
 2. Set environment variables: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` (both the site URL, e.g. `https://aimers.in`), `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Without the SMTP variables, production refuses to send email, so login codes would fail.
@@ -56,6 +71,6 @@ Gmail allows about 500 emails a day on a personal account, which is ample for lo
 5. Keep an eye on Netlify's monthly credits on the free plan.
 
 ## Content
-Until the admin panel is built, content is edited directly in MongoDB (`sitecontents`, `courses`, `batches`, `faculties`, `testimonials`, `freeresources`, `faqs`).
+Exam categories, subjects, chapters, topics, courses, batches and faculty are edited in `/admin` (see above). Until step 3b, the remaining content is edited directly in MongoDB (`sitecontents`, `testimonials`, `freeresources`, `faqs`).
 Testimonials only appear when both `isPublished` and `consentRecorded` are `true`.
 Enquiries from the website are saved in the `enquiries` collection.

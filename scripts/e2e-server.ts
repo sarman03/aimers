@@ -12,6 +12,7 @@ async function main() {
   await seedUser({ email: "admin@example.com", name: "Aimers Admin", role: "admin" });
   await seedUser({ email: "teacher@example.com", name: "Test Teacher", role: "teacher" });
   await seedUser({ email: "teacher2@example.com", name: "Second Teacher", role: "teacher" }); // used only by the wrong-code test
+  await seedUser({ email: "catalog-admin@example.com", name: "Catalogue Admin", role: "admin" }); // used only by admin-catalogue.spec.ts
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

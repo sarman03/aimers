@@ -10,7 +10,7 @@ import { assertKey, type StorageDriver } from "./types";
 export const LOCAL_ROUTE = "/api/storage/local";
 
 export function localRoot(): string {
-  return process.env.LOCAL_STORAGE_DIR || path.join(process.cwd(), ".data", "storage");
+  return process.env.LOCAL_STORAGE_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "storage");
 }
 
 function secret(): string {
@@ -33,7 +33,8 @@ export function verifyLocal(c: LocalClaim, sig: string, now = Date.now()): boole
 
 export function localPath(key: string): string {
   assertKey(key);
-  return path.join(localRoot(), ...key.split("/"));
+  // Runtime-only path (development store); keep Turbopack from tracing the whole project into the server bundle.
+  return path.join(/* turbopackIgnore: true */ localRoot(), ...key.split("/"));
 }
 
 /** Writes a stream to disk, refusing more than maxBytes. Returns the number of bytes written. */

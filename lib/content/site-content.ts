@@ -3,10 +3,11 @@ import { connectDB } from "@/lib/db/connect";
 import { SiteContent } from "@/lib/db/models";
 import type { EnquiryPurpose } from "@/lib/enquiries/purposes";
 import { CACHE_TAGS } from "./cache-tags";
+import type { WhyIcon } from "./why-icons";
+
+export { WHY_ICONS, type WhyIcon } from "./why-icons";
 
 export type Cta = { label: string; href: string };
-export const WHY_ICONS = ["faculty", "live", "tests", "practice", "analysis", "affordable", "support", "material"] as const;
-export type WhyIcon = (typeof WHY_ICONS)[number];
 
 export type SiteContentMap = {
   hero: { eyebrow: string; headline: string; description: string; primaryCta: Cta; secondaryCta: Cta; highlights: string[] };

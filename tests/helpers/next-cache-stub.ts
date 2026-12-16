@@ -3,3 +3,5 @@ export function cacheLife(): void {}
 export function cacheTag(): void {}
 export function revalidateTag(): void {}
 export function revalidatePath(): void {}
+export function updateTag(): void {}
+export function refresh(): void {}

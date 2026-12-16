@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/logo";
 import { Container } from "@/components/ui/container";
 import { UserMenu } from "./user-menu";
 
-export function DashboardShell({ area, children }: { area: string; children: ReactNode }) {
+export function DashboardShell({ area, nav, children }: { area: string; nav?: ReactNode; children: ReactNode }) {
   return (
     <div className="min-h-screen bg-navy-50/60">
       <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur">
@@ -19,6 +19,13 @@ export function DashboardShell({ area, children }: { area: string; children: Rea
           </Suspense>
         </Container>
       </header>
+      {nav && (
+        <div className="border-b border-navy-100 bg-white">
+          <Container className="py-2">
+            <Suspense fallback={<div className="h-11" />}>{nav}</Suspense>
+          </Container>
+        </div>
+      )}
       <main id="main">
         <Container className="py-8 sm:py-12">
           <Suspense fallback={<div className="h-64 animate-pulse rounded-2xl bg-white" />}>{children}</Suspense>

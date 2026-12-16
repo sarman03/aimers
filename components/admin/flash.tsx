@@ -1,0 +1,9 @@
+const MESSAGES: Record<string, string> = { saved: "Saved.", created: "Created.", deleted: "Deleted." };
+
+/** Shows a one-line confirmation after a redirect such as ?done=saved. */
+export async function Flash({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const done = (await searchParams).done;
+  const text = typeof done === "string" ? MESSAGES[done] : undefined;
+  if (!text) return null;
+  return <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{text}</p>;
+}

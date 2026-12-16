@@ -11,3 +11,5 @@ export * from "./enquiry";
 export * from "./rate-limit";
 export * from "./dev-email";
 export * from "./otp-throttle";
+export * from "./audit-log";
+export * from "./guardian-consent";

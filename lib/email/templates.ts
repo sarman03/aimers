@@ -1,0 +1,37 @@
+import type { OutgoingEmail } from "./send";
+
+type Template = Omit<OutgoingEmail, "to">;
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function layout(body: string): string {
+  return `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0b1f3a">
+<p style="font-size:20px;font-weight:bold;margin:0 0 16px">Aimers <span style="color:#836715">by Armaan Sood</span></p>
+${body}
+<p style="font-size:12px;color:#64748b;margin-top:32px">If you did not expect this email, you can ignore it.</p></div>`;
+}
+
+export function otpEmail(otp: string): Template {
+  return {
+    subject: "Your Aimers verification code",
+    text: `Your Aimers verification code is ${otp}. It is valid for 10 minutes. Do not share it with anyone.`,
+    html: layout(`<p>Your verification code is</p>
+<p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:8px 0">${escapeHtml(otp)}</p>
+<p>It is valid for 10 minutes. Do not share it with anyone.</p>`),
+  };
+}
+
+export function guardianConsentEmail(args: { guardianName: string; studentName: string; link: string }): Template {
+  const g = escapeHtml(args.guardianName);
+  const s = escapeHtml(args.studentName);
+  return {
+    subject: `Please confirm ${args.studentName}'s Aimers account`,
+    text: `Dear ${args.guardianName},\n\n${args.studentName} has registered on Aimers and gave your email as their parent or guardian. Because they are under 18, we need your consent before they can buy a course.\n\nOpen this link to review and confirm: ${args.link}\n\nThe link is valid for 7 days.`,
+    html: layout(`<p>Dear ${g},</p>
+<p>${s} has registered on Aimers and gave your email as their parent or guardian. Because they are under 18, we need your consent before they can buy a course.</p>
+<p><a href="${escapeHtml(args.link)}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">Review and confirm</a></p>
+<p>The link is valid for 7 days.</p>`),
+  };
+}

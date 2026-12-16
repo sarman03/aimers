@@ -9,3 +9,4 @@ export * from "./faq";
 export * from "./site-content";
 export * from "./enquiry";
 export * from "./rate-limit";
+export * from "./dev-email";

@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useLayoutEffect, useRef, type FormEvent } from "react";
 import type { AdminFormState } from "@/lib/admin/form-data";
 
 type Action = (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
@@ -13,11 +13,24 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
   const [state, dispatch, pending] = useActionState<AdminFormState, FormData>(action, {});
   const ref = useRef<HTMLFormElement>(null);
   const { resetOnSuccess } = opts;
+  // Set on submit, cleared when the server reports a problem.
+  const submitted = useRef(false);
   useEffect(() => {
+    if (state.error) submitted.current = false;
     if (resetOnSuccess && state.ok) ref.current?.reset();
   }, [state, resetOnSuccess]);
+  // Next keeps visited pages mounted but hidden (React Activity). When a page is hidden after a successful submit,
+  // clear its fields so "New category" starts empty next time; an unsubmitted draft is kept.
+  useLayoutEffect(() => {
+    const form = ref.current;
+    return () => {
+      if (submitted.current) form?.reset();
+      submitted.current = false;
+    };
+  }, []);
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    submitted.current = true;
     const fd = new FormData(e.currentTarget);
     startTransition(() => dispatch(fd));
   };

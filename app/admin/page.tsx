@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, GraduationCap, Inbox, Layers, LayoutTemplate, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
+import { BookOpen, Presentation, CalendarClock, GraduationCap, Inbox, Layers, LayoutTemplate, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import Link from "next/link";
 import { PaymentsTable } from "@/components/admin/payments/payments-table";
@@ -44,6 +44,7 @@ export default async function AdminHome() {
   { title: "Subjects & chapters", description: "Subjects, chapters and topics.", icon: Layers, href: "/admin/subjects" },
   { title: "Courses & batches", description: "Catalogue, prices and batches.", icon: BookOpen, href: "/admin/courses" },
   { title: "Faculty", description: "Teacher profiles and photos.", icon: UserSquare, href: "/admin/faculty" },
+  { title: "Teachers", description: "Teacher logins, batches and subjects.", icon: Presentation, href: "/admin/teachers" },
   { title: "Students", description: "Accounts, enrolments and consent.", icon: Users, href: "/admin/students" },
   { title: "Payments", description: "Online and offline payments, receipts and CSV export.", icon: Receipt, href: "/admin/payments" },
   { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock },

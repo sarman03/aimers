@@ -1,0 +1,63 @@
+import mongoose from "mongoose";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
+import { Batch, Course, ExamCategory, Faculty, Subject, TeacherAssignment } from "@/lib/db/models";
+import { FieldError } from "@/lib/admin/errors";
+import { createTeacher, getTeacherAdmin, listTeachersAdmin, removeAssignment, saveAssignment, setTeacherStatus, updateTeacher } from "@/lib/admin/teachers/teachers";
+
+beforeAll(startTestDB);
+afterAll(stopTestDB);
+beforeEach(clearTestDB);
+
+const actor = { id: new mongoose.Types.ObjectId().toString(), role: "admin" as const };
+const users = () => mongoose.connection.db!.collection("users");
+
+async function setup() {
+  const cat = await ExamCategory.create({ name: "PAU CET", shortName: "PAU CET", slug: "pau-cet" });
+  const [bio, chem, maths] = await Subject.create([{ name: "Biology" }, { name: "Chemistry" }, { name: "Maths" }]);
+  const course = await Course.create({ title: "Crash", slug: "crash", examCategory: cat._id, price: 1, subjects: [bio._id, chem._id] });
+  const batch = await Batch.create({ course: course._id, name: "Morning", startDate: new Date() });
+  const [f1, f2] = await Faculty.create([{ name: "Armaan Sood", slug: "armaan" }, { name: "Other", slug: "other" }]);
+  return { bio: bio._id.toString(), chem: chem._id.toString(), maths: maths._id.toString(), batch: batch._id.toString(), f1: f1._id.toString(), f2: f2._id.toString() };
+}
+
+describe("admin teachers", () => {
+  it("creates a teacher linked to a faculty profile and refuses clashes", async () => {
+    const s = await setup();
+    const id = await createTeacher({ name: "Armaan", email: "armaan@x.com", facultyId: s.f1 }, actor);
+    expect(await users().findOne({ email: "armaan@x.com" })).toMatchObject({ role: "teacher", emailVerified: true });
+    expect(await getTeacherAdmin(id)).toMatchObject({ name: "Armaan", faculty: { id: s.f1, name: "Armaan Sood" } });
+
+    await expect(createTeacher({ name: "B", email: "armaan@x.com", facultyId: null }, actor)).rejects.toThrow("Another teacher already uses this email");
+    await users().insertOne({ email: "kid@x.com", name: "Kid", role: "student" });
+    await expect(createTeacher({ name: "B", email: "kid@x.com", facultyId: null }, actor)).rejects.toThrow("This email belongs to a student account");
+    await expect(createTeacher({ name: "B", email: "b@x.com", facultyId: s.f1 }, actor)).rejects.toThrow(/already linked to Armaan/);
+
+    const other = await createTeacher({ name: "B", email: "b@x.com", facultyId: s.f2 }, actor);
+    await updateTeacher(other, { name: "Bee", email: "bee@x.com", facultyId: null }, actor);
+    expect(await getTeacherAdmin(other)).toMatchObject({ name: "Bee", email: "bee@x.com", faculty: null });
+    expect((await listTeachersAdmin()).map((t) => t.name)).toEqual(["Armaan", "Bee"]);
+  });
+
+  it("assigns batches with subjects from the course only", async () => {
+    const s = await setup();
+    const id = await createTeacher({ name: "T", email: "t@x.com", facultyId: null }, actor);
+    await expect(saveAssignment(id, { batchId: s.batch, subjects: [s.maths] }, actor)).rejects.toThrow("Choose subjects taught in this course");
+    await expect(saveAssignment(id, { batchId: s.batch, subjects: [] }, actor)).rejects.toThrow(FieldError);
+    await saveAssignment(id, { batchId: s.batch, subjects: [s.bio] }, actor);
+    await saveAssignment(id, { batchId: s.batch, subjects: [s.bio, s.chem] }, actor);
+    expect(await TeacherAssignment.countDocuments()).toBe(1);
+    const t = await getTeacherAdmin(id);
+    expect(t!.assignments[0]).toMatchObject({ batch: "Morning", course: "Crash" });
+    expect(t!.assignments[0].subjects.map((x) => x.name).sort()).toEqual(["Biology", "Chemistry"]);
+    await removeAssignment(t!.assignments[0].id, actor);
+    expect(await TeacherAssignment.countDocuments()).toBe(0);
+  });
+
+  it("suspends a teacher", async () => {
+    await setup();
+    const id = await createTeacher({ name: "T", email: "t@x.com", facultyId: null }, actor);
+    await setTeacherStatus(id, "suspended", actor);
+    expect((await getTeacherAdmin(id))!.status).toBe("suspended");
+  });
+});

@@ -20,3 +20,4 @@ export * from "./announcement";
 export * from "./payment";
 export * from "./enrolment";
 export * from "./counter";
+export * from "./teacher-assignment";

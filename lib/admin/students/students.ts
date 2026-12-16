@@ -8,7 +8,7 @@ import { enrolmentState, type EnrolmentState } from "@/lib/payments/student";
 import type { Actor } from "../actor";
 import { AdminRuleError, FieldError, NotFoundError } from "../errors";
 import { objectId } from "../form-data";
-import { usersCollection } from "./accounts";
+import { setAccountStatus, usersCollection } from "./accounts";
 
 const PAGE_SIZE = 25;
 const DAY = 86_400_000;
@@ -121,13 +121,7 @@ export async function siblingBatchOptions(courseId: string): Promise<{ value: st
 
 export async function setStudentStatus(id: string, status: "active" | "suspended", actor: Actor): Promise<void> {
   await connectDB();
-  const res = await usersCollection().updateOne({ _id: oid(id), role: "student" }, { $set: { status, updatedAt: new Date() } });
-  if (res.matchedCount === 0) throw new NotFoundError("This student");
-  if (status === "suspended") {
-    // Sign them out everywhere. Better Auth may store userId as an ObjectId or a string depending on the adapter version.
-    await mongoose.connection.db!.collection("sessions").deleteMany({ userId: { $in: [oid(id), id] } });
-  }
-  await writeAudit({ actorId: actor.id, actorRole: actor.role, action: `user.${status === "suspended" ? "suspended" : "reactivated"}`, targetType: "user", targetId: id });
+  await setAccountStatus(id, "student", status, actor);
 }
 
 export const grantEnrolmentSchema = z.object({

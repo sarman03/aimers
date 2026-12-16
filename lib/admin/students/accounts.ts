@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import { createAuth } from "@/lib/auth/auth";
+import type { Role } from "@/lib/auth/roles";
 import { writeAudit } from "@/lib/audit/write-audit";
 import type { Actor } from "../actor";
-import { FieldError } from "../errors";
+import { FieldError, NotFoundError } from "../errors";
 
 export const usersCollection = () => mongoose.connection.db!.collection("users");
 
@@ -18,6 +19,12 @@ export async function findOrCreateStudent(input: { email: string; name: string }
     return { id: existing._id.toString(), created: false };
   }
   if (!input.name.trim()) throw new FieldError("studentName", "No account uses this email. Enter the student's name to create one");
+  const id = await createAccount({ email, name: input.name, role: "student" }, actor);
+  return { id, created: true };
+}
+
+/** Creates a verified account with the given role. The caller checks the email is free. */
+export async function createAccount(input: { email: string; name: string; role: Role }, actor: Actor): Promise<string> {
   const auth = createAuth({
     db: mongoose.connection.db!,
     sendOtp: async () => {},
@@ -25,7 +32,21 @@ export async function findOrCreateStudent(input: { email: string; name: string }
     secret: process.env.BETTER_AUTH_SECRET ?? "admin-create-only-secret-admin-create-1",
   });
   const ctx = await auth.$context;
-  const user = await ctx.internalAdapter.createUser({ email, name: input.name.trim(), emailVerified: true, role: "student", status: "active" }, { method: "admin" });
-  await writeAudit({ actorId: actor.id, actorRole: actor.role, action: "user.created_by_admin", targetType: "user", targetId: user.id, meta: { role: "student" } });
-  return { id: user.id, created: true };
+  const user = await ctx.internalAdapter.createUser(
+    { email: input.email.trim().toLowerCase(), name: input.name.trim(), emailVerified: true, role: input.role, status: "active" },
+    { method: "admin" },
+  );
+  await writeAudit({ actorId: actor.id, actorRole: actor.role, action: "user.created_by_admin", targetType: "user", targetId: user.id, meta: { role: input.role } });
+  return user.id;
+}
+
+/** Suspends (and signs out everywhere) or reactivates an account of the given role. */
+export async function setAccountStatus(id: string, role: Role, status: "active" | "suspended", actor: Actor): Promise<void> {
+  if (!mongoose.isValidObjectId(id)) throw new NotFoundError("This account");
+  const _id = new mongoose.Types.ObjectId(id);
+  const res = await usersCollection().updateOne({ _id, role }, { $set: { status, updatedAt: new Date() } });
+  if (res.matchedCount === 0) throw new NotFoundError(role === "student" ? "This student" : "This account");
+  // Better Auth may store userId as an ObjectId or a string depending on the adapter version.
+  if (status === "suspended") await mongoose.connection.db!.collection("sessions").deleteMany({ userId: { $in: [_id, id] } });
+  await writeAudit({ actorId: actor.id, actorRole: actor.role, action: `user.${status === "suspended" ? "suspended" : "reactivated"}`, targetType: "user", targetId: id, meta: { role } });
 }

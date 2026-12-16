@@ -4,6 +4,8 @@ const ITEMS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/students", label: "Students" },
   { href: "/admin/payments", label: "Payments" },
+  { href: "/admin/classes", label: "Live classes" },
+  { href: "/admin/teachers", label: "Teachers" },
   { href: "/admin/exam-categories", label: "Exam categories" },
   { href: "/admin/subjects", label: "Subjects" },
   { href: "/admin/courses", label: "Courses" },
@@ -11,6 +13,7 @@ const ITEMS = [
   { href: "/admin/website", label: "Website" },
   { href: "/admin/announcements", label: "Announcements" },
   { href: "/admin/enquiries", label: "Enquiries" },
+  { href: "/admin/feedback", label: "Feedback" },
 ];
 
 export function AdminNav() {

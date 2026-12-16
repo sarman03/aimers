@@ -1,10 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { connection, NextResponse, type NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/connect";
 import { DevEmail } from "@/lib/db/models";
 import { emailMode } from "@/lib/email/send";
 
 /** Development/test only: the latest email sent to ?to=. Returns 404 whenever real SMTP is in use or in production. */
 export async function GET(request: NextRequest) {
+  await connection();
   let mode: "smtp" | "outbox";
   try {
     mode = emailMode();

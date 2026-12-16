@@ -51,7 +51,7 @@ Gmail allows about 500 emails a day on a personal account, which is ample for lo
 ## Admin panel
 Log in with an admin account (see "The first admin" above) and open `/admin`.
 
-**What can be managed now:** students and their course access; payments; exam categories; subjects with their chapters and topics; faculty profiles; courses with their batches; website content; announcements; and enquiries. Live classes arrive in a later step.
+**What can be managed now:** students and their course access; payments; live classes; teachers; feedback; exam categories; subjects with their chapters and topics; faculty profiles; courses with their batches; website content; announcements; and enquiries.
 
 **How changes go live:** saving refreshes the public pages straight away. New courses start hidden; tick "Published" when the course is ready. Unticking "Published" hides an item without deleting it.
 
@@ -63,7 +63,7 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 
 **Website** (`/admin/website`): seven text sections (homepage banner, about, vision and mission, why choose Aimers, contact details, social links, WhatsApp), plus FAQs, free resources and testimonials. Links must be a page path such as `/courses` or a full `https://` link; social links must start with `https://`. Leaving the WhatsApp number blank hides the WhatsApp button. In the About sections box, start each section with `# Title` and write its text below. Testimonials need "Consent to publish is recorded" before they can be marked ready, and are not shown publicly yet (results stay admin-only for now).
 
-**Announcements** (`/admin/announcements`): the newest showing announcement for "Everyone" (pinned ones first) appears in a slim bar at the top of every public page. Start and end times are India time and take effect within about a minute (a visitor's open browser may keep its copy up to 5 minutes). Announcements for all students or chosen batches are stored now and appear on student dashboards from step 5.
+**Announcements** (`/admin/announcements`): the newest showing announcement for "Everyone" (pinned ones first) appears in a slim bar at the top of every public page. Start and end times are India time and take effect within about a minute (a visitor's open browser may keep its copy up to 5 minutes). Announcements for all students or chosen batches appear on those students' dashboards (home page and Announcements).
 
 **Enquiries** (`/admin/enquiries`): messages from the Contact page, in New, Contacted and Closed tabs, with tap-to-call, WhatsApp and email links and a note only admins see. The admin home shows how many are new.
 
@@ -71,7 +71,23 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 
 **Students** (`/admin/students`): search by name, email, mobile or city. A student's page shows their details, parent or guardian consent (with "Record guardian consent" for consent given by phone or in person), their courses and their payments. For each course you can change the end date, suspend or reactivate it, move it to another batch of the same course, or mark it refunded (access is removed; send the money back from your bank or payment app). "Give free access" enrols a student without a payment, for example a scholarship. "Suspend account" signs the student out and blocks login.
 
+**Live classes** (`/admin/classes`):
+- **Scheduling:** first create the meeting in the Aimers Google account (Calendar → New event → Add Google Meet; keep "Quick access" off so outsiders must be admitted). Then choose "Schedule class": pick the batches, subject (chapter and topic optional), teacher, start time (India time), duration (15–60 minutes; the free Meet plan ends calls at 60) and paste the Meet link.
+- **Changing:** editing changes everything except the time. To change the time, use **Reschedule**: the old time is kept, and students in those batches get a dashboard notice and an email. **Cancel** works the same way. A cancelled class stays listed (students see "Cancelled") and can be deleted later.
+- **Joining:** students never see the link itself. Their Join button goes to `/api/classes/<id>/join`, which checks they have active access to one of the class's batches and that it's between 15 minutes before the start and the end, then opens Meet. Teachers can open their own classes at any time before the end.
+
+**Teachers** (`/admin/teachers`): create a login for each teacher (they sign in with an email code like everyone else), optionally link their public faculty profile, and assign the batches and subjects they teach. A teacher sees classes taught under their faculty profile or held for their batches. Only admins schedule classes for now.
+
+**Feedback** (`/admin/feedback`): star ratings and comments from the student Support page, optionally about one of their courses or a recent class. Mark each one reviewed and keep a private note. A student can send at most 5 a day.
+
 Every change made in the admin panel is recorded in the audit log (`auditlogs`).
+
+## Dashboards
+**Students** (`/student`): the home page shows the next live class with its Join button, the latest announcements, course expiry warnings and links. Other pages: My courses, Classes (Upcoming, Next 7 days and Past, grouped by day), Announcements, Payments and Support (WhatsApp, the contact form and feedback).
+
+**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material, question bank and tests arrive in later steps.
+
+**Emails about class changes** are sent one by one as they happen. Gmail allows about 500 recipients a day; step 10 adds a queue with a daily cap for larger batches.
 
 ## Payments
 **Test mode (now):** payments are simulated. "Buy Now" opens `/student/checkout/<course>`, the student picks a batch and presses Pay, and the payment always succeeds. No money moves, and every checkout says so. Everything after the payment is real: the payment record, the enrolment and its validity, the receipt number (`AIM-<year>-00001`), the confirmation email, My courses and Payment history.

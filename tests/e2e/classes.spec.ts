@@ -1,0 +1,119 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { latestCode, latestEmail } from "./helpers/outbox";
+
+// Desktop only: shared seeded accounts. class-student@example.com is enrolled (scripts/e2e-server.ts) in the
+// University Entrance Foundation course's first batch. Role queries use exact names and wait for each page's h1,
+// because Next keeps hidden copies of visited pages in the DOM.
+
+test.describe.configure({ mode: "serial" });
+
+const ADMIN = "classes-admin@example.com";
+const STUDENT = "class-student@example.com";
+const stamp = Date.now().toString(36);
+const TEACHER = `teacher.${stamp}@example.com`;
+const TITLE = `Soil science ${stamp}`;
+const MEET = "https://meet.google.com/abc-defg-hij";
+let admin: Page;
+let student: Page;
+let classUrl = "";
+
+/** "YYYY-MM-DDTHH:mm" in India time, `ms` from now. */
+const ist = (ms: number) => new Date(Date.now() + ms + 330 * 60_000).toISOString().slice(0, 16);
+
+async function login(browser: Browser, email: string, next: string): Promise<Page> {
+  const page = await browser.newPage();
+  const since = new Date(Date.now() - 1000);
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
+  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await expect(page).not.toHaveURL(/\/login/);
+  return page;
+}
+
+test.beforeAll(async ({ browser }, info) => {
+  test.skip(info.project.name !== "desktop", "desktop only: shared accounts");
+  admin = await login(browser, ADMIN, "/admin/teachers/new");
+  admin.on("dialog", (d) => d.accept());
+});
+test.afterAll(async () => {
+  await admin?.close();
+  await student?.close();
+});
+
+test("admin creates a teacher and assigns a batch", async () => {
+  await expect(admin.getByRole("heading", { level: 1, name: "New teacher", exact: true })).toBeVisible();
+  await admin.getByLabel("Name", { exact: true }).fill(`Tara ${stamp}`);
+  await admin.getByLabel("Login email").fill(TEACHER);
+  await admin.getByRole("button", { name: "Create teacher login" }).click();
+  await expect(admin).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=created$/);
+  const batch = admin.getByLabel("Batch", { exact: true });
+  const label = (await batch.locator("option", { hasText: "University Entrance" }).first().textContent())!.trim();
+  await batch.selectOption({ label });
+  await admin.getByRole("group", { name: "Subjects they teach in this batch" }).getByRole("checkbox").first().check();
+  await admin.getByRole("button", { name: "Save assignment" }).click();
+  await expect(admin.getByText("Batch assignment saved.")).toBeVisible();
+});
+
+test("admin schedules a class starting in 5 minutes", async () => {
+  await admin.goto("/admin/classes/new");
+  await expect(admin.getByRole("heading", { level: 1, name: "Schedule class", exact: true })).toBeVisible();
+  await admin.getByLabel("Class title").fill(TITLE);
+  await admin.getByRole("group", { name: "Batches" }).getByRole("checkbox", { name: /University Entrance/ }).first().check();
+  await admin.getByLabel("Subject", { exact: true }).selectOption({ index: 1 });
+  await admin.getByLabel("Meeting link").fill("https://zoom.us/j/1");
+  await admin.getByLabel("Starts at").fill(ist(5 * 60_000));
+  await admin.getByRole("button", { name: "Schedule class" }).click();
+  await expect(admin.getByText(/A Google Meet link looks like/)).toBeVisible();
+  await admin.getByLabel("Meeting link").fill(MEET);
+  await admin.getByRole("button", { name: "Schedule class" }).click();
+  await expect(admin).toHaveURL(/\/admin\/classes\/[a-f0-9]{24}\?done=created$/);
+  classUrl = new URL(admin.url()).pathname;
+});
+
+test("the enrolled student sees the class and Join opens Meet; the link is not in the page", async ({ browser }) => {
+  student = await login(browser, STUDENT, "/student/classes");
+  const page = student;
+  await expect(page.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
+  expect(await page.content()).not.toContain("meet.google.com");
+  const join = page.getByRole("link", { name: new RegExp(`Join class.*${TITLE}`) });
+  const href = (await join.getAttribute("href"))!;
+  const res = await page.request.get(href, { maxRedirects: 0 });
+  expect(res.status()).toBe(302);
+  expect(res.headers().location).toBe(MEET);
+});
+
+test("cancelling tells the student and closes the join link", async () => {
+  await admin.goto(classUrl);
+  await admin.getByLabel("Reason (optional, shown to students)").nth(1).fill("Public holiday");
+  const since = new Date(Date.now() - 1000);
+  await admin.getByRole("button", { name: "Cancel class" }).click();
+  await expect(admin.getByText(/^Class cancelled\. Students in its batches/)).toBeVisible();
+  expect((await latestEmail(admin.request, STUDENT, since)).subject).toBe(`Class cancelled: ${TITLE}`);
+
+  await student.goto("/student/announcements");
+  await expect(student.getByRole("heading", { level: 1, name: "Announcements", exact: true })).toBeVisible();
+  await expect(student.getByText(new RegExp(`Class cancelled: ${TITLE}`))).toBeVisible();
+  const id = classUrl.split("/").pop();
+  const res = await student.request.get(`/api/classes/${id}/join`, { maxRedirects: 0 });
+  expect(res.status()).toBe(303);
+  expect(res.headers().location).toContain("/student/classes?notice=cancelled");
+});
+
+test("the assigned teacher sees the batch and the class", async ({ browser }) => {
+  const page = await login(browser, TEACHER, "/teacher");
+  await expect(page.getByRole("heading", { level: 1, name: "Welcome, Tara", exact: true })).toBeVisible();
+  await expect(page.getByText(/University Entrance/).first()).toBeVisible();
+  await page.goto("/teacher/classes");
+  await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
+  await page.close();
+});
+
+test("signed-out visitors can't open a class", async ({ request }) => {
+  const id = classUrl.split("/").pop();
+  const res = await request.get(`/api/classes/${id}/join`, { maxRedirects: 0 });
+  expect(res.status()).toBe(303);
+  expect(res.headers().location).toContain("/login");
+});

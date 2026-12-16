@@ -7,7 +7,7 @@ test("header navigation reaches every main section", async ({ page, isMobile }) 
   for (const label of ["Home", "About Us", "Courses", "Test Series", "Study Material", "Contact Us"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole("link", { name: /student login/i }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Login", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /register now/i }).first()).toBeVisible();
 });
 

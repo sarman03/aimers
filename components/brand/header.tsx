@@ -60,8 +60,8 @@ export function Header() {
           })}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
-          <ButtonLink href="/login" variant="ghost" size="sm" className="whitespace-nowrap" aria-label="Student Login">
-            <span className="xl:hidden">Login</span><span className="hidden xl:inline">Student Login</span>
+          <ButtonLink href="/login" variant="ghost" size="sm" className="whitespace-nowrap">
+            Login
           </ButtonLink>
           <ButtonLink href="/register" size="sm" className="whitespace-nowrap">Register Now</ButtonLink>
         </div>
@@ -107,7 +107,7 @@ export function Header() {
                 })}
               </nav>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <ButtonLink href="/login" variant="outline" onClick={close}>Student Login</ButtonLink>
+                <ButtonLink href="/login" variant="outline" onClick={close}>Login</ButtonLink>
                 <ButtonLink href="/register" onClick={close}>Register Now</ButtonLink>
               </div>
             </Container>

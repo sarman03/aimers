@@ -107,5 +107,5 @@ test("admins and teachers land on their own dashboards and next= is honoured", a
 test("signed-out visitors are sent to login with next", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Student Login");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Login");
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Container } from "@/components/ui/container";
 
-export function AuthCard({ title, subtitle, children, wide = false }: { title: string; subtitle: string; children?: ReactNode; wide?: boolean }) {
+export function AuthCard({ title, subtitle, children, wide = false }: { title: string; subtitle: ReactNode; children?: ReactNode; wide?: boolean }) {
   return (
     <section data-surface="dark" className="hero-backdrop py-12 sm:py-20">
       <Container className={wide ? "max-w-3xl" : "max-w-md"}>

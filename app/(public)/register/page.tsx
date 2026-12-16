@@ -9,7 +9,7 @@ export const metadata = buildMetadata({ title: "Register", path: "/register", no
 export default async function RegisterPage() {
   const [categories, year] = await Promise.all([listExamCategories(), currentYear()]);
   return (
-    <AuthCard wide title="Create your account" subtitle="Register in a minute. We'll verify your email with a 6-digit code.">
+    <AuthCard wide title="Create your account" subtitle={<>Register in a minute. We&apos;ll verify your email with a <span className="whitespace-nowrap">6-digit</span> code.</>}>
       <RegistrationForm exams={categories.map((c) => ({ value: c.slug, label: c.name }))} years={[0, 1, 2, 3].map((n) => year + n)} />
     </AuthCard>
   );

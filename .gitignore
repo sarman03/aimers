@@ -42,3 +42,6 @@ next-env.d.ts
 !.env.example
 /test-results/
 /playwright-report/
+
+# local file storage (development stand-in for R2)
+/.data/

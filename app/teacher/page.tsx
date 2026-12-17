@@ -50,7 +50,7 @@ export default async function TeacherHome() {
       <ComingSoonGrid
         items={[
           { title: "Study material", description: "Upload notes and papers.", icon: FileText, href: "/teacher/materials" },
-          { title: "Question bank", description: "Add and organise questions.", icon: Library },
+          { title: "Question bank", description: "Add and organise questions.", icon: Library, href: "/teacher/questions" },
           { title: "Tests", description: "Build and review tests.", icon: ClipboardCheck },
         ]}
       />

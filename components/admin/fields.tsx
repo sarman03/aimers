@@ -49,11 +49,11 @@ export function TextArea(p: Base & { defaultValue?: string; rows?: number; requi
   );
 }
 
-export function NumberField(p: Base & { defaultValue?: number | null; min?: number; max?: number; required?: boolean }) {
+export function NumberField(p: Base & { defaultValue?: number | null; min?: number; max?: number; step?: number; required?: boolean }) {
   const id = useFieldIds(p.name);
   return (
     <Wrap {...p} id={id}>
-      <input {...a11y(id, p)} type="number" inputMode="numeric" step={1} min={p.min} max={p.max} defaultValue={p.defaultValue ?? ""} required={p.required} className={inputClass} />
+      <input {...a11y(id, p)} type="number" inputMode={(p.step ?? 1) < 1 ? "decimal" : "numeric"} step={p.step ?? 1} min={p.min} max={p.max} defaultValue={p.defaultValue ?? ""} required={p.required} className={inputClass} />
     </Wrap>
   );
 }

@@ -39,6 +39,7 @@ async function main() {
   await seedUser({ email: "materials-student@example.com", name: "Meera Student", role: "student" }); // used only by materials.spec.ts
   await seedUser({ email: "materials-outsider@example.com", name: "Om Outsider", role: "student" }); // used only by materials.spec.ts
   await enrolForE2E("materials-student@example.com", "university-entrance-foundation-2027");
+  await seedUser({ email: "questions-admin@example.com", name: "Quentin Admin", role: "admin" }); // used only by questions.spec.ts
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

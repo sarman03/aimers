@@ -85,7 +85,7 @@ Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 ## Dashboards
 **Students** (`/student`): the home page shows the next live class with its Join button, the latest announcements, course expiry warnings and links. Other pages: My courses, Classes (Upcoming, Next 7 days and Past, grouped by day), Announcements, Study material, Payments and Support (WhatsApp, the contact form and feedback).
 
-**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material lets them upload PDFs for their own batches and subjects. Question bank and tests arrive in later steps.
+**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material lets them upload PDFs for their own batches and subjects, and Question bank lets them write and import questions in the subjects they teach. Tests arrive in the next step.
 
 **Emails about class changes** are sent one by one as they happen. Gmail allows about 500 recipients a day; step 10 adds a queue with a daily cap for larger batches.
 
@@ -96,6 +96,16 @@ Admins (`/admin/materials`) and teachers (`/teacher/materials`) upload PDFs: not
 - **Files are private.** The browser uploads straight to storage through a 15-minute upload link, so large files never pass through a Netlify function. Before saving, the server checks that the link was issued to that user, that the upload finished at the declared size, and that the file really is a PDF. PDFs only, up to 50 MB.
 - **Downloads:** Download goes through `/api/materials/<id>/download`, which checks access and then redirects to a link that works for 5 minutes. Students never see a permanent file URL, and an expired enrolment stops downloads at once.
 - **Storage:** Cloudflare R2 when the `R2_*` variables are set. In development and tests, files are kept in `.data/storage/` (git-ignored) and served through the same kind of signed, expiring links, so nothing changes when R2 is switched on.
+
+## Question bank
+Admins (`/admin/questions`) and teachers (`/teacher/questions`) write multiple-choice questions: 2 to 6 options with one correct answer, an optional explanation, images on the question and on each option, a subject (plus optional exam, chapter and topic), a difficulty, and default marks and negative marks.
+
+- **Text and images:** question text is plain text with line breaks. Put formulas and diagrams in an image. Images get an unguessable link, so test questions can't be found before a test opens.
+- **Versions:** every saved change increases the version and keeps the previous one under "Earlier versions". Tests (next step) copy the version they're built with, so later edits never change a published test.
+- **Archive and delete:** archived questions leave the list and can't be added to new tests, and they can be restored. A question used in a test is archived instead of deleted.
+- **Teachers** see and edit questions only in subjects they're assigned to, and can archive or delete only questions they wrote.
+- **Import** (CSV or Excel, up to 1,000 questions per file): columns `exam, subject, chapter, topic, difficulty, question, option_a … option_f, correct, explanation, marks, negative_marks, image_url`. `correct` is a letter. Headers can use any case or spaces. A preview lists each row's problems before anything is saved, and rows with problems are skipped. Subjects and exams must already exist. Missing chapters and topics are created only if you tick the box. Download the template from the import page.
+- **Export** downloads the filtered list in the same format (CSV or Excel), so a file can be exported, corrected and imported again. Option images aren't part of the file.
 
 ## Payments
 **Test mode (now):** payments are simulated. "Buy Now" opens `/student/checkout/<course>`, the student picks a batch and presses Pay, and the payment always succeeds. No money moves, and every checkout says so. Everything after the payment is real: the payment record, the enrolment and its validity, the receipt number (`AIM-<year>-00001`), the confirmation email, My courses and Payment history.

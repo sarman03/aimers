@@ -1,7 +1,7 @@
 import type { Types } from "mongoose";
 import { batchLabels } from "@/lib/admin/classes/classes";
 import { connectDB } from "@/lib/db/connect";
-import { Chapter, Enrolment, Faculty, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
+import { Chapter, Enrolment, Faculty, Lecture, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
 import { studentMarks, type StudentClassMark } from "./attendance";
 import { classEnd, displayStatus, joinOpensAt, joinWindow, type DisplayStatus, type JoinWindow } from "./status";
 
@@ -14,6 +14,8 @@ export type ClassView = {
   notes: string; cancelReason: string; previousStartAt: string[];
   /** Whether a teacher or admin has saved this class's attendance sheet. */
   attendanceTaken: boolean;
+  /** A published recorded lecture of this class, if there is one. */
+  recordingId: string | null;
   /** The signed-in student's own mark, when filled in by withStudentMarks(). */
   myMark?: StudentClassMark | null;
 };
@@ -22,12 +24,14 @@ type LeanClass = LiveClassDoc & { _id: Types.ObjectId };
 
 export async function toClassViews(docs: LeanClass[], now = new Date()): Promise<ClassView[]> {
   const ids = <T extends { _id: Types.ObjectId; name: string }>(list: T[]) => new Map(list.map((x) => [x._id.toString(), x.name]));
-  const [labels, s, ch, t, f] = await Promise.all([
+  const [labels, s, ch, t, f, recordings] = await Promise.all([
     batchLabels(docs.flatMap((d) => d.batches)),
     Subject.find({ _id: { $in: docs.map((d) => d.subject) } }, { name: 1 }).lean().then(ids),
     Chapter.find({ _id: { $in: docs.map((d) => d.chapter).filter(Boolean) } }, { name: 1 }).lean().then(ids),
     Topic.find({ _id: { $in: docs.map((d) => d.topic).filter(Boolean) } }, { name: 1 }).lean().then(ids),
     Faculty.find({ _id: { $in: docs.map((d) => d.teacher).filter(Boolean) } }, { name: 1 }).lean().then(ids),
+    Lecture.find({ liveClass: { $in: docs.map((d) => d._id) }, isPublished: true }, { liveClass: 1 }).sort({ createdAt: 1 }).lean()
+      .then((rows) => new Map(rows.map((r) => [r.liveClass!.toString(), r._id.toString()]))),
   ]);
   return docs.map((d) => ({
     id: d._id.toString(),
@@ -47,6 +51,7 @@ export async function toClassViews(docs: LeanClass[], now = new Date()): Promise
     cancelReason: d.cancelReason ?? "",
     previousStartAt: (d.previousStartAt ?? []).map((x) => x.toISOString()),
     attendanceTaken: Boolean(d.attendanceTakenAt),
+    recordingId: recordings.get(d._id.toString()) ?? null,
   }));
 }
 

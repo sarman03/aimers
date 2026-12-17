@@ -115,6 +115,10 @@ async function main() {
   await seedUser({ email: "materials-student@example.com", name: "Meera Student", role: "student" }); // used only by materials.spec.ts
   await seedUser({ email: "materials-outsider@example.com", name: "Om Outsider", role: "student" }); // used only by materials.spec.ts
   await enrolForE2E("materials-student@example.com", "university-entrance-foundation-2027");
+  await seedUser({ email: "lectures-admin@example.com", name: "Lena Admin", role: "admin" }); // used only by lectures.spec.ts
+  await seedUser({ email: "lectures-student@example.com", name: "Lakshmi Student", role: "student" }); // used only by lectures.spec.ts
+  await seedUser({ email: "lectures-outsider@example.com", name: "Lalit Outsider", role: "student" }); // used only by lectures.spec.ts
+  await enrolForE2E("lectures-student@example.com", "university-entrance-foundation-2027");
   await seedUser({ email: "questions-admin@example.com", name: "Quentin Admin", role: "admin" }); // used only by questions.spec.ts
   await seedUser({ email: "tests-admin@example.com", name: "Tara Admin", role: "admin" }); // used only by exams.spec.ts
   await seedUser({ email: "tests-student@example.com", name: "Tanvi Student", role: "student" }); // used only by exams.spec.ts

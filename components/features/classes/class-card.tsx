@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarClock, ClipboardCheck, UserRound, Video } from "lucide-react";
+import { CalendarClock, ClipboardCheck, PlayCircle, UserRound, Video } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import type { ClassView } from "@/lib/classes/student";
@@ -12,6 +12,8 @@ export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, tea
   attendanceHref?: string;
 }) {
   const started = c.status === "live" || c.status === "completed";
+  const canJoin = showJoin && c.status !== "cancelled" && c.status !== "completed";
+  const recording = !teacherView && c.recordingId && c.status !== "cancelled" ? c.recordingId : null;
   const H = headingLevel === 2 ? "h2" : "h3";
   const where = [c.subject, c.chapter, c.topic].filter(Boolean).join(" › ");
   const titleId = `class-${c.id}`;
@@ -37,7 +39,7 @@ export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, tea
       )}
       {c.status === "cancelled" && <p className="mt-2 text-sm font-semibold text-red-800">This class was cancelled{c.cancelReason ? `: ${c.cancelReason}` : "."}</p>}
       {c.notes && c.status !== "cancelled" && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{c.notes}</p>}
-      {(showJoin && c.status !== "cancelled" && c.status !== "completed") || (attendanceHref && started) ? (
+      {canJoin || (attendanceHref && started) || recording ? (
         <div className="mt-4 flex flex-wrap gap-2">
           {attendanceHref && started && (
             <Link href={attendanceHref} className={buttonClasses({ variant: c.attendanceTaken ? "outline" : "secondary" })}>
@@ -45,7 +47,12 @@ export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, tea
               {c.attendanceTaken ? "View attendance" : "Take attendance"}<span className="sr-only">: {c.title}</span>
             </Link>
           )}
-          {showJoin && c.status !== "cancelled" && c.status !== "completed" && <JoinOrOpen c={c} serverNow={serverNow} teacherView={teacherView} />}
+          {canJoin && <JoinOrOpen c={c} serverNow={serverNow} teacherView={teacherView} />}
+          {recording && (
+            <Link href={`/student/lectures/${recording}`} className={buttonClasses({ variant: canJoin ? "outline" : "primary" })}>
+              <PlayCircle aria-hidden className="h-4 w-4" /> Watch recording<span className="sr-only">: {c.title}</span>
+            </Link>
+          )}
         </div>
       ) : null}
     </article>

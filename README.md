@@ -99,6 +99,16 @@ Admins (`/admin/materials`) and teachers (`/teacher/materials`) upload PDFs: not
 - **Downloads:** Download goes through `/api/materials/<id>/download`, which checks access and then redirects to a link that works for 5 minutes. Students never see a permanent file URL, and an expired enrolment stops downloads at once.
 - **Storage:** Cloudflare R2 when the `R2_*` variables are set. In development and tests, files are kept in `.data/storage/` (git-ignored) and served through the same kind of signed, expiring links, so nothing changes when R2 is switched on.
 
+## Recorded lectures
+Admins (`/admin/lectures`) and teachers (`/teacher/lectures`) upload lecture videos; students watch them at `/student/lectures`.
+
+- **Who sees what:** the same rules as study materials. Students watch published lectures for batches they have an active enrolment in, plus free ones. Teachers work only in their assigned batches and subjects and can edit or delete only their own uploads.
+- **Recording:** free Google Meet cannot record, so teachers record their screen with a free recorder such as OBS and save it as MP4 (H.264). An hour at 720p is usually 300 to 600 MB. MP4 or WebM, up to 2 GB. A lecture can be linked to a live class from the last 60 days, and students then see a Watch recording button on that class.
+- **Uploads** go straight from the browser to storage, like PDFs, through a one-hour upload link. The server checks the file's first bytes before saving.
+- **Playback:** the player asks `/api/lectures/<id>/play` for a link that works for 4 hours, and fetches a fresh one if it expires mid-lecture. Students get 1× to 2× speed, resume where they stopped, and a Continue watching panel. A lecture counts as watched at 90%. The student's email floats over the video as a watermark, and the download button and right-click menu are turned off. None of this is DRM: a determined student can still screen-record. The watermark does not show in the browser's native full screen.
+- **Watch progress** is saved every minute while playing, on pause, and when the tab is hidden. The admin and teacher list shows how many students have watched each lecture.
+- **Cost:** R2 has no download fees. Storage is free up to 10 GB, then about $0.015 per GB a month (about 100 one-hour lectures is 30 to 60 GB, so a dollar or less a month).
+
 ## Question bank
 Admins (`/admin/questions`) and teachers (`/teacher/questions`) write multiple-choice questions: 2 to 6 options with one correct answer, an optional explanation, images on the question and on each option, a subject (plus optional exam, chapter and topic), a difficulty, and default marks and negative marks.
 
@@ -138,7 +148,7 @@ Admins (`/admin/tests`) and teachers (`/teacher/tests`) build multiple-choice te
 1. Create a Netlify site from this repository (build command and publish directory come from `netlify.toml`).
 2. Set environment variables: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` (both the site URL, e.g. `https://aimers.in`), `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Without the SMTP variables, production refuses to send email, so login codes would fail.
 3. In MongoDB Atlas → Network Access, allow `0.0.0.0/0` (Netlify has no fixed IPs) and use a strong, database-specific user.
-4. Create the study-material bucket in Cloudflare R2 (keep it **private**; no public access or custom domain). Create an R2 API token with Object Read & Write on that bucket only, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Under the bucket's CORS policy, allow `PUT` and `GET` from the site's origin with the `Content-Type` header, so browsers can upload directly. Production refuses to start uploads without these variables.
+4. Create the study-material bucket in Cloudflare R2 (keep it **private**; no public access or custom domain). Create an R2 API token with Object Read & Write on that bucket only, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Under the bucket's CORS policy, allow `PUT` and `GET` from the site's origin with the `Content-Type` header, so browsers can upload directly (PDFs and lecture videos) and play videos. Production refuses to start uploads without these variables.
 5. Set `CRON_SECRET` to a long random string (for example `openssl rand -hex 32`). The scheduler sends it to the app every 5 minutes; without it the scheduler is refused, so queued emails, reminders and backups never run and expired exam attempts are only submitted when someone next opens them.
 6. Optional: `SENTRY_DSN` (error reports in Sentry) and `EMAIL_DAILY_CAP` (default 300).
 7. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.

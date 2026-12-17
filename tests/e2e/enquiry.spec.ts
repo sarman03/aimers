@@ -18,5 +18,5 @@ test("submits a valid enquiry", async ({ page }) => {
   await page.getByLabel("Purpose").selectOption("course");
   await page.getByLabel("Message (optional)").fill("What are the fees for PAU CET?");
   await page.getByRole("button", { name: "Send enquiry" }).click();
-  await expect(page.getByRole("status")).toContainText("Thank you");
+  await expect(page.getByRole("status").filter({ hasText: "Thank you" })).toBeVisible();
 });

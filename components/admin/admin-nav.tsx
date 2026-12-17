@@ -8,6 +8,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/enquiries", label: "Enquiries", icon: "enquiries", group: "People" },
   { href: "/admin/feedback", label: "Feedback", icon: "feedback", group: "People" },
   { href: "/admin/classes", label: "Live classes", icon: "classes", group: "Teaching" },
+  { href: "/admin/lectures", label: "Recorded lectures", icon: "lectures", group: "Teaching" },
   { href: "/admin/materials", label: "Study materials", icon: "materials", group: "Teaching" },
   { href: "/admin/questions", label: "Question bank", icon: "questions", group: "Teaching" },
   { href: "/admin/tests", label: "Tests", icon: "tests", group: "Teaching" },

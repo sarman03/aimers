@@ -10,6 +10,7 @@ const schema = new Schema(
     user: { type: Schema.Types.ObjectId, required: true },
     fileName: { type: String, required: true },
     size: { type: Number, required: true },
+    purpose: { type: String, enum: ["material", "lecture"], default: "material" },
     expiresAt: { type: Date, required: true },
     claimedAt: { type: Date, default: null },
   },

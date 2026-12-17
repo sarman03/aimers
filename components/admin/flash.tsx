@@ -6,6 +6,7 @@ const MESSAGES: Record<string, string> = {
   extended: "Payment recorded. The student's existing access was extended.",
   granted: "Access granted.",
   uploaded: "Material saved.",
+  lecture_saved: "Lecture saved.",
   archived: "Question archived. It no longer appears in the list or in new tests.",
   restored: "Question restored.",
   archived_used: "This question is used in a test, so it was archived instead of deleted.",

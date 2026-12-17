@@ -3,9 +3,15 @@ import { localDriver } from "./local";
 import { r2Driver } from "./r2";
 import type { StorageDriver } from "./types";
 
-export { safeFileName, type StorageDriver } from "./types";
+import type { FileExt } from "./types";
+
+export { safeFileName, type FileExt, type StorageDriver } from "./types";
 
 export const MAX_PDF_BYTES = 50 * 1024 * 1024;
+/** One presigned PUT (R2 allows up to 5 GB). An hour of 720p screen recording is usually 300–600 MB. */
+export const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
+/** Video links must outlast a viewing session (the player fetches a new one if it expires mid-lecture). */
+export const VIDEO_URL_TTL_SEC = 4 * 60 * 60;
 export const UPLOAD_URL_TTL_SEC = 15 * 60;
 export const DOWNLOAD_URL_TTL_SEC = 5 * 60;
 
@@ -32,6 +38,6 @@ export function storage(): StorageDriver {
 }
 
 /** A fresh, unguessable key such as "materials/2027/Xk3…(24 chars).pdf". */
-export function newKey(prefix: "materials", now = new Date()): string {
-  return `${prefix}/${now.getUTCFullYear()}/${randomBytes(18).toString("base64url")}.pdf`;
+export function newKey(prefix: "materials" | "lectures", now = new Date(), ext: FileExt = "pdf"): string {
+  return `${prefix}/${now.getUTCFullYear()}/${randomBytes(18).toString("base64url")}.${ext}`;
 }

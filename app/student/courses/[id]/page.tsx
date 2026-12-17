@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarClock, ClipboardCheck, FileText } from "lucide-react";
+import { CalendarClock, ClipboardCheck, FileText, MonitorPlay } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import { EnrolmentStatus } from "@/components/features/payments/enrolment-status";
 import { ButtonLink } from "@/components/ui/button";
@@ -52,8 +52,9 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
         <ComingSoonGrid
           items={[
             { title: "Live classes", description: "Your timetable and Join links.", icon: CalendarClock, href: "/student/classes" },
-            { title: "Study material", description: "Notes and previous-year papers.", icon: FileText },
-            { title: "Tests", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck },
+            { title: "Recorded lectures", description: "Watch past lectures at your own pace.", icon: MonitorPlay, href: `/student/lectures?course=${e.course.id}` },
+            { title: "Study material", description: "Notes and previous-year papers.", icon: FileText, href: `/student/materials?course=${e.course.id}` },
+            { title: "Tests", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck, href: "/student/tests" },
           ]}
         />
       )}

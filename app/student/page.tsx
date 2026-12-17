@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, Receipt, ShieldAlert } from "lucide-react";
+import { BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, MonitorPlay, ShieldAlert } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { SectionHead } from "@/components/dashboard/section-head";
 import { WelcomePanel } from "@/components/dashboard/welcome-panel";
@@ -19,10 +19,10 @@ import { listStudentTests } from "@/lib/exams/views";
 const SHORTCUTS = [
   { href: "/student/courses", label: "My courses", icon: BookOpen },
   { href: "/student/classes", label: "Live classes", icon: CalendarClock },
+  { href: "/student/lectures", label: "Recorded lectures", icon: MonitorPlay },
   { href: "/student/tests", label: "Tests & results", icon: ClipboardCheck },
-  { href: "/student/performance", label: "Performance", icon: BarChart3 },
   { href: "/student/materials", label: "Study material", icon: FileText },
-  { href: "/student/payments", label: "Payments", icon: Receipt },
+  { href: "/student/performance", label: "Performance", icon: BarChart3 },
 ];
 
 // The page reads the session to guard the route; see the layout.

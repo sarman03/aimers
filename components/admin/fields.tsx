@@ -76,12 +76,13 @@ export function DateTimeField(p: Base & { defaultValue?: string; required?: bool
   );
 }
 
-export function SelectField(p: Base & { options: { value: string; label: string }[]; defaultValue?: string; required?: boolean; placeholder?: string }) {
+/** With `clearable`, the placeholder can be chosen again to clear an optional choice. */
+export function SelectField(p: Base & { options: { value: string; label: string }[]; defaultValue?: string; required?: boolean; placeholder?: string; clearable?: boolean }) {
   const id = useFieldIds(p.name);
   return (
     <Wrap {...p} id={id}>
       <select {...a11y(id, p)} defaultValue={p.defaultValue ?? ""} required={p.required} className={inputClass}>
-        <option value="" disabled>{p.placeholder ?? "Choose…"}</option>
+        <option value="" disabled={!p.clearable}>{p.placeholder ?? "Choose…"}</option>
         {p.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </Wrap>

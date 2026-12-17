@@ -1,5 +1,5 @@
 import { AwsClient } from "aws4fetch";
-import { assertKey, contentDisposition, type StorageDriver } from "./types";
+import { CONTENT_TYPES, assertKey, contentDisposition, extOf, type StorageDriver } from "./types";
 
 export type R2Config = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string };
 
@@ -20,8 +20,9 @@ export function r2Driver(cfg: R2Config): StorageDriver {
     presignPut: async (key, { ttlSec }) => presign(objectUrl(key), "PUT", ttlSec),
     presignGet: async (key, { fileName, ttlSec }) => {
       const url = objectUrl(key);
-      url.searchParams.set("response-content-disposition", contentDisposition(fileName));
-      url.searchParams.set("response-content-type", "application/pdf");
+      const ext = extOf(key);
+      url.searchParams.set("response-content-disposition", contentDisposition(fileName, ext));
+      url.searchParams.set("response-content-type", CONTENT_TYPES[ext]);
       return presign(url, "GET", ttlSec);
     },
     async head(key) {

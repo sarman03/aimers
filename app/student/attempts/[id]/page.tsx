@@ -66,17 +66,17 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
         {r.sections.length > 1 && (
-          <section aria-labelledby="by-section">
+          <section aria-labelledby="by-section" className="min-w-0">
             <h2 id="by-section" className="mb-3 text-lg font-bold">By section</h2>
             <TallyTable caption="Section" rows={r.sections.map((s) => ({ label: s.name, t: s }))} />
           </section>
         )}
-        <section aria-labelledby="by-subject">
+        <section aria-labelledby="by-subject" className="min-w-0">
           <h2 id="by-subject" className="mb-3 text-lg font-bold">By subject</h2>
           <TallyTable caption="Subject" rows={r.subjects.map((s) => ({ label: s.name, t: s }))} />
         </section>
         {r.chapters.length > 0 && (
-          <section aria-labelledby="by-chapter">
+          <section aria-labelledby="by-chapter" className="min-w-0">
             <h2 id="by-chapter" className="mb-3 text-lg font-bold">By chapter</h2>
             <TallyTable caption="Chapter" rows={r.chapters.map((c) => ({ label: c.name, sub: c.subject, t: c }))} />
           </section>

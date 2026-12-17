@@ -148,6 +148,11 @@
     opacity: 0;
     animation: tile-glow 9s ease-in-out infinite;
   }
+  /* Auth pages: tiles fade out towards the top and bottom edges of the panel. */
+  .tile-grid-mask {
+    -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, black 45%, transparent 100%);
+    mask-image: radial-gradient(ellipse 85% 75% at 50% 50%, black 45%, transparent 100%);
+  }
   /* Clear in the middle, where the text sits; on phones only the side edges show. */
   .hero-sheet-mask {
     -webkit-mask-image: radial-gradient(ellipse 50% 58% at 50% 50%, transparent 50%, black 90%);

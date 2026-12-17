@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { AnswerSheet } from "@/components/public-ui/answer-sheet";
+import { TileGrid } from "@/components/public-ui/tile-grid";
 import { cn } from "@/lib/utils";
 
 const INCLUDED = ["Live classes on Google Meet", "Chapter-wise and full-length tests", "Results and analysis straight after each test", "Study material to read and download"];
@@ -12,7 +13,8 @@ const INCLUDED = ["Live classes on Google Meet", "Chapter-wise and full-length t
  */
 export function AuthCard({ title, subtitle, children, wide = false }: { title: string; subtitle: ReactNode; children?: ReactNode; wide?: boolean }) {
   return (
-    <section data-surface="dark" className="night grain relative overflow-hidden py-10 sm:py-16 lg:py-20">
+    <section data-surface="dark" className="night grain relative isolate overflow-hidden py-10 sm:py-16 lg:py-20">
+      <TileGrid />
       <Container className={cn("relative grid gap-10 lg:gap-16", wide ? "items-start lg:grid-cols-[0.75fr_1.25fr]" : "max-w-6xl items-center lg:grid-cols-[1fr_minmax(0,28rem)]")}>
         <div className={cn("text-white", wide && "lg:sticky lg:top-32 lg:pt-6")}>
           <p className="font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-[2.6rem] lg:leading-[1.08]">

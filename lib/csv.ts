@@ -1,8 +1,11 @@
-/** Quotes every cell and defuses spreadsheet formulas: a cell starting with = + - @ (or a tab/CR) gets a leading '. */
+/**
+ * Quotes every cell and defuses spreadsheet formulas: a text cell starting with = + - @ (or a tab/CR) gets a leading '.
+ * Numbers are left alone, so negative scores stay numbers.
+ */
 export function toCsv(rows: (string | number)[][]): string {
   const cell = (v: string | number) => {
     let s = String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return `"${s.replace(/"/g, '""')}"`;
   };
   return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

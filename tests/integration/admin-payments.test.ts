@@ -69,6 +69,7 @@ describe("admin payments", () => {
 
   it("writes spreadsheet-safe CSV", async () => {
     expect(toCsv([["=SUM(A1)", 'He said "hi"', 5]])).toBe(`"'=SUM(A1)","He said ""hi""","5"\r\n`);
+    expect(toCsv([["-1+1", -2.5]])).toBe(`"'-1+1","-2.5"\r\n`); // numbers can't be formulas
     const { batchId } = await setup();
     await recordOfflinePayment(input(batchId), actor);
     const csv = await exportPaymentsCsv({ status: "paid" });

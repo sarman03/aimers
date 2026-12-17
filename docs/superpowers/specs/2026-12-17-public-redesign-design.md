@@ -22,18 +22,19 @@
 - **Scope:** new fonts and tokens apply inside the public layout only (`.theme-public`), so dashboards look exactly as before.
 
 ## Signature element
-The hero's **answer sheet** card (OMR style), standing for the real test series:
-- It shows 5 questions with bubbles A to D.
-- On load, the chosen bubbles fill in gold one by one, and a score ("4 / 5 correct") counts up.
+The hero is an **answer sheet** (OMR style), standing for the real test series. There is no image in the hero (client decision, 2026-12-17):
+- The background is a grid of tiles; each tile holds one question number with bubbles A to D.
+- On load, about half the questions fill in a gold answer, one by one. A few answered tiles, away from the text, glow and fade slowly.
+- The grid fades out in the middle behind a soft gold glow, so the centred text stays clear; on phones only the side edges show.
 - With reduced motion it shows the finished state.
-- It overlaps the founder photo frame, which uses the first faculty member's uploaded photo, or a navy and gold monogram until there is one.
+- The founder photo frame lives in the About section, not the hero.
 
 Everything else stays calm. It's the only animation that plays without a person scrolling.
 
 ## Home layout
 ```
 [Header: transparent on the dark hero; frosted white after scrolling]
-[Hero: left-aligned headline, text, two buttons, exam links | right: photo frame + answer sheet + "Live classes on Google Meet" chip]
+[Hero: centred headline, text, two buttons, exam links, over the answer-sheet tile grid]
 [Exam strip: exam names and what's included, scrolling sideways, pauses on hover, static with reduced motion]
 [Courses & examinations: the first exam as a wide feature tile, the rest as smaller tiles]
 [Featured courses: new course cards]

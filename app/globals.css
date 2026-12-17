@@ -138,13 +138,28 @@
     content: counter(score);
   }
 
-  /* The hero test timer: seconds tick down from 59 every minute (CSS only). */
-  .timer-sec {
-    animation: timer-sec 60s steps(60, end) infinite;
-    counter-reset: sec var(--sec);
+  /* The home hero answer-sheet grid (components/public-ui/hero-sheet.tsx). */
+  .sheet-fill {
+    animation: bubble-fill 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
-  .timer-sec::after {
-    content: counter(sec, decimal-leading-zero);
+  .tile-glow {
+    opacity: 0;
+    animation: tile-glow 9s ease-in-out infinite;
+  }
+  /* Clear in the middle, where the text sits; on phones only the side edges show. */
+  .hero-sheet-mask {
+    -webkit-mask-image: radial-gradient(ellipse 50% 58% at 50% 50%, transparent 50%, black 90%);
+    mask-image: radial-gradient(ellipse 50% 58% at 50% 50%, transparent 50%, black 90%);
+  }
+  @media (width < 40rem) {
+    .hero-sheet-mask {
+      opacity: 0.7;
+      -webkit-mask-image: linear-gradient(90deg, black, transparent 16%, transparent 84%, black);
+      mask-image: linear-gradient(90deg, black, transparent 16%, transparent 84%, black);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile-glow { animation: none; opacity: 0.6; }
   }
 
   /* Sideways strip: two copies of the list, moved by half its width. */
@@ -186,18 +201,12 @@
   from { --score: 0; }
   to { --score: var(--score-to); }
 }
-@keyframes timer-sec {
-  from { --sec: 59; }
-  to { --sec: -1; }
+@keyframes tile-glow {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 @keyframes marquee {
   to { transform: translateX(-50%); }
-}
-
-@property --sec {
-  syntax: "<integer>";
-  inherits: false;
-  initial-value: 18;
 }
 
 /* Lets the hero score count up (an integer custom property can be animated). */

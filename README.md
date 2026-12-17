@@ -117,6 +117,12 @@ Admins (`/admin/tests`) and teachers (`/teacher/tests`) build multiple-choice te
 - **Results:** the score, right/wrong/skipped counts, time taken and breakdowns by section, subject and chapter are shown straight after submitting. Correct answers and explanations follow the test's setting: straight away, after the window closes, or when staff press "Release answers". Staff see every attempt with averages and the highest and lowest scores.
 - **Time limits are enforced on the server.** Saves are accepted up to 15 seconds past the deadline to cover the network trip. Any attempt opened after its deadline is submitted at once, and a scheduled function (`netlify/functions/exam-sweep.mts`) submits anything left over every 5 minutes through `POST /api/cron/exam-sweep`, protected by `CRON_SECRET`.
 
+## Reports
+- **Students** see `/student/performance`: tests taken, average score and accuracy, a score-over-time chart, accuracy by subject and chapter (weakest first) and every submitted attempt. The home page lists tests still to do.
+- **Staff** see `/admin/reports` and `/teacher/reports` (teachers only for their batches). Each batch report counts only first attempts and shows a tests table with averages, a score distribution per test, accuracy by subject and chapter, a student-by-test grid, and **Needs attention**: students whose average over their last N tests is below a set percentage (defaults 3 tests and 40%). A test the student missed counts as 0% once it is closed or its window has ended.
+- **Downloads:** "Download CSV" on a batch report (one row per student) and on a test's results page (one row per attempt). Spreadsheet formulas are blocked in text cells.
+- The teacher and admin home pages show upcoming tests, the latest results and draft tests; the admin student profile lists the student's test results.
+
 ## Payments
 **Test mode (now):** payments are simulated. "Buy Now" opens `/student/checkout/<course>`, the student picks a batch and presses Pay, and the payment always succeeds. No money moves, and every checkout says so. Everything after the payment is real: the payment record, the enrolment and its validity, the receipt number (`AIM-<year>-00001`), the confirmation email, My courses and Payment history.
 

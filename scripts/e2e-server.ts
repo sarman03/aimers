@@ -4,7 +4,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import { Batch, Course, Enrolment, Question, Subject } from "@/lib/db/models";
+import { Batch, Course, Enrolment, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
+import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
+import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
 import { seedUser } from "@/lib/seed/seed-users";
@@ -42,6 +44,46 @@ async function seedExamQuestions(authorEmail: string) {
   }
 }
 
+/**
+ * For reports.spec.ts: a teacher assigned to the PAU CET batch, and two enrolled students who have finished one
+ * published test ("Reports seed test", 4 Biology questions): Rhea scores 3/4, Rohan 0/4 (one wrong, three skipped).
+ */
+async function seedReports() {
+  const users = mongoose.connection.db!.collection("users");
+  const id = async (email: string) => (await users.findOne({ email }))!._id.toString();
+  const course = await Course.findOne({ slug: "pau-cet-complete-course-2027" }).lean();
+  const batch = await Batch.findOne({ course: course!._id }).sort({ startDate: 1 }).lean();
+  const biology = await Subject.findOne({ name: "Biology" }).lean();
+  await TeacherAssignment.create({ teacher: await id("reports-teacher@example.com"), batch: batch!._id, subjects: [biology!._id] });
+  await enrolForE2E("reports-student@example.com", "pau-cet-complete-course-2027");
+  await enrolForE2E("reports-low@example.com", "pau-cet-complete-course-2027");
+
+  const admin = { id: await id("admin@example.com"), role: "admin" as const };
+  const questions = [];
+  for (let n = 1; n <= 4; n++) {
+    const q = await Question.create({
+      text: `Report question ${n}`, options: [{ id: `rr${n}`, text: "Right" }, { id: `rw${n}`, text: "Wrong" }], correctOptionId: `rr${n}`,
+      subject: biology!._id, difficulty: "easy", createdBy: new mongoose.Types.ObjectId(admin.id),
+    });
+    questions.push(q._id.toString());
+  }
+  const testId = await createTest({
+    title: "Reports seed test", type: "chapter", instructions: "", batches: [batch!._id.toString()], isFree: false, durationMin: 30, windowStart: null, windowEnd: null,
+    maxAttempts: 1, passingPercent: null, shuffleQuestions: false, shuffleOptions: false, showAnswers: "immediate",
+  }, admin);
+  await addQuestions(testId, (await Test.findById(testId).lean())!.sections[0].key, questions, admin);
+  await publishTest(testId, admin);
+  const items = (await Test.findById(testId).lean())!.sections[0].questions;
+  const take = async (email: string, picks: (string | null)[]) => {
+    const student = await id(email);
+    const { attemptId } = await startAttempt(student, testId);
+    for (const [i, p] of picks.entries()) if (p) await saveAnswer(student, attemptId, items[i].key, { selectedOptionId: p, markedForReview: false });
+    await submitAttempt(student, attemptId);
+  };
+  await take("reports-student@example.com", ["rr1", "rr2", "rr3", "rw4"]);
+  await take("reports-low@example.com", ["rw1", null, null, null]);
+}
+
 async function main() {
   const mongod = await MongoMemoryServer.create();
   const uri = mongod.getUri("aimers-e2e");
@@ -66,6 +108,10 @@ async function main() {
   await seedUser({ email: "tests-student@example.com", name: "Tanvi Student", role: "student" }); // used only by exams.spec.ts
   await enrolForE2E("tests-student@example.com", "university-entrance-foundation-2027");
   await seedExamQuestions("tests-admin@example.com");
+  await seedUser({ email: "reports-teacher@example.com", name: "Ritu Teacher", role: "teacher" }); // used only by reports.spec.ts
+  await seedUser({ email: "reports-student@example.com", name: "Rhea Student", role: "student" }); // used only by reports.spec.ts
+  await seedUser({ email: "reports-low@example.com", name: "Rohan Student", role: "student" }); // used only by reports.spec.ts (never logs in)
+  await seedReports();
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

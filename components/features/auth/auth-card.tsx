@@ -13,8 +13,8 @@ const INCLUDED = ["Live classes on Google Meet", "Chapter-wise and full-length t
 export function AuthCard({ title, subtitle, children, wide = false }: { title: string; subtitle: ReactNode; children?: ReactNode; wide?: boolean }) {
   return (
     <section data-surface="dark" className="night grain relative overflow-hidden py-10 sm:py-16 lg:py-20">
-      <Container className={cn("relative grid items-center gap-10 lg:gap-16", wide ? "lg:grid-cols-[0.75fr_1.25fr]" : "max-w-6xl lg:grid-cols-[1fr_minmax(0,28rem)]")}>
-        <div className="text-white">
+      <Container className={cn("relative grid gap-10 lg:gap-16", wide ? "items-start lg:grid-cols-[0.75fr_1.25fr]" : "max-w-6xl items-center lg:grid-cols-[1fr_minmax(0,28rem)]")}>
+        <div className={cn("text-white", wide && "lg:sticky lg:top-32 lg:pt-6")}>
           <p className="font-display text-2xl font-bold leading-tight sm:text-3xl lg:text-[2.6rem] lg:leading-[1.08]">
             Your classes, tests and results in one place.
           </p>

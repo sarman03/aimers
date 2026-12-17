@@ -130,6 +130,7 @@ async function main() {
       OTP_IP_HOURLY_LIMIT: "100000",
       ENQUIRY_IP_HOURLY_LIMIT: "100000",
       LOCAL_STORAGE_DIR: storageDir,
+      CRON_SECRET: "e2e-cron-secret", // tests/e2e/helpers/outbox.ts runs the scheduler to send queued email
     },
   });
 

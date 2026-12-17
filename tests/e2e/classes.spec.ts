@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { latestCode, latestEmail } from "./helpers/outbox";
+import { latestCode, latestEmail, runScheduler } from "./helpers/outbox";
 
 // Desktop only: shared seeded accounts. class-student@example.com is enrolled (scripts/e2e-server.ts) in the
 // University Entrance Foundation course's first batch. Role queries use exact names and wait for each page's h1,
@@ -91,6 +91,7 @@ test("cancelling tells the student and closes the join link", async () => {
   const since = new Date(Date.now() - 1000);
   await admin.getByRole("button", { name: "Cancel class" }).click();
   await expect(admin.getByText(/^Class cancelled\. Students in its batches/)).toBeVisible();
+  await runScheduler(admin.request); // class-change emails are queued and leave on the next tick
   expect((await latestEmail(admin.request, STUDENT, since)).subject).toBe(`Class cancelled: ${TITLE}`);
 
   await student.goto("/student/announcements");

@@ -21,3 +21,9 @@ export async function latestCode(request: APIRequestContext, to: string, after: 
   const email = await latestEmail(request, to, after);
   return email.text.match(/\b(\d{6})\b/)![1];
 }
+
+/** Runs one scheduler tick on the e2e server, which sends queued (bulk) email to the dev outbox. */
+export async function runScheduler(request: APIRequestContext): Promise<void> {
+  const res = await request.post("/api/cron/tick", { headers: { authorization: "Bearer e2e-cron-secret" } });
+  expect(res.ok()).toBe(true);
+}

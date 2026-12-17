@@ -24,6 +24,7 @@ Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Mon
 | `npm run test:e2e` | Playwright tests: start their own seeded in-memory database and dev server on port 3100 |
 | `npm run lint` / `npm run typecheck` | Static checks |
 | `npm run seed` | Seed the database in `.env.local` |
+| `npm run restore -- --day <date>` | Inspect or restore a nightly backup (see Backups) |
 
 ## How caching works
 Pages are pre-rendered and cached. Content functions in `lib/content/` use `"use cache"` with a cache tag (`site-content`, `catalog`, `people`, `resources`, `announcements`), and the admin panel refreshes the relevant tag immediately after each edit. Most content keeps a one-hour lifetime, so edits made directly in the database appear within an hour. The announcement bar uses the `minutes` profile so scheduled announcements start and end on time; as a result, public pages regenerate at most once a minute while they are being visited.
@@ -87,7 +88,7 @@ Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 
 **Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material lets them upload PDFs for their own batches and subjects, Question bank lets them write and import questions in the subjects they teach, and Tests lets them build tests for their batches and see results.
 
-**Emails about class changes** are sent one by one as they happen. Gmail allows about 500 recipients a day; step 10 adds a queue with a daily cap for larger batches.
+**Emails about class changes** go through the email queue (see Notifications and the scheduler).
 
 ## Study materials
 Admins (`/admin/materials`) and teachers (`/teacher/materials`) upload PDFs: notes, practice papers, previous years' papers, important questions and revision sheets, each for a subject (and optionally a chapter and topic) and one or more batches.
@@ -115,7 +116,7 @@ Admins (`/admin/tests`) and teachers (`/teacher/tests`) build multiple-choice te
 - **Who can do what:** teachers make tests only for their batches, from the subjects they teach, and change only tests they made. They can view, duplicate and see results of other tests for their batches. Admins can do everything.
 - **Taking a test:** the exam screen (`/exam/<attempt>`) has no site menus. The server keeps the time: the deadline is the start time plus the duration, or the window end if that comes first. Each answer saves straight away; if the connection drops, answers are kept on the device and sent when it comes back, and a reload or a second device continues the same attempt. The palette shows not visited, not answered, answered, marked, and answered and marked; on phones it opens as a drawer. Warnings come at 5 minutes and 1 minute, and the test submits itself at zero.
 - **Results:** the score, right/wrong/skipped counts, time taken and breakdowns by section, subject and chapter are shown straight after submitting. Correct answers and explanations follow the test's setting: straight away, after the window closes, or when staff press "Release answers". Staff see every attempt with averages and the highest and lowest scores.
-- **Time limits are enforced on the server.** Saves are accepted up to 15 seconds past the deadline to cover the network trip. Any attempt opened after its deadline is submitted at once, and a scheduled function (`netlify/functions/exam-sweep.mts`) submits anything left over every 5 minutes through `POST /api/cron/exam-sweep`, protected by `CRON_SECRET`.
+- **Time limits are enforced on the server.** Saves are accepted up to 15 seconds past the deadline to cover the network trip. Any attempt opened after its deadline is submitted at once, and the scheduler (`netlify/functions/scheduler.mts`) submits anything left over every 5 minutes through `POST /api/cron/tick`, protected by `CRON_SECRET`.
 
 ## Reports
 - **Students** see `/student/performance`: tests taken, average score and accuracy, a score-over-time chart, accuracy by subject and chapter (weakest first) and every submitted attempt. The home page lists tests still to do.
@@ -137,9 +138,38 @@ Admins (`/admin/tests`) and teachers (`/teacher/tests`) build multiple-choice te
 2. Set environment variables: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` (both the site URL, e.g. `https://aimers.in`), `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Without the SMTP variables, production refuses to send email, so login codes would fail.
 3. In MongoDB Atlas → Network Access, allow `0.0.0.0/0` (Netlify has no fixed IPs) and use a strong, database-specific user.
 4. Create the study-material bucket in Cloudflare R2 (keep it **private**; no public access or custom domain). Create an R2 API token with Object Read & Write on that bucket only, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Under the bucket's CORS policy, allow `PUT` and `GET` from the site's origin with the `Content-Type` header, so browsers can upload directly. Production refuses to start uploads without these variables.
-5. Set `CRON_SECRET` to a long random string (for example `openssl rand -hex 32`). The scheduled exam sweep sends it to the app; without it the sweep is refused, and expired attempts are only submitted when someone next opens them.
-6. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
-7. Keep an eye on Netlify's monthly credits on the free plan.
+5. Set `CRON_SECRET` to a long random string (for example `openssl rand -hex 32`). The scheduler sends it to the app every 5 minutes; without it the scheduler is refused, so queued emails, reminders and backups never run and expired exam attempts are only submitted when someone next opens them.
+6. Optional: `SENTRY_DSN` (error reports in Sentry) and `EMAIL_DAILY_CAP` (default 300).
+7. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
+8. Keep an eye on Netlify's monthly credits on the free plan.
+
+Set every variable with **All scopes** (or at least Builds and Functions): the build reads the database, and the
+pages and the scheduler read the variables when they run. Before going live, work through
+[docs/launch-checklist.md](docs/launch-checklist.md).
+
+## Notifications and the scheduler
+- **Sent straight away:** login codes, payment and enrolment confirmations (online and offline), and guardian consent requests.
+- **Queued:** the welcome email (first sign-in), class rescheduled or cancelled, new test for a batch (free tests don't email everyone), and "your access ends in N days", sent once 7 days before an enrolment ends. A renewal resets that reminder.
+- **The scheduler:** `netlify/functions/scheduler.mts` calls `POST /api/cron/tick` every 5 minutes with `CRON_SECRET`. Each run finishes exam attempts whose time is up, runs the daily jobs on the first run of each India-time day (expiry reminders, then marking ended enrolments as expired), saves one piece of the nightly backup, and sends queued email for up to 5 seconds.
+- **Daily cap:** at most `EMAIL_DAILY_CAP` queued emails per India-time day (default 300), so Gmail's limit of about 500 recipients a day always leaves room for login codes and receipts. Anything over the cap goes out the next day. A failed send is retried after 5, 15 and 60 minutes, then given up and logged. Sent emails are kept for 30 days in the `emailqueues` collection.
+- Moving to a bigger email service later (Amazon SES, Resend) only changes `lib/email/send.ts`.
+
+## Backups
+- Every night, after the daily jobs, the scheduler saves `users`, `enrolments`, `payments`, `attempts`, `questions` and `tests` as gzipped JSON to the private R2 bucket under `backups/<date>/`, one collection per run, and deletes days older than 30. In development they go to `.data/storage/backups`. In production nothing is saved until the R2 variables are set.
+- **To restore:** `npm run restore -- --day 2026-12-17` shows what a backup holds. Add `--yes` to write it into the database at `RESTORE_MONGODB_URI`. This must be a new, empty database, never the live one; `--collection users` restores just one collection and `--replace` empties it first. Check the restored data, then point the site at it.
+- These backups suit the free Atlas tier. Once real students and payments arrive, move to a paid Atlas tier, which has built-in backups and point-in-time restore.
+
+## Error reporting
+- Every server error is written to the function log as one `[error]` line with the page, its error code (digest) and the message. Browser errors are sent to `/api/client-errors` and logged the same way. If a page fails, the student sees an Aimers error page with the error code, which support can search for in Netlify's logs.
+- Set `SENTRY_DSN` (a free Sentry project) to collect these errors in Sentry as well. Request headers, cookies and query strings are never sent.
+- Every page carries security headers (no framing by other sites, nosniff, a strict referrer policy and permissions policy, and HSTS in production).
+
+## Load test
+Before the first big live test, after moving Atlas off the free tier:
+1. Publish a test for a batch, then put the target site's `MONGODB_URI`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` in `.env.load`.
+2. `LOAD_TEST=1 node --env-file=.env.load --import tsx scripts/load/make-sessions.ts --test <test id> --count 300` creates 300 signed-in load-test students (`load-N@load-test.invalid`) and writes `scripts/load/kit.json`.
+3. `k6 run -e BASE_URL=https://<site> -e MINUTES=60 scripts/load/exam.js`: each student starts the test, saves an answer every 20–40 seconds and submits. It passes if under 1% of requests fail and 95% of saves answer within 800 ms.
+4. `LOAD_TEST=1 node --env-file=.env.load --import tsx scripts/load/make-sessions.ts --cleanup` removes the load-test accounts, enrolments and attempts.
 
 ## Content
 All website content is edited in `/admin` (see above). Only the legal pages (privacy, terms, refund policy) are still edited in code.

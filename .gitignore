@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local file storage (development stand-in for R2)
 /.data/
+
+# k6 load-test kit (session cookies)
+scripts/load/kit.json

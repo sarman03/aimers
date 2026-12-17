@@ -113,7 +113,7 @@ describe("building a test", () => {
     await expect(setTestClosed(id, true, w.admin)).rejects.toThrow("Only a published test");
     await releaseAnswers(id, w.admin);
     expect((await Test.findById(id).lean())!).toMatchObject({ status: "closed", title: "Renamed", maxAttempts: 3 });
-    expect((await Test.findById(id).lean())!.resultPolicy.answersReleasedAt).toBeInstanceOf(Date);
+    expect((await Test.findById(id).lean())!.resultPolicy?.answersReleasedAt).toBeInstanceOf(Date);
     await setTestClosed(id, false, w.admin);
 
     const copy = await duplicateTest(id, w.admin);

@@ -103,13 +103,37 @@ test("cancelling tells the student and closes the join link", async () => {
   expect(res.headers().location).toContain("/student/classes?notice=cancelled");
 });
 
-test("the assigned teacher sees the batch and the class", async ({ browser }) => {
+test("the assigned teacher sees the batch and the class, and takes attendance", async ({ browser }) => {
+  test.setTimeout(90_000); // two sign-ins and several first-time page compiles
   const page = await login(browser, TEACHER, "/teacher");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome, Tara", exact: true })).toBeVisible();
   await expect(page.getByText(/University Entrance/).first()).toBeVisible();
   await page.goto("/teacher/classes");
   await expect(page.getByRole("heading", { name: TITLE })).toBeVisible();
+
+  // Attendance for the seeded class in progress (scripts/e2e-server.ts): the student's Join click fills the sheet.
+  await student.goto("/student/classes");
+  await expect(student.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
+  const join = student.getByRole("link", { name: /Join class.*Plant cells live/ });
+  expect((await student.request.get((await join.getAttribute("href"))!, { maxRedirects: 0 })).status()).toBe(302);
+
+  await page.getByRole("link", { name: /^Take attendance.*Plant cells live$/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Attendance", exact: true })).toBeVisible();
+  await expect(page.getByText(/Not saved yet/)).toBeVisible();
+  const row = page.getByRole("group", { name: "Charan Student" });
+  await expect(row.getByRole("radio", { name: "Present" })).toBeChecked();
+  await expect(page.getByText(/Clicked Join at/)).toBeVisible();
+  await row.getByText("Late", { exact: true }).click();
+  await expect(row.getByRole("radio", { name: "Late" })).toBeChecked();
+  await page.getByRole("button", { name: "Save attendance" }).click();
+  await expect(page.getByText(/^Attendance saved: \d+ present, \d+ late, \d+ absent\.$/)).toBeVisible();
+  await expect(page.getByText(/^Saved .+ by Tara/)).toBeVisible();
   await page.close();
+
+  await student.goto("/student/classes");
+  await expect(student.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
+  await expect(student.getByText("Attended late")).toBeVisible();
+  await expect(student.getByText("Your attendance: 100%.")).toBeVisible();
 });
 
 test("signed-out visitors can't open a class", async ({ request }) => {

@@ -19,6 +19,8 @@ const schema = new Schema(
     previousStartAt: [{ type: Date }],
     notes: { type: String, default: "" },
     cancelReason: { type: String, default: "" },
+    attendanceTakenAt: { type: Date, default: null }, // when the attendance sheet was last saved
+    attendanceTakenBy: { type: Schema.Types.ObjectId, default: null }, // users._id
     reminderSentFor: { type: Date, default: null }, // the startAt the reminder email was queued for; a new time earns a new one
     createdBy: { type: Schema.Types.ObjectId, default: null },
   },

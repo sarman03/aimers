@@ -5,6 +5,7 @@ import { ClassForm } from "@/components/admin/classes/class-form";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { Flash } from "@/components/admin/flash";
 import { ClassStatus } from "@/components/features/classes/class-status";
+import { ButtonLink } from "@/components/ui/button";
 import { classFormOptions, getClassAdmin, PLATFORM_LABELS } from "@/lib/admin/classes/classes";
 import { requireRole } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
@@ -41,6 +42,20 @@ export default async function ClassPage({ params, searchParams }: PageProps<"/ad
             Open meeting link (admin)
           </a>
         </p>
+      )}
+
+      {!cancelled && (c.displayStatus === "live" || over) && (
+        <section aria-labelledby="attendance" className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5 ring-1 ring-navy-100">
+          <div>
+            <h2 id="attendance" className="text-xl font-bold">Attendance</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              {c.attendanceTakenAt ? `Saved ${formatDateTime(c.attendanceTakenAt)}.` : "Not taken yet. The sheet starts from who clicked Join."}
+            </p>
+          </div>
+          <ButtonLink href={`/admin/classes/${c.id}/attendance`} variant={c.attendanceTakenAt ? "outline" : "secondary"}>
+            {c.attendanceTakenAt ? "View attendance" : "Take attendance"}
+          </ButtonLink>
+        </section>
       )}
 
       {cancelled ? (

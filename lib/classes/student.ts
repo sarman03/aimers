@@ -2,6 +2,7 @@ import type { Types } from "mongoose";
 import { batchLabels } from "@/lib/admin/classes/classes";
 import { connectDB } from "@/lib/db/connect";
 import { Chapter, Enrolment, Faculty, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
+import { studentMarks, type StudentClassMark } from "./attendance";
 import { classEnd, displayStatus, joinOpensAt, joinWindow, type DisplayStatus, type JoinWindow } from "./status";
 
 const HOUR = 3_600_000;
@@ -11,6 +12,10 @@ export type ClassView = {
   id: string; title: string; subject: string; chapter: string; topic: string; teacher: string; batches: string[];
   startAt: string; endAt: string; opensAt: string; durationMin: number; status: DisplayStatus; join: JoinWindow;
   notes: string; cancelReason: string; previousStartAt: string[];
+  /** Whether a teacher or admin has saved this class's attendance sheet. */
+  attendanceTaken: boolean;
+  /** The signed-in student's own mark, when filled in by withStudentMarks(). */
+  myMark?: StudentClassMark | null;
 };
 
 type LeanClass = LiveClassDoc & { _id: Types.ObjectId };
@@ -41,7 +46,14 @@ export async function toClassViews(docs: LeanClass[], now = new Date()): Promise
     notes: d.notes ?? "",
     cancelReason: d.cancelReason ?? "",
     previousStartAt: (d.previousStartAt ?? []).map((x) => x.toISOString()),
+    attendanceTaken: Boolean(d.attendanceTakenAt),
   }));
+}
+
+/** Adds the student's own attendance mark to each class. */
+export async function withStudentMarks(studentId: string, views: ClassView[]): Promise<ClassView[]> {
+  const marks = await studentMarks(studentId, views.map((v) => v.id));
+  return views.map((v) => ({ ...v, myMark: marks.get(v.id) ?? null }));
 }
 
 /** The class fields the dashboards need; meetingUrl is never selected. */

@@ -1,7 +1,8 @@
 import { ButtonLink } from "@/components/ui/button";
 import { ClassTabs, ClassesByDay, NOTICES, type ClassTab } from "@/components/features/classes/class-views";
 import { requireRole } from "@/lib/auth/session";
-import { activeBatchIds, listClassesForBatches } from "@/lib/classes/student";
+import { studentAttendanceSummary } from "@/lib/classes/attendance";
+import { activeBatchIds, listClassesForBatches, withStudentMarks } from "@/lib/classes/student";
 import { requestNow } from "@/lib/classes/status";
 
 export const instant = false;
@@ -18,10 +19,19 @@ export default async function StudentClassesPage({ searchParams }: PageProps<"/s
   const batches = await activeBatchIds(user.id, now);
   let classes = await listClassesForBatches(batches, tab === "past" ? "past" : "upcoming", now);
   if (tab === "week") classes = classes.filter((c) => Date.parse(c.startAt) < nowMs + WEEK);
+  const [marked, attendance] = await Promise.all([withStudentMarks(user.id, classes), studentAttendanceSummary(user.id)]);
+  classes = marked;
   return (
     <>
       <h1 className="text-3xl font-extrabold">Live classes</h1>
       <p className="mt-2 text-slate-600">Classes for your batches. The Join button opens 15 minutes before each class starts. All times are India time.</p>
+      {attendance.marked > 0 && (
+        <p className="mt-6 rounded-2xl bg-white p-4 text-sm text-slate-700 ring-1 ring-navy-100">
+          <span className="font-semibold text-navy-900">Your attendance: {attendance.rate}%.</span>{" "}
+          You attended {attendance.attended} of {attendance.marked} {attendance.marked === 1 ? "class" : "classes"} your teachers have taken attendance for
+          {attendance.late > 0 ? ` (${attendance.late} late)` : ""}.
+        </p>
+      )}
       {notice && <p role="status" className="mt-6 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-semibold text-navy-900">{notice}</p>}
       <div className="mt-6">
         {batches.length === 0 ? (

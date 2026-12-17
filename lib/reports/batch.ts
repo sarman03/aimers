@@ -5,6 +5,7 @@ import { toCsv } from "@/lib/csv";
 import { connectDB } from "@/lib/db/connect";
 import { Attempt, Batch, Chapter, Enrolment, Subject, Test } from "@/lib/db/models";
 import type { AttemptResult } from "@/lib/exams/evaluate";
+import { batchAttendance, type AttendanceSummary } from "@/lib/classes/attendance";
 import { batchScope } from "@/lib/exams/scope";
 import { userNames } from "@/lib/questions/questions";
 import { accuracy, distribution, mean, mergeTallies, percentOf, type Bucket } from "./stats";
@@ -73,6 +74,8 @@ export type BatchReport = {
   needsAttention: AttentionRow[];
   /** The tests the "needs attention" list looked at, newest first. */
   attentionTests: { id: string; title: string }[];
+  /** Live class attendance over the batch's classes with a saved sheet. A student with no marks has null. */
+  attendance: { classes: number; rows: { student: BatchStudent; summary: AttendanceSummary | null }[] };
   /** For each student, their first-attempt score % at each test (null: no attempt) and their average. */
   matrix: { student: BatchStudent; percents: (number | null)[]; average: number | null }[];
 };
@@ -117,6 +120,8 @@ export async function batchReport(actor: Actor, batchId: string, options: Report
   const students: BatchStudent[] = studentIds
     .map((id) => ({ id: id.toString(), name: names.get(id.toString()) ?? "Student", email: emailOf.get(id.toString()) ?? "", status: statusOf.get(id.toString())! }))
     .sort((a, b) => a.name.localeCompare(b.name));
+
+  const att = await batchAttendance(bid, studentIds);
 
   const when = (t: LeanTestSummary) => t.windowStart ?? t.publishedAt ?? t.createdAt;
   tests.sort((a, b) => when(a).getTime() - when(b).getTime());
@@ -192,6 +197,7 @@ export async function batchReport(actor: Actor, batchId: string, options: Report
       .sort((a, b) => (a.subject ?? "").localeCompare(b.subject ?? "") || a.name.localeCompare(b.name)),
     needsAttention,
     attentionTests: opened.map((t) => ({ id: t._id.toString(), title: t.title })),
+    attendance: { classes: att.classes, rows: students.map((s) => ({ student: s, summary: att.byStudent.get(s.id) ?? null })) },
     matrix: students.map((s) => {
       const percents = tests.map((t) => {
         const a = first.get(`${t._id}:${s.id}`);
@@ -202,10 +208,17 @@ export async function batchReport(actor: Actor, batchId: string, options: Report
   };
 }
 
-/** One row per student, one column per test (first-attempt score %), then their average. */
+/** One row per student, one column per test (first-attempt score %), their average, then their class attendance. */
 export function batchCsv(r: BatchReport): string {
+  const att = new Map(r.attendance.rows.map((a) => [a.student.id, a.summary]));
   return toCsv([
-    ["Student", "Email", "Enrolment", ...r.tests.map((t) => `${t.title} (%)`), "Average (%)"],
-    ...r.matrix.map((m) => [m.student.name, m.student.email, m.student.status, ...m.percents.map((p) => (p === null ? "" : p)), m.average ?? ""]),
+    ["Student", "Email", "Enrolment", ...r.tests.map((t) => `${t.title} (%)`), "Average (%)", "Classes present", "Classes late", "Classes absent", "Attendance (%)"],
+    ...r.matrix.map((m) => {
+      const a = att.get(m.student.id);
+      return [
+        m.student.name, m.student.email, m.student.status, ...m.percents.map((p) => (p === null ? "" : p)), m.average ?? "",
+        a?.present ?? "", a?.late ?? "", a?.absent ?? "", a?.rate ?? "",
+      ];
+    }),
   ]);
 }

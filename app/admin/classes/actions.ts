@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
 import { cancelClass, cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleClass, rescheduleSchema, updateClass } from "@/lib/admin/classes/classes";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
+import { attendanceFormAction } from "@/lib/classes/attendance-form";
 
 const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 1 ? "An email to 1 student is on its way." : `Emails to ${n} students are on their way.`);
 
@@ -67,4 +68,10 @@ export async function deleteClassAction(_prev: AdminFormState, fd: FormData): Pr
     return toFormError(err);
   }
   redirect("/admin/classes?done=deleted");
+}
+
+export async function saveAttendanceAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const state = await attendanceFormAction(await adminActor(), fd);
+  if (state.ok) refresh();
+  return state;
 }

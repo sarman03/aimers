@@ -32,3 +32,4 @@ export * from "./test";
 export * from "./attempt";
 export * from "./email-queue";
 export * from "./job-run";
+export * from "./attendance";

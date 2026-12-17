@@ -79,8 +79,8 @@ describe("batch report", () => {
 
     expect(r.matrix.map((m) => [m.student.name, m.percents, m.average])).toEqual([["Ravi", [25, null], 25], ["Sia", [75, 100], 87.5]]);
     const csv = batchCsv(r).split("\r\n");
-    expect(csv[0]).toBe('"Student","Email","Enrolment","Cell test (%)","Genetics test (%)","Average (%)"');
-    expect(csv[1]).toBe('"Ravi","r@x.com","Active","25","","25"');
+    expect(csv[0]).toBe('"Student","Email","Enrolment","Cell test (%)","Genetics test (%)","Average (%)","Classes present","Classes late","Classes absent","Attendance (%)"');
+    expect(csv[1]).toBe('"Ravi","r@x.com","Active","25","","25","","","",""');
 
     expect(await batchReport(w.teacher, w.b._id.toString(), { lastN: 3, below: 40 })).toBeNull();
     expect(await batchReport(w.teacher2, w.a._id.toString(), { lastN: 3, below: 40 })).toBeNull();

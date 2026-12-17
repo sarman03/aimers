@@ -67,6 +67,7 @@ export type AdminClassRow = {
   subjectId: string; chapterId: string; topicId: string; teacherId: string;
   startAt: string; startInput: string; durationMin: number; platform: (typeof CLASS_PLATFORMS)[number]; meetingUrl: string;
   status: string; displayStatus: DisplayStatus; previousStartAt: string[]; notes: string; cancelReason: string;
+  attendanceTakenAt: string | null;
 };
 
 type LeanClass = LiveClassDoc & { _id: Types.ObjectId };
@@ -111,6 +112,7 @@ async function toRows(docs: LeanClass[]): Promise<AdminClassRow[]> {
     previousStartAt: (d.previousStartAt ?? []).map((x) => x.toISOString()),
     notes: d.notes ?? "",
     cancelReason: d.cancelReason ?? "",
+    attendanceTakenAt: d.attendanceTakenAt?.toISOString() ?? null,
   }));
 }
 

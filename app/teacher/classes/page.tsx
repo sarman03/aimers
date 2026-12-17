@@ -22,7 +22,7 @@ export default async function TeacherClassesPage({ searchParams }: PageProps<"/t
       {notice && <p role="status" className="mt-6 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-semibold text-navy-900">{notice}</p>}
       <div className="mt-6">
         <ClassTabs base="/teacher/classes" tab={tab} />
-        <ClassesByDay classes={classes} serverNow={nowMs} teacherView emptyTitle={tab === "past" ? "No past classes" : "No classes scheduled"} emptyText={tab === "past" ? undefined : "Ask the admin to schedule your classes."} />
+        <ClassesByDay classes={classes} serverNow={nowMs} teacherView attendanceBase="/teacher/classes" emptyTitle={tab === "past" ? "No past classes" : "No classes scheduled"} emptyText={tab === "past" ? undefined : "Ask the admin to schedule your classes."} />
       </div>
     </>
   );

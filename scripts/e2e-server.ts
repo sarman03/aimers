@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import { Batch, Course, Enrolment, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
+import { Batch, Course, Enrolment, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
 import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
 import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
@@ -19,6 +19,17 @@ async function enrolForE2E(email: string, courseSlug: string) {
   await Enrolment.create({
     student: user!._id, course: course!._id, batch: batch!._id, status: "active", source: "admin_grant",
     validFrom: new Date(), validUntil: new Date(Date.now() + 365 * 86_400_000),
+  });
+}
+
+/** A class in the course's first batch that started 5 minutes ago and runs an hour, for attendance (classes.spec.ts). */
+async function seedLiveClass(courseSlug: string) {
+  const course = await Course.findOne({ slug: courseSlug }).lean();
+  const batch = await Batch.findOne({ course: course!._id }).sort({ startDate: 1 }).lean();
+  const subject = await Subject.findOne().lean();
+  await LiveClass.create({
+    title: "Plant cells live", batches: [batch!._id], subject: subject!._id, startAt: new Date(Date.now() - 5 * 60_000), durationMin: 60,
+    meetingUrl: "https://meet.google.com/xyz-abcd-efg",
   });
 }
 
@@ -99,6 +110,7 @@ async function main() {
   await seedUser({ email: "classes-admin@example.com", name: "Classes Admin", role: "admin" }); // used only by classes.spec.ts
   await seedUser({ email: "class-student@example.com", name: "Charan Student", role: "student" }); // used only by classes.spec.ts
   await enrolForE2E("class-student@example.com", "university-entrance-foundation-2027");
+  await seedLiveClass("university-entrance-foundation-2027");
   await seedUser({ email: "materials-admin@example.com", name: "Materials Admin", role: "admin" }); // used only by materials.spec.ts
   await seedUser({ email: "materials-student@example.com", name: "Meera Student", role: "student" }); // used only by materials.spec.ts
   await seedUser({ email: "materials-outsider@example.com", name: "Om Outsider", role: "student" }); // used only by materials.spec.ts

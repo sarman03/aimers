@@ -35,7 +35,11 @@ export function ClassTabs({ base, tab }: { base: string; tab: ClassTab }) {
 }
 
 /** Classes grouped by India date, one section per day. */
-export function ClassesByDay({ classes, serverNow, emptyTitle, emptyText, showJoin = true, teacherView = false }: { classes: ClassView[]; serverNow: number; emptyTitle: string; emptyText?: string; showJoin?: boolean; teacherView?: boolean }) {
+export function ClassesByDay({ classes, serverNow, emptyTitle, emptyText, showJoin = true, teacherView = false, attendanceBase }: {
+  classes: ClassView[]; serverNow: number; emptyTitle: string; emptyText?: string; showJoin?: boolean; teacherView?: boolean;
+  /** Staff: links each started class to `${attendanceBase}/<id>/attendance`. */
+  attendanceBase?: string;
+}) {
   if (classes.length === 0) return <EmptyState title={emptyTitle} description={emptyText} />;
   const days = new Map<string, ClassView[]>();
   for (const c of classes) {
@@ -51,7 +55,7 @@ export function ClassesByDay({ classes, serverNow, emptyTitle, emptyText, showJo
             {day === today ? "Today · " : ""}{formatDay(list[0].startAt)}
           </h2>
           <div className="grid gap-4 lg:grid-cols-2">
-            {list.map((c) => <ClassCard key={c.id} c={c} serverNow={serverNow} showJoin={showJoin} teacherView={teacherView} />)}
+            {list.map((c) => <ClassCard key={c.id} c={c} serverNow={serverNow} showJoin={showJoin} teacherView={teacherView} attendanceHref={attendanceBase ? `${attendanceBase}/${c.id}/attendance` : undefined} />)}
           </div>
         </section>
       ))}

@@ -14,6 +14,13 @@ export async function facultyIdFor(userId: string): Promise<mongoose.Types.Objec
   return (u?.faculty as mongoose.Types.ObjectId | undefined) ?? null;
 }
 
+/** A teacher's class: taught by their faculty profile, or held for one of their assigned batches. */
+export async function teachesClass(userId: string, cls: { teacher?: mongoose.Types.ObjectId | null; batches: mongoose.Types.ObjectId[] }): Promise<boolean> {
+  const faculty = await facultyIdFor(userId);
+  if (faculty && cls.teacher?.equals(faculty)) return true;
+  return Boolean(await TeacherAssignment.exists({ teacher: userId, batch: { $in: cls.batches } }));
+}
+
 /**
  * Decides whether this user may open the class's meeting link now.
  * Students: an active, in-date enrolment in one of the class's batches, and the join window is open.
@@ -30,9 +37,7 @@ export async function canJoin(user: { id: string; role: Role }, classId: string,
     const enrolled = await Enrolment.exists({ student: user.id, batch: { $in: cls.batches }, status: "active", validUntil: { $gt: now } });
     if (!enrolled) return { ok: false, reason: "forbidden" };
   } else if (user.role === "teacher") {
-    const faculty = await facultyIdFor(user.id);
-    const mine = (faculty && cls.teacher?.equals(faculty)) || (await TeacherAssignment.exists({ teacher: user.id, batch: { $in: cls.batches } }));
-    if (!mine) return { ok: false, reason: "forbidden" };
+    if (!(await teachesClass(user.id, cls))) return { ok: false, reason: "forbidden" };
   }
 
   const w = joinWindow(cls, now);

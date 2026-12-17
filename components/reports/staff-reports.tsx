@@ -67,7 +67,7 @@ export async function BatchReportPage({ role, base, testsBase, params, searchPar
       <PageHeader
         title={r.batch.label}
         description="Batch figures use each student's first attempt at a test, so retakes don't lift the average."
-        action={r.tests.length > 0 ? <a href={`${base}/${batchId}/export`} className={buttonClasses({ variant: "outline" })} download>Download CSV</a> : undefined}
+        action={r.tests.length > 0 || r.attendance.classes > 0 ? <a href={`${base}/${batchId}/export`} className={buttonClasses({ variant: "outline" })} download>Download CSV</a> : undefined}
       />
       <StatTiles items={[["Students", String(r.students.length)], ["Tests", String(r.tests.length)], ["Attempts counted", String(attempted)], ["Need attention", String(r.needsAttention.length)]]} />
 
@@ -161,6 +161,33 @@ export async function BatchReportPage({ role, base, testsBase, params, searchPar
         </section>
       </div>
       <p className="mt-3 text-xs text-slate-600">Accuracy is right answers out of questions answered; skipped questions don&rsquo;t count against it.</p>
+
+      <section aria-labelledby="attendance" className="mt-10">
+        <h2 id="attendance" className="text-xl font-bold">Class attendance</h2>
+        {r.attendance.classes === 0 ? (
+          <p className="mt-1 text-sm text-slate-600">No attendance saved for this batch&rsquo;s live classes yet. Take it from each class after it starts.</p>
+        ) : (
+          <>
+            <p className="mb-3 mt-1 text-sm text-slate-600">
+              Over {r.attendance.classes} {r.attendance.classes === 1 ? "class" : "classes"} with attendance saved. Late counts as attended.
+            </p>
+            <Table caption="Each student's attendance at live classes" head={<><Th>Student</Th><Th>Present</Th><Th>Late</Th><Th>Absent</Th><Th>Attendance</Th></>}>
+              {r.attendance.rows.map(({ student, summary }) => (
+                <tr key={student.id}>
+                  <Td className="whitespace-nowrap">
+                    <span className="font-semibold text-navy-900">{student.name}</span>
+                    {student.status !== "Active" && <span className="ml-2 text-xs text-slate-600">{student.status}</span>}
+                  </Td>
+                  <Td className="tabular-nums">{summary?.present ?? "—"}</Td>
+                  <Td className="tabular-nums">{summary?.late ?? "—"}</Td>
+                  <Td className="tabular-nums">{summary?.absent ?? "—"}</Td>
+                  <Td className="font-bold tabular-nums">{pct(summary?.rate ?? null)}</Td>
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
+      </section>
 
       {r.tests.length > 0 && r.students.length > 0 && (
         <section aria-labelledby="students" className="mt-10">

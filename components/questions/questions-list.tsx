@@ -24,7 +24,7 @@ export function QuestionFiltersForm({ base, filters, options, hidden = {}, archi
 }) {
   const select = (name: keyof QuestionFilters, label: string, all: string, opts: Option[]) => (
     <div>
-      <label htmlFor={`qf-${name}`} className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</label>
+      <label htmlFor={`qf-${name}`} className="text-[13px] font-semibold text-slate-600">{label}</label>
       <select id={`qf-${name}`} name={name} defaultValue={(filters[name] as string | undefined) ?? ""} className={fieldClass}>
         <option value="">{all}</option>
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -39,7 +39,7 @@ export function QuestionFiltersForm({ base, filters, options, hidden = {}, archi
     <form method="get" action={base} role="search" aria-label="Filter questions" className="mb-6 grid gap-3 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="sm:col-span-2">
-        <label htmlFor="qf-q" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Search</label>
+        <label htmlFor="qf-q" className="text-[13px] font-semibold text-slate-600">Search</label>
         <input id="qf-q" name="q" type="search" defaultValue={filters.q} placeholder="Words in the question, options or explanation" className={fieldClass} />
       </div>
       {select("subject", "Subject", "All subjects", options.subjects)}
@@ -49,7 +49,7 @@ export function QuestionFiltersForm({ base, filters, options, hidden = {}, archi
       {select("exam", "Exam", "Any exam", options.exams)}
       {options.authors.length > 0 ? select("author", "Author", "Anyone", options.authors) : <span className="hidden lg:block" />}
       <div>
-        <label htmlFor="qf-from" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Added on or after</label>
+        <label htmlFor="qf-from" className="text-[13px] font-semibold text-slate-600">Added on or after</label>
         <input id="qf-from" name="from" type="date" defaultValue={filters.from} className={fieldClass} />
       </div>
       {archivedFilter ? (

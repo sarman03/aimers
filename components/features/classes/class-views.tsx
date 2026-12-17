@@ -47,7 +47,7 @@ export function ClassesByDay({ classes, serverNow, emptyTitle, emptyText, showJo
     <div className="grid gap-8">
       {[...days.entries()].map(([day, list]) => (
         <section key={day} aria-label={formatDay(list[0].startAt)}>
-          <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-600">
+          <h2 className="mb-3 text-sm font-semibold text-slate-600">
             {day === today ? "Today · " : ""}{formatDay(list[0].startAt)}
           </h2>
           <div className="grid gap-4 lg:grid-cols-2">

@@ -1,4 +1,4 @@
-import { AdminNav } from "@/components/admin/admin-nav";
+import { ADMIN_NAV } from "@/components/admin/admin-nav";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { buildMetadata } from "@/lib/seo";
 
@@ -8,5 +8,5 @@ export const metadata = buildMetadata({ title: "Admin dashboard", path: "/admin"
 export const instant = false;
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
-  return <DashboardShell area="Admin" nav={<AdminNav />}>{children}</DashboardShell>;
+  return <DashboardShell area="Admin" items={ADMIN_NAV}>{children}</DashboardShell>;
 }

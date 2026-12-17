@@ -35,7 +35,7 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/ad
           <tr key={a.id}>
             <Td>
               <Link href={`/admin/announcements/${a.id}`} className="font-semibold underline-offset-2 hover:underline">{a.title}</Link>
-              {a.pinned && <span className="ml-2 text-xs font-bold uppercase tracking-wider text-gold-700">Pinned</span>}
+              {a.pinned && <span className="ml-2 text-xs font-semibold text-gold-700">Pinned</span>}
             </Td>
             <Td className="text-slate-600">{AUDIENCE[a.audience]}</Td>
             <Td className="whitespace-nowrap text-slate-600">{formatDateTime(istDateTime(a.publishAt).toISOString())}</Td>

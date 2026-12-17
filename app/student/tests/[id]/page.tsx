@@ -52,7 +52,7 @@ export default async function TestIntroPage({ params, searchParams }: PageProps<
               ["Attempts", `${t.attemptsUsed} of ${t.maxAttempts} used`],
             ].map(([k, v]) => (
               <div key={k}>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-600">{k}</dt>
+                <dt className="text-[13px] font-semibold text-slate-600">{k}</dt>
                 <dd className="mt-0.5 font-bold text-navy-900">{v}</dd>
               </div>
             ))}

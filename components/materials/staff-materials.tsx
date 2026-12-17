@@ -16,7 +16,7 @@ type Option = { value: string; label: string };
 export function MaterialFiltersForm({ base, filters, subjects, batches }: { base: string; filters: MaterialFilters; subjects: Option[]; batches: Option[] }) {
   const select = (name: string, label: string, all: string, options: Option[], value?: string) => (
     <div>
-      <label htmlFor={`f-${name}`} className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</label>
+      <label htmlFor={`f-${name}`} className="text-[13px] font-semibold text-slate-600">{label}</label>
       <select id={`f-${name}`} name={name} defaultValue={value ?? ""} className={`mt-1 ${selectClass}`}>
         <option value="">{all}</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -26,7 +26,7 @@ export function MaterialFiltersForm({ base, filters, subjects, batches }: { base
   return (
     <form method="get" action={base} role="search" aria-label="Filter materials" className="mb-6 grid gap-3 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.5fr_auto] lg:items-end">
       <div>
-        <label htmlFor="f-q" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Search</label>
+        <label htmlFor="f-q" className="text-[13px] font-semibold text-slate-600">Search</label>
         <input id="f-q" name="q" type="search" defaultValue={filters.q} placeholder="Title" className={`mt-1 ${selectClass}`} />
       </div>
       {select("type", "Type", "All types", TYPES, filters.type)}

@@ -29,7 +29,7 @@ export default async function StudentMaterialsPage({ searchParams }: PageProps<"
 
   const select = (name: string, label: string, all: string, opts: { value: string; label: string }[]) => (
     <div>
-      <label htmlFor={`m-${name}`} className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</label>
+      <label htmlFor={`m-${name}`} className="text-[13px] font-semibold text-slate-600">{label}</label>
       <select id={`m-${name}`} name={name} defaultValue={s(name) ?? ""} className={fieldClass}>
         <option value="">{all}</option>
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -45,7 +45,7 @@ export default async function StudentMaterialsPage({ searchParams }: PageProps<"
 
       <form method="get" action="/student/materials" role="search" aria-label="Filter study material" className="mt-6 grid gap-3 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end">
         <div>
-          <label htmlFor="m-q" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Search</label>
+          <label htmlFor="m-q" className="text-[13px] font-semibold text-slate-600">Search</label>
           <input id="m-q" name="q" type="search" defaultValue={filters.q} placeholder="Title" className={fieldClass} />
         </div>
         {select("course", "Course", "All courses", options.courses)}

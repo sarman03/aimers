@@ -1,10 +1,12 @@
 import Link from "next/link";
-import { BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, Receipt, UserRound } from "lucide-react";
-import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
+import { BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, Receipt, ShieldAlert } from "lucide-react";
+import { ButtonLink } from "@/components/ui/button";
+import { SectionHead } from "@/components/dashboard/section-head";
+import { WelcomePanel } from "@/components/dashboard/welcome-panel";
 import { enrolmentStateLabel } from "@/components/features/payments/enrolment-status";
 import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDay, formatTime } from "@/lib/format";
 import { listMyEnrolments } from "@/lib/payments/student";
 import { AnnouncementList } from "@/components/features/announcements/announcement-list";
 import { ClassCard } from "@/components/features/classes/class-card";
@@ -13,6 +15,15 @@ import { requestNow } from "@/lib/classes/status";
 import { listStudentAnnouncements } from "@/lib/dashboard/announcements";
 import { TestCard } from "@/components/exams/student-tests";
 import { listStudentTests } from "@/lib/exams/views";
+
+const SHORTCUTS = [
+  { href: "/student/courses", label: "My courses", icon: BookOpen },
+  { href: "/student/classes", label: "Live classes", icon: CalendarClock },
+  { href: "/student/tests", label: "Tests & results", icon: ClipboardCheck },
+  { href: "/student/performance", label: "Performance", icon: BarChart3 },
+  { href: "/student/materials", label: "Study material", icon: FileText },
+  { href: "/student/payments", label: "Payments", icon: Receipt },
+];
 
 // The page reads the session to guard the route; see the layout.
 export const instant = false;
@@ -35,73 +46,91 @@ export default async function StudentHome() {
   const toDo = tests.filter((t) => t.state in RANK).sort((a, b) => RANK[a.state] - RANK[b.state]).slice(0, 3);
   const live = enrolments.filter((e) => e.state === "active" || e.state === "expiring");
   const expiring = enrolments.filter((e) => e.state === "expiring");
+  const openTests = tests.filter((t) => t.state === "open" || t.state === "in_progress").length;
+  const taken = tests.filter((t) => t.latest !== null).length;
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Welcome, {user.name.split(" ")[0]}</h1>
-      <p className="mt-2 text-slate-600">Your courses, classes, tests and results, all in one place.</p>
+      <WelcomePanel
+        title={`Welcome, ${user.name.split(" ")[0]}`}
+        text="Your courses, classes, tests and results, all in one place."
+        stats={[
+          { label: live.length === 1 ? "Active course" : "Active courses", value: live.length },
+          { label: openTests === 1 ? "Test open now" : "Tests open now", value: openTests },
+          { label: "Next live class", value: nextClass ? formatTime(nextClass.startAt) : "None", hint: nextClass ? formatDay(nextClass.startAt) : undefined },
+          { label: taken === 1 ? "Test taken" : "Tests taken", value: taken },
+        ]}
+      />
       {waiting && (
-        <p className="mt-6 rounded-2xl border border-gold-300 bg-gold-50 p-4 text-sm text-navy-900">
-          <strong>Waiting for your parent or guardian&apos;s confirmation.</strong> We&apos;ve emailed them a link. You can
-          explore free content now; buying a course needs their confirmation.
+        <p className="mt-6 flex gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
+          <ShieldAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold-700" />
+          <span>
+            <strong>Waiting for your parent or guardian&apos;s confirmation.</strong> We&apos;ve emailed them a link. You can
+            explore free content now; buying a course needs their confirmation.
+          </span>
         </p>
       )}
       {expiring.length > 0 && (
         <ul className="mt-6 space-y-2">
           {expiring.map((e) => (
-            <li key={e.id} className="rounded-2xl border border-gold-300 bg-gold-50 p-4 text-sm text-navy-900">
-              <strong>{e.course.title}:</strong> {enrolmentStateLabel(e.state, e.daysLeft).toLowerCase()} ({formatDate(e.validUntil)}).{" "}
-              {e.course.slug && <Link href={`/student/checkout/${e.course.slug}`} className="font-semibold underline underline-offset-4">Renew access</Link>}
+            <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
+              <span><strong>{e.course.title}:</strong> {enrolmentStateLabel(e.state, e.daysLeft).toLowerCase()} ({formatDate(e.validUntil)}).</span>
+              {e.course.slug && <ButtonLink href={`/student/checkout/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
             </li>
           ))}
         </ul>
       )}
+      {live.length === 0 && (
+        <section aria-labelledby="no-course" className="mt-6 flex flex-col gap-4 rounded-[20px] border border-navy-100 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-200"><BookOpen aria-hidden className="h-5 w-5" /></span>
+            <div>
+              <h2 id="no-course" className="font-display text-xl font-bold text-navy-900">You haven&apos;t joined a course yet</h2>
+              <p className="mt-1 text-[15px] text-slate-600">Pick your exam and join a course to get live classes, study material and tests.</p>
+            </div>
+          </div>
+          <ButtonLink href="/courses" className="shrink-0">Explore courses</ButtonLink>
+        </section>
+      )}
       {(nextClass || announcements.length > 0) && (
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-10 grid gap-8 lg:grid-cols-2">
           {nextClass && (
             <section aria-labelledby="next-class">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 id="next-class" className="text-lg font-bold">Next live class</h2>
-                <Link href="/student/classes" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-700">Timetable →</Link>
-              </div>
+              <SectionHead id="next-class" title="Next live class" href="/student/classes" linkLabel="Timetable" />
               <ClassCard c={nextClass} serverNow={nowMs} />
             </section>
           )}
           {announcements.length > 0 && (
             <section aria-labelledby="latest-announcements">
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 id="latest-announcements" className="text-lg font-bold">Announcements</h2>
-                <Link href="/student/announcements" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-700">All →</Link>
-              </div>
+              <SectionHead id="latest-announcements" title="Announcements" href="/student/announcements" linkLabel="All" />
               <AnnouncementList items={announcements} headingLevel={3} />
             </section>
           )}
         </div>
       )}
       {toDo.length > 0 && (
-        <section aria-labelledby="tests-to-do" className="mt-8">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="tests-to-do" className="text-lg font-bold">Tests</h2>
-            <Link href="/student/tests" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-700">All tests →</Link>
-          </div>
+        <section aria-labelledby="tests-to-do" className="mt-10">
+          <SectionHead id="tests-to-do" title="Tests" href="/student/tests" linkLabel="All tests" />
           <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{toDo.map((t) => <TestCard key={t.id} t={t} />)}</ul>
         </section>
       )}
-      <ComingSoonGrid
-        items={[
-          {
-            title: "My courses",
-            description: live.length === 0 ? "You haven't joined a course yet." : live.length === 1 ? "1 active course." : `${live.length} active courses.`,
-            icon: BookOpen,
-            href: live.length === 0 ? "/courses" : "/student/courses",
-          },
-          { title: "Live classes", description: nextClass ? "See your timetable and join classes." : "Your timetable and Join links.", icon: CalendarClock, href: "/student/classes" },
-          { title: "Tests & results", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck, href: "/student/tests" },
-          { title: "Performance", description: "Scores over time and accuracy by subject and chapter.", icon: BarChart3, href: "/student/performance" },
-          { title: "Study material", description: "Notes and previous years' papers.", icon: FileText, href: "/student/materials" },
-          { title: "Payments", description: "Payment history and receipts.", icon: Receipt, href: "/student/payments" },
-          { title: "Profile", description: "Your details and preferences.", icon: UserRound },
-        ]}
-      />
+      <section aria-labelledby="shortcuts" className="mt-10">
+        <SectionHead id="shortcuts" title="Go to" />
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          {SHORTCUTS.map(({ href, label, icon: Icon }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="group flex h-full flex-col gap-3 rounded-[20px] border border-navy-100 bg-white p-4 transition duration-300 hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-[0_20px_40px_-24px_rgb(11_31_58/0.35)]"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-navy-900 text-gold-200 transition group-hover:bg-gold-400 group-hover:text-night">
+                  <Icon aria-hidden className="h-5 w-5" />
+                </span>
+                <span className="font-display text-[15px] font-bold text-navy-900">{label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

@@ -11,7 +11,7 @@ export function TallyTable({ caption, rows }: { caption: string; rows: { label: 
     <div className="relative overflow-x-auto rounded-2xl border border-navy-100 bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-navy-50 text-xs uppercase tracking-wider text-slate-700">
+        <thead className="bg-navy-50 text-[13px] text-slate-700">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">{caption}</th>
             <th scope="col" className="px-3 py-3 font-semibold">Score</th>

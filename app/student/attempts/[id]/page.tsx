@@ -40,7 +40,7 @@ export default async function AttemptResultPage({ params }: PageProps<"/student/
 
       <section aria-labelledby="score" className="mt-6 grid gap-4 rounded-2xl bg-navy-900 p-6 text-white sm:grid-cols-[auto_1fr] sm:items-center sm:gap-8">
         <div>
-          <h2 id="score" className="text-sm font-semibold uppercase tracking-wider text-gold-300">Your score</h2>
+          <h2 id="score" className="text-sm font-semibold text-gold-300">Your score</h2>
           <p className="mt-1 text-5xl font-extrabold tabular-nums">{res.score}<span className="text-2xl text-navy-200">/{res.maxScore}</span></p>
           <p className="mt-1 text-lg font-semibold tabular-nums">{res.percent}%</p>
           {res.passed !== null && (

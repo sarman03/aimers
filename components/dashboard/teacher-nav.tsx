@@ -1,14 +1,10 @@
-import { DashboardNav } from "./dashboard-nav";
+import type { NavItem } from "./dashboard-frame";
 
-const ITEMS = [
-  { href: "/teacher", label: "Home" },
-  { href: "/teacher/classes", label: "Classes" },
-  { href: "/teacher/materials", label: "Study material" },
-  { href: "/teacher/questions", label: "Question bank" },
-  { href: "/teacher/tests", label: "Tests" },
-  { href: "/teacher/reports", label: "Reports" },
+export const TEACHER_NAV: NavItem[] = [
+  { href: "/teacher", label: "Home", icon: "home" },
+  { href: "/teacher/classes", label: "Classes", icon: "classes" },
+  { href: "/teacher/materials", label: "Study material", icon: "materials" },
+  { href: "/teacher/questions", label: "Question bank", icon: "questions" },
+  { href: "/teacher/tests", label: "Tests", icon: "tests" },
+  { href: "/teacher/reports", label: "Reports", icon: "reports" },
 ];
-
-export function TeacherNav() {
-  return <DashboardNav label="Teacher" items={ITEMS} />;
-}

@@ -116,7 +116,7 @@ export function TestLifecycle({ t, base, action }: { t: StaffTestDetail; base: s
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</dt>
+      <dt className="text-[13px] font-semibold text-slate-600">{label}</dt>
       <dd className="mt-0.5 text-sm font-medium text-navy-900">{children}</dd>
     </div>
   );
@@ -221,7 +221,7 @@ export function ResultsView({ r }: { r: StaffResults }) {
       <dl className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-navy-100 bg-white p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</dt>
+            <dt className="text-[13px] font-semibold text-slate-600">{label}</dt>
             <dd className="mt-1 text-xl font-extrabold tabular-nums text-navy-900">{value}</dd>
           </div>
         ))}

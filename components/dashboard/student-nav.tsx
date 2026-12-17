@@ -1,17 +1,13 @@
-import { DashboardNav } from "./dashboard-nav";
+import type { NavItem } from "./dashboard-frame";
 
-const ITEMS = [
-  { href: "/student", label: "Home" },
-  { href: "/student/courses", label: "My courses" },
-  { href: "/student/classes", label: "Classes" },
-  { href: "/student/tests", label: "Tests" },
-  { href: "/student/performance", label: "Performance" },
-  { href: "/student/materials", label: "Study material" },
-  { href: "/student/announcements", label: "Announcements" },
-  { href: "/student/payments", label: "Payments" },
-  { href: "/student/support", label: "Support" },
+export const STUDENT_NAV: NavItem[] = [
+  { href: "/student", label: "Home", icon: "home" },
+  { href: "/student/courses", label: "My courses", icon: "courses" },
+  { href: "/student/classes", label: "Classes", icon: "classes" },
+  { href: "/student/tests", label: "Tests", icon: "tests" },
+  { href: "/student/performance", label: "Performance", icon: "reports" },
+  { href: "/student/materials", label: "Study material", icon: "materials" },
+  { href: "/student/announcements", label: "Announcements", icon: "announcements" },
+  { href: "/student/payments", label: "Payments", icon: "payments" },
+  { href: "/student/support", label: "Support", icon: "support" },
 ];
-
-export function StudentNav() {
-  return <DashboardNav label="Student" items={ITEMS} />;
-}

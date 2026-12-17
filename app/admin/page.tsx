@@ -1,5 +1,6 @@
-import { BarChart3, BookOpen, MessageSquareHeart, Presentation, CalendarClock, ClipboardCheck, FileText, GraduationCap, Inbox, Layers, LayoutTemplate, Library, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
-import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
+import { Inbox, MessageSquareHeart } from "lucide-react";
+import { SectionHead } from "@/components/dashboard/section-head";
+import { WelcomePanel } from "@/components/dashboard/welcome-panel";
 import Link from "next/link";
 import { PaymentsTable } from "@/components/admin/payments/payments-table";
 import { countNewEnquiries } from "@/lib/admin/content/enquiries";
@@ -22,53 +23,54 @@ export default async function AdminHome() {
     paymentStats(),
     staffOverview({ id: user.id, role: user.role }, new Date(requestNow())),
   ]);
+  const attention = [
+    { label: "New enquiries", value: newEnquiries, href: "/admin/enquiries", icon: Inbox, empty: "No new enquiries." },
+    { label: "New feedback", value: newFeedback, href: "/admin/feedback", icon: MessageSquareHeart, empty: "No new feedback." },
+  ];
   return (
     <>
-      <h1 className="text-3xl font-extrabold">Welcome, {user.name.split(" ")[0]}</h1>
-      <p className="mt-2 text-slate-600">Manage Aimers from here.</p>
-      <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["Revenue today", formatINR(stats.revenueToday / 100)],
-          ["Revenue this month", formatINR(stats.revenueMonth / 100)],
-          ["Active enrolments", String(stats.activeEnrolments)],
-          ["Published tests", String(overview.published)],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-2xl border border-navy-100 bg-white p-5">
-            <dt className="text-sm font-semibold text-slate-600">{k}</dt>
-            <dd className="mt-1 text-3xl font-extrabold text-navy-900">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <WelcomePanel
+        title={`Welcome, ${user.name.split(" ")[0]}`}
+        text="Manage Aimers from here."
+        stats={[
+          { label: "Revenue today", value: formatINR(stats.revenueToday / 100) },
+          { label: "Revenue this month", value: formatINR(stats.revenueMonth / 100) },
+          { label: "Active enrolments", value: stats.activeEnrolments },
+          { label: "Published tests", value: overview.published },
+        ]}
+      />
+
+      <section aria-labelledby="attention" className="mt-10">
+        <SectionHead id="attention" title="Needs attention" />
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {attention.map(({ label, value, href, icon: Icon, empty }) => (
+            <li key={label}>
+              <Link
+                href={href}
+                className="group flex items-center gap-4 rounded-[20px] border border-navy-100 bg-white p-5 transition duration-300 hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-[0_20px_40px_-24px_rgb(11_31_58/0.35)]"
+              >
+                <span className={value > 0 ? "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold-300/25 text-gold-700" : "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-mist text-slate-500"}>
+                  <Icon aria-hidden className="h-5 w-5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-lg font-bold text-navy-900">{label}</span>
+                  <span className="block text-sm text-slate-600">{value > 0 ? `${value} waiting for a reply` : empty}</span>
+                </span>
+                <span className={value > 0 ? "font-display text-3xl font-bold tabular-nums text-navy-900" : "font-display text-3xl font-bold tabular-nums text-slate-300"}>{value}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <StaffOverviewSections o={overview} testsBase="/admin/tests" />
+
       {stats.recent.length > 0 && (
-        <section aria-labelledby="recent-payments" className="mt-8">
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <h2 id="recent-payments" className="text-lg font-bold">Recent payments</h2>
-            <Link href="/admin/payments" className="inline-flex min-h-11 items-center text-sm font-semibold text-gold-700">All payments →</Link>
-          </div>
+        <section aria-labelledby="recent-payments" className="mt-10">
+          <SectionHead id="recent-payments" title="Recent payments" href="/admin/payments" linkLabel="All payments" />
           <PaymentsTable rows={stats.recent} caption="Recent payments" />
         </section>
       )}
-      <ComingSoonGrid
-        items={[
-  { title: "Exam categories", description: "PAU CET, PPMET and the other exam groups.", icon: GraduationCap, href: "/admin/exam-categories" },
-  { title: "Subjects & chapters", description: "Subjects, chapters and topics.", icon: Layers, href: "/admin/subjects" },
-  { title: "Courses & batches", description: "Catalogue, prices and batches.", icon: BookOpen, href: "/admin/courses" },
-  { title: "Faculty", description: "Teacher profiles and photos.", icon: UserSquare, href: "/admin/faculty" },
-  { title: "Teachers", description: "Teacher logins, batches and subjects.", icon: Presentation, href: "/admin/teachers" },
-  { title: "Students", description: "Accounts, enrolments and consent.", icon: Users, href: "/admin/students" },
-  { title: "Payments", description: "Online and offline payments, receipts and CSV export.", icon: Receipt, href: "/admin/payments" },
-  { title: "Live classes", description: "Schedule classes and Meet links.", icon: CalendarClock, href: "/admin/classes" },
-  { title: "Study materials", description: "PDF notes and papers for your batches.", icon: FileText, href: "/admin/materials" },
-  { title: "Question bank", description: "Questions for tests, with CSV and Excel import.", icon: Library, href: "/admin/questions" },
-  { title: "Tests", description: "Build, publish and review tests.", icon: ClipboardCheck, href: "/admin/tests" },
-  { title: "Reports", description: "Batch results, subject accuracy and who needs attention.", icon: BarChart3, href: "/admin/reports" },
-  { title: "Website content", description: "Homepage text, FAQs, resources and testimonials.", icon: LayoutTemplate, href: "/admin/website" },
-  { title: "Announcements", description: "Notices on the website and student dashboards.", icon: Megaphone, href: "/admin/announcements" },
-  { title: "Enquiries", description: newEnquiries === 1 ? "1 new enquiry." : `${newEnquiries} new enquiries.`, icon: Inbox, href: "/admin/enquiries" },
-  { title: "Feedback", description: newFeedback === 1 ? "1 new piece of feedback." : `${newFeedback} new feedback.`, icon: MessageSquareHeart, href: "/admin/feedback" },
-]}
-      />
     </>
   );
 }

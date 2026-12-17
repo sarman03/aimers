@@ -7,7 +7,7 @@ export function AreaTable({ caption, rows, showSubject = false }: { caption: str
     <div className="relative overflow-x-auto rounded-2xl border border-navy-100 bg-white">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-navy-50 text-xs uppercase tracking-wider text-slate-700">
+        <thead className="bg-navy-50 text-[13px] text-slate-700">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">{caption}</th>
             <th scope="col" className="px-3 py-3 font-semibold">Accuracy</th>
@@ -45,7 +45,7 @@ export function StatTiles({ items }: { items: [string, string][] }) {
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {items.map(([k, v]) => (
         <div key={k} className="rounded-2xl border border-navy-100 bg-white p-4">
-          <dt className="text-xs font-semibold uppercase tracking-wider text-slate-600">{k}</dt>
+          <dt className="text-[13px] font-semibold text-slate-600">{k}</dt>
           <dd className="mt-1 text-2xl font-extrabold tabular-nums text-navy-900">{v}</dd>
         </div>
       ))}

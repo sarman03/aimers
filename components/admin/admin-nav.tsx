@@ -1,25 +1,22 @@
-import { DashboardNav } from "@/components/dashboard/dashboard-nav";
+import type { NavItem } from "@/components/dashboard/dashboard-frame";
 
-const ITEMS = [
-  { href: "/admin", label: "Overview" },
-  { href: "/admin/students", label: "Students" },
-  { href: "/admin/payments", label: "Payments" },
-  { href: "/admin/classes", label: "Live classes" },
-  { href: "/admin/materials", label: "Study materials" },
-  { href: "/admin/questions", label: "Question bank" },
-  { href: "/admin/tests", label: "Tests" },
-  { href: "/admin/reports", label: "Reports" },
-  { href: "/admin/teachers", label: "Teachers" },
-  { href: "/admin/exam-categories", label: "Exam categories" },
-  { href: "/admin/subjects", label: "Subjects" },
-  { href: "/admin/courses", label: "Courses" },
-  { href: "/admin/faculty", label: "Faculty" },
-  { href: "/admin/website", label: "Website" },
-  { href: "/admin/announcements", label: "Announcements" },
-  { href: "/admin/enquiries", label: "Enquiries" },
-  { href: "/admin/feedback", label: "Feedback" },
+/** Grouped so 17 sections stay scannable in the sidebar. Labels are unchanged (tests click them by name). */
+export const ADMIN_NAV: NavItem[] = [
+  { href: "/admin", label: "Overview", icon: "home" },
+  { href: "/admin/students", label: "Students", icon: "students", group: "People" },
+  { href: "/admin/teachers", label: "Teachers", icon: "teachers", group: "People" },
+  { href: "/admin/enquiries", label: "Enquiries", icon: "enquiries", group: "People" },
+  { href: "/admin/feedback", label: "Feedback", icon: "feedback", group: "People" },
+  { href: "/admin/classes", label: "Live classes", icon: "classes", group: "Teaching" },
+  { href: "/admin/materials", label: "Study materials", icon: "materials", group: "Teaching" },
+  { href: "/admin/questions", label: "Question bank", icon: "questions", group: "Teaching" },
+  { href: "/admin/tests", label: "Tests", icon: "tests", group: "Teaching" },
+  { href: "/admin/reports", label: "Reports", icon: "reports", group: "Teaching" },
+  { href: "/admin/exam-categories", label: "Exam categories", icon: "categories", group: "Catalogue" },
+  { href: "/admin/subjects", label: "Subjects", icon: "subjects", group: "Catalogue" },
+  { href: "/admin/courses", label: "Courses", icon: "courses", group: "Catalogue" },
+  { href: "/admin/faculty", label: "Faculty", icon: "faculty", group: "Catalogue" },
+  { href: "/admin/website", label: "Website", icon: "website", group: "Website" },
+  { href: "/admin/announcements", label: "Announcements", icon: "announcements", group: "Website" },
+  { href: "/admin/payments", label: "Payments", icon: "payments", group: "Money" },
 ];
-
-export function AdminNav() {
-  return <DashboardNav label="Admin" items={ITEMS} />;
-}

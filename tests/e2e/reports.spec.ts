@@ -27,7 +27,7 @@ test("teacher sees the batch report, who needs attention, and can export it", as
   await expect(page.getByRole("heading", { name: "Latest results" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Reports seed test" }).getByText("2 students · average 37.5%")).toBeVisible();
 
-  await page.getByRole("link", { name: "Batch report →" }).click();
+  await page.getByRole("link", { name: "Batch report" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /PAU CET 2027/ })).toBeVisible();
   const attention = page.getByRole("table", { name: "Students who need attention" });
   await expect(attention.getByRole("row").filter({ hasText: "Rohan Student" })).toContainText("0%");

@@ -95,13 +95,15 @@
 }
 
 @layer components {
-  /* Everything inside the public layout uses the public typefaces. */
-  .theme-public {
+  /* The public site and the dashboards use the brand typefaces. */
+  .theme-public,
+  .theme-app {
     --font-body: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
     --font-head: var(--font-bricolage), var(--font-instrument), ui-sans-serif, sans-serif;
     font-family: var(--font-body);
   }
-  .theme-public :is(h1, h2, h3) {
+  .theme-public :is(h1, h2, h3),
+  .theme-app :is(h1, h2, h3) {
     letter-spacing: -0.025em;
   }
 

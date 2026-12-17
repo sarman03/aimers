@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const inputClass =
-  "mt-1.5 block min-h-11 w-full rounded-lg border border-navy-200 bg-white px-3 py-2 text-navy-900 aria-[invalid=true]:border-red-500";
+  "mt-1.5 block min-h-11 w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2 text-navy-900 shadow-[0_1px_2px_rgb(11_31_58/0.04)] transition placeholder:text-slate-400 hover:border-navy-300 focus:border-navy-700 focus:outline-none focus:ring-4 focus:ring-navy-100 aria-[invalid=true]:border-red-500 aria-[invalid=true]:focus:ring-red-100";
 
 type Base = { name: string; label: string; error?: string; hint?: string; className?: string };
 

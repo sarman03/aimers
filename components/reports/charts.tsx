@@ -57,7 +57,7 @@ export function ScoreTimeline({ points }: { points: TimelinePoint[] }) {
       label={label}
       table={
         <table className="mt-2 w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-slate-600"><tr><th scope="col" className="py-2 pr-3">Test</th><th scope="col" className="py-2 pr-3">Date</th><th scope="col" className="py-2">Score</th></tr></thead>
+          <thead className="text-[13px] text-slate-600"><tr><th scope="col" className="py-2 pr-3">Test</th><th scope="col" className="py-2 pr-3">Date</th><th scope="col" className="py-2">Score</th></tr></thead>
           <tbody className="divide-y divide-navy-100">
             {points.map((p) => <tr key={p.id}><td className="py-2 pr-3">{p.title}</td><td className="py-2 pr-3 whitespace-nowrap">{formatDate(p.at)}</td><td className="py-2 tabular-nums">{p.percent}%</td></tr>)}
           </tbody>
@@ -102,7 +102,7 @@ export function DistributionChart({ buckets, caption }: { buckets: Bucket[]; cap
       label={`${caption}: ${total} students across ten score bands.`}
       table={
         <table className="mt-2 w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-slate-600"><tr><th scope="col" className="py-2 pr-3">Score band</th><th scope="col" className="py-2">Students</th></tr></thead>
+          <thead className="text-[13px] text-slate-600"><tr><th scope="col" className="py-2 pr-3">Score band</th><th scope="col" className="py-2">Students</th></tr></thead>
           <tbody className="divide-y divide-navy-100">{buckets.map((b) => <tr key={b.label}><td className="py-2 pr-3">{b.label}%</td><td className="py-2 tabular-nums">{b.count}</td></tr>)}</tbody>
         </table>
       }

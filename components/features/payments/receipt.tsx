@@ -23,7 +23,7 @@ export function Receipt({ r }: { r: ReceiptData }) {
         </div>
         <div className="text-right">
           <h1 id="receipt-title" className="text-2xl font-extrabold text-navy-900">Payment receipt</h1>
-          {r.status === "refunded" && <p className="mt-1 text-sm font-bold uppercase tracking-wider text-red-700">Refunded</p>}
+          {r.status === "refunded" && <p className="mt-1 text-sm font-semibold text-red-700">Refunded</p>}
         </div>
       </header>
       <dl className="mt-6 grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">

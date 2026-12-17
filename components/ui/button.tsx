@@ -6,9 +6,9 @@ type Variant = "primary" | "secondary" | "outline" | "outline-light" | "ghost" |
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-gold-500 text-navy-950 shadow-sm shadow-gold-700/20 hover:bg-gold-400 hover:shadow-md",
-  secondary: "bg-navy-900 text-white hover:bg-navy-800",
-  outline: "border border-navy-900 text-navy-900 hover:bg-navy-50",
+  primary: "gold-fill rounded-xl text-night shadow-[0_6px_16px_-8px_rgb(214_169_43/0.6),inset_0_1px_0_rgb(255_255_255/0.4)] hover:brightness-105",
+  secondary: "rounded-xl bg-navy-900 text-white hover:bg-navy-800",
+  outline: "rounded-xl border border-navy-200 bg-white text-navy-900 hover:border-navy-900 hover:bg-mist",
   "outline-light": "border border-white/40 text-white hover:bg-white/10",
   ghost: "text-navy-900 hover:bg-navy-50",
   // Public site: the gold call to action, and its quiet partner on dark surfaces.

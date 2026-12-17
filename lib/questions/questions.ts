@@ -183,7 +183,7 @@ export async function listQuestions(actor: Actor, f: QuestionFilters = {}) {
   const page = Math.max(1, Math.floor(f.page ?? 1) || 1);
   const filter = await questionFilter(actor, f);
   const [docs, total] = await Promise.all([
-    Question.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean<LeanQuestion[]>(),
+    Question.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean<LeanQuestion[]>(),
     Question.countDocuments(filter),
   ]);
   const n = await names(docs);

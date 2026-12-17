@@ -1,3 +1,4 @@
+import { toCsv } from "@/lib/csv";
 import mongoose from "mongoose";
 import { z } from "zod";
 import { todayInIndia } from "@/lib/auth/age";
@@ -140,14 +141,7 @@ export async function paymentStats(now = new Date()) {
 }
 
 /** Spreadsheet-safe CSV: quotes every cell and defuses cells that Excel would treat as formulas. */
-export function toCsv(rows: (string | number)[][]): string {
-  const cell = (v: string | number) => {
-    let s = String(v);
-    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-    return `"${s.replace(/"/g, '""')}"`;
-  };
-  return rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
-}
+export { toCsv };
 
 export async function exportPaymentsCsv(opts: { status: PaymentStatus | "all"; q?: string }): Promise<string> {
   await connectDB();

@@ -162,7 +162,11 @@ export async function TestResultsPage({ role, base, params }: { role: Role; base
   return (
     <>
       <Breadcrumb base={base} current="Results" test={{ id, title: r.test.title }} />
-      <PageHeader title="Results" description={`${r.test.title} · ${r.test.questions} questions · ${r.test.maxScore} marks`} />
+      <PageHeader
+        title="Results"
+        description={`${r.test.title} · ${r.test.questions} questions · ${r.test.maxScore} marks`}
+        action={r.rows.length > 0 ? <a href={`${base}/${id}/results/export`} className={buttonClasses({ variant: "outline" })} download>Download CSV</a> : undefined}
+      />
       <ResultsView r={r} />
     </>
   );

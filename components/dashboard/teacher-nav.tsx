@@ -6,6 +6,7 @@ const ITEMS = [
   { href: "/teacher/materials", label: "Study material" },
   { href: "/teacher/questions", label: "Question bank" },
   { href: "/teacher/tests", label: "Tests" },
+  { href: "/teacher/reports", label: "Reports" },
 ];
 
 export function TeacherNav() {

@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/admin/materials", label: "Study materials" },
   { href: "/admin/questions", label: "Question bank" },
   { href: "/admin/tests", label: "Tests" },
+  { href: "/admin/reports", label: "Reports" },
   { href: "/admin/teachers", label: "Teachers" },
   { href: "/admin/exam-categories", label: "Exam categories" },
   { href: "/admin/subjects", label: "Subjects" },

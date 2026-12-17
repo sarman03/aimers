@@ -1,4 +1,4 @@
-import { BookOpen, MessageSquareHeart, Presentation, CalendarClock, ClipboardCheck, FileText, GraduationCap, Inbox, Layers, LayoutTemplate, Library, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
+import { BarChart3, BookOpen, MessageSquareHeart, Presentation, CalendarClock, ClipboardCheck, FileText, GraduationCap, Inbox, Layers, LayoutTemplate, Library, Megaphone, Receipt, UserSquare, Users } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import Link from "next/link";
 import { PaymentsTable } from "@/components/admin/payments/payments-table";
@@ -52,6 +52,7 @@ export default async function AdminHome() {
   { title: "Study materials", description: "PDF notes and papers for your batches.", icon: FileText, href: "/admin/materials" },
   { title: "Question bank", description: "Questions for tests, with CSV and Excel import.", icon: Library, href: "/admin/questions" },
   { title: "Tests", description: "Build, publish and review tests.", icon: ClipboardCheck, href: "/admin/tests" },
+  { title: "Reports", description: "Batch results, subject accuracy and who needs attention.", icon: BarChart3, href: "/admin/reports" },
   { title: "Website content", description: "Homepage text, FAQs, resources and testimonials.", icon: LayoutTemplate, href: "/admin/website" },
   { title: "Announcements", description: "Notices on the website and student dashboards.", icon: Megaphone, href: "/admin/announcements" },
   { title: "Enquiries", description: newEnquiries === 1 ? "1 new enquiry." : `${newEnquiries} new enquiries.`, icon: Inbox, href: "/admin/enquiries" },

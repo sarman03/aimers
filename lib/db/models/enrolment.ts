@@ -13,6 +13,8 @@ const schema = new Schema(
     validUntil: { type: Date, required: true },
     source: { type: String, enum: ENROLMENT_SOURCES, required: true },
     payment: { type: Schema.Types.ObjectId, default: null },
+    // The validUntil an expiry reminder was last sent for. A renewal moves validUntil, so the next reminder goes out.
+    expiryReminderFor: { type: Date, default: null },
   },
   { timestamps: true },
 );

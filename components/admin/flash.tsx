@@ -15,7 +15,7 @@ const MESSAGES: Record<string, string> = {
   closed: "Test closed. Nobody can start it now.",
   reopened: "Test reopened.",
   answers_released: "Answers released. Students can now see correct answers and explanations.",
-  cancelled: "Class cancelled. Students in its batches see a notice and were emailed.",
+  cancelled: "Class cancelled. Students in its batches see a notice and are being emailed.",
 };
 
 /** Shows a one-line confirmation after a redirect such as ?done=saved. */

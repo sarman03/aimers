@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { cookieFrom, makeTestAuth } from "../helpers/auth";
-import { DevEmail } from "@/lib/db/models";
+import { DevEmail, EmailQueue } from "@/lib/db/models";
 import { registerStudent, requestOtp, verifyOtp } from "@/lib/auth/flows";
 import type { RegistrationInput } from "@/lib/auth/registration-schema";
 
@@ -26,6 +26,22 @@ describe("auth flows", () => {
     const session = await auth.api.getSession({ headers: cookieFrom((res as { headers: Headers }).headers) });
     expect(session?.user).toMatchObject({ email: "asha@x.com", mobile: "9876543210", targetExam: "pau-cet", emailVerified: true });
     expect(session?.user.termsAcceptedAt).toBeTruthy();
+  });
+
+  it("queues a welcome email on the first sign-in only", async () => {
+    const { auth, sent } = makeTestAuth();
+    await registerStudent(auth, input);
+    await requestOtp(auth, input.email, h());
+    await verifyOtp(auth, { email: input.email, otp: sent[0].otp }, h());
+    const welcome = await EmailQueue.find({ kind: "welcome" }).lean();
+    expect(welcome).toHaveLength(1);
+    expect(welcome[0]).toMatchObject({ to: "asha@x.com", subject: "Welcome to Aimers", status: "queued" });
+    await EmailQueue.deleteMany({});
+    await mongoose.connection.db!.collection("otpthrottles").deleteMany({});
+    await requestOtp(auth, input.email, h());
+    const again = await verifyOtp(auth, { email: input.email, otp: sent.at(-1)!.otp }, h());
+    expect(again).toMatchObject({ ok: true });
+    expect(await EmailQueue.countDocuments({ kind: "welcome" })).toBe(0);
   });
 
   it("refuses to register an already verified email, but lets an unverified one re-register", async () => {

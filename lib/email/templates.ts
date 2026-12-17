@@ -77,3 +77,46 @@ ${args.reason ? `<p>Reason: ${e.reason}</p>` : ""}
 <p><a href="${e.link}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">See my timetable</a></p>`),
   };
 }
+
+const button = (href: string, label: string) =>
+  `<p><a href="${escapeHtml(href)}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${escapeHtml(label)}</a></p>`;
+
+export function welcomeEmail(args: { studentName: string; link: string }): Template {
+  const n = escapeHtml(args.studentName);
+  return {
+    subject: "Welcome to Aimers",
+    text: `Dear ${args.studentName},\n\nWelcome to Aimers by Armaan Sood. Your account is ready.\n\nFrom your dashboard you can browse courses, join live classes, download study material and take tests once you are enrolled.\n\nOpen your dashboard: ${args.link}`,
+    html: layout(`<p>Dear ${n},</p>
+<p>Welcome to Aimers by Armaan Sood. Your account is ready.</p>
+<p>From your dashboard you can browse courses, join live classes, download study material and take tests once you are enrolled.</p>
+${button(args.link, "Open my dashboard")}`),
+  };
+}
+
+export function testPublishedEmail(args: { studentName: string; testTitle: string; opens?: string; closes?: string; durationMin: number; link: string }): Template {
+  const n = escapeHtml(args.studentName);
+  const t = escapeHtml(args.testTitle);
+  const when = [args.opens ? `Opens: ${args.opens}` : "", args.closes ? `Closes: ${args.closes}` : ""].filter(Boolean);
+  const whenText = when.length ? `${when.join("\n")}\n` : "You can take it now.\n";
+  return {
+    subject: `New test: ${args.testTitle}`,
+    text: `Dear ${args.studentName},\n\nA new test is ready for you: "${args.testTitle}" (${args.durationMin} minutes).\n${whenText}\nSee it here: ${args.link}`,
+    html: layout(`<p>Dear ${n},</p>
+<p>A new test is ready for you: <strong>${t}</strong> (${args.durationMin} minutes).</p>
+<p>${when.length ? when.map(escapeHtml).join("<br>") : "You can take it now."}</p>
+${button(args.link, "See the test")}`),
+  };
+}
+
+export function expiryReminderEmail(args: { studentName: string; courseTitle: string; batchName: string; validUntil: string; daysLeft: number; link: string }): Template {
+  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(String(v))])) as Record<keyof typeof args, string>;
+  const left = args.daysLeft <= 1 ? "tomorrow" : `in ${args.daysLeft} days`;
+  return {
+    subject: `Your course access ends ${left}: ${args.courseTitle}`,
+    text: `Dear ${args.studentName},\n\nYour access to ${args.courseTitle} (${args.batchName}) ends ${left}, on ${args.validUntil}.\n\nAfter that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going: ${args.link}`,
+    html: layout(`<p>Dear ${e.studentName},</p>
+<p>Your access to <strong>${e.courseTitle}</strong> (${e.batchName}) ends ${left}, on <strong>${e.validUntil}</strong>.</p>
+<p>After that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going.</p>
+${button(args.link, "Open my course")}`),
+  };
+}

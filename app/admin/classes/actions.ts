@@ -6,7 +6,7 @@ import { adminActor } from "@/lib/admin/actor";
 import { cancelClass, cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleClass, rescheduleSchema, updateClass } from "@/lib/admin/classes/classes";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 
-const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 1 ? "1 student emailed." : `${n} students emailed.`);
+const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 1 ? "An email to 1 student is on its way." : `Emails to ${n} students are on their way.`);
 
 export async function saveClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await adminActor();

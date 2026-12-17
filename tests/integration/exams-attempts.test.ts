@@ -196,10 +196,10 @@ describe("results and lists", () => {
   });
 });
 
-describe("sweep route", () => {
+describe("scheduler route", () => {
   it("needs the shared secret", async () => {
-    const { POST } = await import("@/app/api/cron/exam-sweep/route");
-    const call = (auth?: string) => POST(new Request("http://x/api/cron/exam-sweep", { method: "POST", headers: auth ? { authorization: auth } : {} }));
+    const { POST } = await import("@/app/api/cron/tick/route");
+    const call = (auth?: string) => POST(new Request("http://x/api/cron/tick", { method: "POST", headers: auth ? { authorization: auth } : {} }));
     const saved = process.env.CRON_SECRET;
     try {
       delete process.env.CRON_SECRET;
@@ -209,7 +209,7 @@ describe("sweep route", () => {
       expect((await call("Bearer wrong-value")).status).toBe(401);
       const ok = await call("Bearer s3cret-value");
       expect(ok.status).toBe(200);
-      expect(await ok.json()).toEqual({ finalised: 0 });
+      expect(await ok.json()).toMatchObject({ finalised: 0, emails: { sent: 0, failed: 0, capped: false }, errors: [] });
     } finally {
       if (saved === undefined) delete process.env.CRON_SECRET;
       else process.env.CRON_SECRET = saved;

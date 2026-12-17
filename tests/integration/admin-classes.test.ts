@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { drainEmailQueue } from "@/lib/email/queue";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
-import { Announcement, AuditLog, Batch, Chapter, Course, DevEmail, Enrolment, ExamCategory, Faculty, LiveClass, Subject } from "@/lib/db/models";
+import { Announcement, AuditLog, Batch, Chapter, Course, DevEmail, EmailQueue, Enrolment, ExamCategory, Faculty, LiveClass, Subject } from "@/lib/db/models";
 import { toDateTimeInput } from "@/lib/admin/dates";
 import { AdminRuleError, FieldError } from "@/lib/admin/errors";
 import { cancelClass, classSchema, createClass, displayStatus, getClassAdmin, listClassesAdmin, rescheduleClass, updateClass } from "@/lib/admin/classes/classes";
@@ -69,6 +70,8 @@ describe("admin live classes", () => {
     expect(ann).toMatchObject({ audience: "batches", body: "Teacher travelling" });
     expect(ann!.title).toMatch(/^Class rescheduled: Cell structure is now/);
     expect(ann!.batches.map(String)).toEqual([s.batchA]);
+    expect(await EmailQueue.countDocuments({ subject: "Class rescheduled: Cell structure", kind: "class_change" })).toBe(1);
+    await drainEmailQueue();
     expect(await DevEmail.countDocuments({ subject: "Class rescheduled: Cell structure" })).toBe(1);
     expect(await DevEmail.findOne({ to: "in-a@x.com" })).toBeTruthy();
     expect(await AuditLog.countDocuments({ action: "live_class.rescheduled" })).toBe(1);

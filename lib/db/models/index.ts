@@ -30,3 +30,5 @@ export * from "./question-history";
 export * from "./import-batch";
 export * from "./test";
 export * from "./attempt";
+export * from "./email-queue";
+export * from "./job-run";

@@ -9,6 +9,7 @@ import { Attempt, Batch, Chapter, Question, Subject, Test, type TestDoc } from "
 import { DIFFICULTY_LABELS } from "@/lib/questions/labels";
 import { inScope, subjectScope } from "@/lib/questions/scope";
 import { TEST_TYPE_LABELS } from "./labels";
+import { notifyTestPublished } from "./notify";
 import { MAX_QUESTIONS, MAX_SECTIONS, newKey, type RandomPickInput, type SectionInput, type TestDetailsInput } from "./schema";
 import { batchScope, canManageTest, canViewTest } from "./scope";
 
@@ -220,7 +221,13 @@ export async function publishTest(id: string, actor: Actor): Promise<void> {
   }));
   const r = await Test.updateOne({ _id: id, status: "draft" }, { $set: { sections, status: "published", publishedAt: new Date(), closedAt: null } });
   if (r.matchedCount === 0) throw new AdminRuleError("This test changed while you were publishing it. Reload and try again.");
-  await audit(actor, "published", id, { questions: countQuestions(t) });
+  let emailed = 0;
+  try {
+    emailed = await notifyTestPublished(t);
+  } catch (err) {
+    console.error(`[exams] could not queue emails for test ${id}`, err);
+  }
+  await audit(actor, "published", id, { questions: countQuestions(t), emailed });
 }
 
 export async function unpublishTest(id: string, actor: Actor): Promise<void> {

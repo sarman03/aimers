@@ -3,6 +3,7 @@ import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import type { SessionUser } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { countActiveInBatch, activateEnrolment } from "./enrolment";
 import { getGateway } from "./gateway";
 
@@ -21,6 +22,7 @@ export async function startCheckout(
   if (user.role !== "student") throw new CheckoutError("Only student accounts can buy courses.");
   if (needsGuardianConsent(user, todayInIndia())) throw new CheckoutError(CONSENT_MESSAGE);
   if (!isId(input.courseId) || !isId(input.batchId)) throw new CheckoutError("Please choose a batch.");
+  if (!(await checkRateLimit(`order:${user.id}`, 20, 3600))) throw new CheckoutError("Too many checkout attempts in the last hour. Please try again later.");
   await connectDB();
   const course = await Course.findOne({ _id: input.courseId, isPublished: true }).lean();
   if (!course) throw new CheckoutError("This course is not available.");

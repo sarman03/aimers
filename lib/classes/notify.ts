@@ -1,7 +1,7 @@
 import mongoose, { type Types } from "mongoose";
 import { Announcement, Enrolment } from "@/lib/db/models";
 import { classChangedEmail } from "@/lib/email/templates";
-import { sendEmail } from "@/lib/email/send";
+import { enqueueEmails } from "@/lib/email/queue";
 import { formatDateTime } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -12,8 +12,8 @@ type ChangedClass = { title: string; batches: Types.ObjectId[]; startAt: Date; d
 
 /**
  * Tells the students of the class's batches that it moved or was cancelled: a dashboard announcement for those
- * batches, and an email to each student with an active enrolment. Emails are sent one by one and failures are logged,
- * never thrown. Step 10 moves bulk email to a queue with a daily cap.
+ * batches, and an email to each student with an active enrolment. The emails go through the queue (lib/email/queue.ts),
+ * so they leave on the next scheduler tick within the daily cap. Returns how many were queued.
  */
 export async function notifyClassChange(
   cls: ChangedClass,
@@ -43,26 +43,20 @@ export async function notifyClassChange(
   const users = await mongoose.connection.db!.collection("users")
     .find({ _id: { $in: studentIds }, status: { $ne: "suspended" } }, { projection: { name: 1, email: 1 } })
     .toArray();
-  let emailed = 0;
-  for (const u of users) {
-    if (!u.email) continue;
-    try {
-      await sendEmail({
-        to: String(u.email),
-        ...classChangedEmail({
-          studentName: String(u.name ?? "Student"),
-          classTitle: cls.title,
-          kind: change.kind,
-          oldTime,
-          newTime,
-          reason: change.reason,
-          link: absoluteUrl("/student/classes"),
-        }),
-      });
-      emailed++;
-    } catch (err) {
-      console.error(`[classes] change email to user=${u._id} failed`, err);
-    }
-  }
+  const emailed = await enqueueEmails(
+    users.filter((u) => u.email).map((u) => ({
+      kind: "class_change" as const,
+      to: String(u.email),
+      ...classChangedEmail({
+        studentName: String(u.name ?? "Student"),
+        classTitle: cls.title,
+        kind: change.kind,
+        oldTime,
+        newTime,
+        reason: change.reason,
+        link: absoluteUrl("/student/classes"),
+      }),
+    })),
+  );
   return { emailed };
 }

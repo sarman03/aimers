@@ -1,4 +1,7 @@
 import { isAPIError } from "better-auth/api";
+import { enqueueEmails } from "@/lib/email/queue";
+import { welcomeEmail } from "@/lib/email/templates";
+import { absoluteUrl } from "@/lib/seo";
 import type { Auth } from "./auth";
 import { isMinor, todayInIndia } from "./age";
 import { requestGuardianConsent } from "./guardian-consent";
@@ -75,6 +78,12 @@ export async function verifyOtp(
 
   const { user } = result;
   const role = isRole(user.role) ? user.role : "student";
+  // First successful sign-in of a newly registered student: send the welcome email (queued, so it never slows login).
+  if (role === "student" && found && !found.user.emailVerified) {
+    await enqueueEmails([{ kind: "welcome", to: email, ...welcomeEmail({ studentName: user.name, link: absoluteUrl("/student") }) }]).catch((err) =>
+      console.error("welcome email could not be queued", err),
+    );
+  }
   if (role === "student" && isMinor(user.dateOfBirth as string | undefined, todayInIndia()) && !user.guardianConsentAt) {
     await requestGuardianConsent({
       id: user.id,

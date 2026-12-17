@@ -12,7 +12,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "node --import tsx scripts/e2e-server.ts",
-    url: "http://localhost:3100/brand/logo.svg",
+    url: "http://localhost:3100/brand/logo.png",
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
   },

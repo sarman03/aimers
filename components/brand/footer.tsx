@@ -41,7 +41,7 @@ export function Footer({ categories, contact, social }: Props) {
     <footer data-surface="dark" className="bg-navy-950 text-navy-100">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <Logo variant="light" />
+          <Logo variant="light" size="lg" />
           <p className="mt-4 text-sm leading-relaxed text-navy-200">
             Online coaching for PAU CET, PPMET, university entrance and agriculture competitive examinations.
           </p>

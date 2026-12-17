@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { OG_IMAGE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -12,8 +13,12 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: "Aimers by Armaan Sood",
-  description: "Online coaching for PAU CET, PPMET and agriculture entrance examinations.",
+  title: { default: `${SITE_NAME} — Online Coaching for PAU CET, PPMET & Agriculture Exams`, template: `%s | ${SITE_NAME}` },
+  description: "Live online classes, study material and an integrated online test series for PAU CET, PPMET, university entrance and agriculture competitive examinations.",
+  applicationName: SITE_NAME,
+  appleWebApp: { title: "Aimers", capable: true, statusBarStyle: "default" },
+  openGraph: { siteName: SITE_NAME, locale: "en_IN", type: "website", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
 };
 
 export const viewport: Viewport = { themeColor: "#0B1F3A" };

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "seed": "node --env-file=.env.local --import tsx scripts/seed.ts"
+    "seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
+    "restore": "node --env-file=.env.local --import tsx scripts/restore-backup.ts"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",

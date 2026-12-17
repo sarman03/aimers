@@ -1,3 +1,6 @@
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { examWorld } from "../helpers/exams";
@@ -201,6 +204,8 @@ describe("scheduler route", () => {
     const { POST } = await import("@/app/api/cron/tick/route");
     const call = (auth?: string) => POST(new Request("http://x/api/cron/tick", { method: "POST", headers: auth ? { authorization: auth } : {} }));
     const saved = process.env.CRON_SECRET;
+    // The tick also writes tonight's backup: keep it out of the project folder.
+    process.env.LOCAL_STORAGE_DIR = await mkdtemp(path.join(tmpdir(), "aimers-tick-"));
     try {
       delete process.env.CRON_SECRET;
       expect((await call("Bearer x")).status).toBe(503);
@@ -209,7 +214,7 @@ describe("scheduler route", () => {
       expect((await call("Bearer wrong-value")).status).toBe(401);
       const ok = await call("Bearer s3cret-value");
       expect(ok.status).toBe(200);
-      expect(await ok.json()).toMatchObject({ finalised: 0, emails: { sent: 0, failed: 0, capped: false }, errors: [] });
+      expect(await ok.json()).toMatchObject({ finalised: 0, backup: { collection: "users" }, emails: { sent: 0, failed: 0, capped: false }, errors: [] });
     } finally {
       if (saved === undefined) delete process.env.CRON_SECRET;
       else process.env.CRON_SECRET = saved;

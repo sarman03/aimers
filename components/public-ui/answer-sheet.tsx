@@ -15,14 +15,14 @@ const ROWS = [
  * Pure CSS (globals.css: .bubble-fill, .score-count), so it plays before JavaScript loads and settles instantly with
  * reduced motion. Decorative: screen readers get one sentence instead.
  */
-export function AnswerSheet({ className, compact = false }: { className?: string; compact?: boolean }) {
+export function AnswerSheet({ className, compact = false, bare = false, title = "Biology test" }: { className?: string; compact?: boolean; bare?: boolean; title?: string }) {
   const right = ROWS.filter((r) => r.right).length;
   return (
-    <div className={cn("rounded-[20px] bg-white p-4 text-navy-900 shadow-[0_30px_60px_-20px_rgb(2_8_23/0.6)] ring-1 ring-navy-900/5 sm:p-5", className)}>
+    <div className={cn(!bare && "rounded-[20px] bg-white p-4 text-navy-900 shadow-[0_30px_60px_-20px_rgb(2_8_23/0.6)] ring-1 ring-navy-900/5 sm:p-5", className)}>
       <p className="sr-only">Sample answer sheet from an Aimers practice test: {right} of {ROWS.length} correct.</p>
       <div aria-hidden>
         <div className="flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-[13px] font-semibold text-slate-500">Biology test</p>
+          <p className="min-w-0 truncate text-[13px] font-semibold text-slate-500">{title}</p>
           <p className="shrink-0 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[13px] font-semibold text-emerald-700">
             <span className="score-count tabular-nums" style={{ ["--score-to" as string]: right }} /> / {ROWS.length} correct
           </p>

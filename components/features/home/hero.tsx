@@ -3,20 +3,19 @@ import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { ExamIcon } from "@/components/features/public/exam-icon";
-import { AnswerSheet } from "@/components/public-ui/answer-sheet";
-import { FounderFrame } from "@/components/public-ui/founder-frame";
+import { ExamPreview } from "@/components/public-ui/exam-preview";
 import type { SiteContentMap } from "@/lib/content/site-content";
-import type { ExamCategorySummary, FacultySummary } from "@/lib/content/types";
+import type { ExamCategorySummary } from "@/lib/content/types";
 
-// Above the fold, so the entrance is CSS (it runs before hydration): text first, then the portrait, then the sheet.
+// Above the fold, so the entrance is CSS (it runs before hydration): the text, then the test screen preview.
 const enter = "motion-safe:animate-fade-up";
 
-type Props = { hero: SiteContentMap["hero"]; categories: ExamCategorySummary[]; founder: FacultySummary | null };
+type Props = { hero: SiteContentMap["hero"]; categories: ExamCategorySummary[] };
 
-export function Hero({ hero, categories, founder }: Props) {
+export function Hero({ hero, categories }: Props) {
   return (
     <section data-surface="dark" className="night grain relative overflow-hidden text-white">
-      <Container className="relative grid items-center gap-14 pb-24 pt-10 sm:pb-28 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:pb-28 lg:pt-20">
+      <Container className="relative grid items-center gap-14 pb-20 pt-10 sm:pb-28 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:pb-28 lg:pt-20">
         <div>
           <h1 className={`${enter} max-w-[15ch] font-display text-[2.7rem] font-extrabold leading-[1.02] text-white sm:text-6xl lg:text-[4.4rem]`}>
             {hero.headline}
@@ -52,23 +51,8 @@ export function Hero({ hero, categories, founder }: Props) {
           )}
         </div>
 
-        <div className="relative mx-auto w-full max-w-[21rem] sm:max-w-[26rem] lg:mr-0">
-          <div className={`${enter}`} style={{ animationDelay: "120ms" }}>
-            <FounderFrame person={founder} captionClassName="max-lg:top-0 max-lg:bottom-auto max-lg:bg-gradient-to-b max-lg:pt-5 max-lg:pb-16 lg:text-right" className="aspect-[4/5] w-full shadow-[0_40px_80px_-30px_rgb(0_0_0/0.7)]" />
-          </div>
-          <p
-            className={`${enter} absolute right-3 top-4 hidden lg:inline-flex items-center gap-2 rounded-full bg-night/80 px-3.5 py-2 text-[13px] font-medium text-white ring-1 ring-inset ring-white/15 backdrop-blur sm:-right-4`}
-            style={{ animationDelay: "350ms" }}
-          >
-            <span aria-hidden className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-            </span>
-            Live classes on Google Meet
-          </p>
-          <div className={`${enter} absolute -bottom-16 left-1/2 w-[16rem] -translate-x-1/2 rotate-2 sm:w-[17rem] lg:-left-14 lg:translate-x-0 lg:-bottom-12 lg:w-[17.5rem] lg:-rotate-2`} style={{ animationDelay: "420ms" }}>
-            <AnswerSheet />
-          </div>
+        <div className={`${enter} relative mx-auto w-full max-w-[34rem] pt-4 lg:mr-0 lg:pt-0`} style={{ animationDelay: "160ms" }}>
+          <ExamPreview />
         </div>
       </Container>
     </section>

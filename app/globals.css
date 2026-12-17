@@ -138,6 +138,15 @@
     content: counter(score);
   }
 
+  /* The hero test timer: seconds tick down from 59 every minute (CSS only). */
+  .timer-sec {
+    animation: timer-sec 60s steps(60, end) infinite;
+    counter-reset: sec var(--sec);
+  }
+  .timer-sec::after {
+    content: counter(sec, decimal-leading-zero);
+  }
+
   /* Sideways strip: two copies of the list, moved by half its width. */
   .marquee-track {
     animation: marquee var(--marquee-duration, 40s) linear infinite;
@@ -177,8 +186,18 @@
   from { --score: 0; }
   to { --score: var(--score-to); }
 }
+@keyframes timer-sec {
+  from { --sec: 59; }
+  to { --sec: -1; }
+}
 @keyframes marquee {
   to { transform: translateX(-50%); }
+}
+
+@property --sec {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 18;
 }
 
 /* Lets the hero score count up (an integer custom property can be animated). */

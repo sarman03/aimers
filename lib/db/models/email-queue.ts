@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-export const EMAIL_KINDS = ["welcome", "class_change", "test_published", "expiry_reminder"] as const;
+export const EMAIL_KINDS = ["welcome", "class_change", "test_published", "expiry_reminder", "class_reminder"] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
 /**
@@ -20,11 +20,14 @@ const schema = new Schema(
     lockedUntil: { type: Date, default: null },
     sentAt: { type: Date, default: null },
     lastError: { type: String, default: null },
+    expiresAt: { type: Date, default: null }, // not sent after this (e.g. a class reminder once the class is over): marked failed instead
+    ref: { type: String, default: null }, // what the email is about, e.g. "class:<id>", so it can be withdrawn
   },
   { timestamps: true },
 );
 schema.index({ status: 1, sendAfter: 1, createdAt: 1 });
 schema.index({ sentAt: 1 });
+schema.index({ ref: 1 }, { partialFilterExpression: { ref: { $type: "string" } } });
 // Sent and failed emails are kept for 30 days for support questions, then removed.
 schema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 30, partialFilterExpression: { status: { $in: ["sent", "failed"] } } });
 

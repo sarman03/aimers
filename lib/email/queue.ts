@@ -13,14 +13,34 @@ export function emailDailyCap(): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 300;
 }
 
+export type QueuedEmail = OutgoingEmail & {
+  kind: EmailKind;
+  /** Not sent after this time; marked failed instead (a reminder for a class that is over is no use). */
+  expiresAt?: Date;
+  /** What the email is about, e.g. "class:<id>", so queued copies can be withdrawn with withdrawEmails(). */
+  ref?: string;
+};
+
 /** Adds bulk emails to the queue. They go out on the next scheduler tick, oldest first, within the daily cap. */
-export async function enqueueEmails(items: Array<OutgoingEmail & { kind: EmailKind }>): Promise<number> {
+export async function enqueueEmails(items: QueuedEmail[]): Promise<number> {
   const valid = items.filter((i) => i.to && i.to.includes("@"));
   if (!valid.length) return 0;
   await connectDB();
-  await EmailQueue.insertMany(valid.map((i) => ({ to: i.to, subject: i.subject, text: i.text, html: i.html, kind: i.kind })), { ordered: false });
+  await EmailQueue.insertMany(
+    valid.map((i) => ({ to: i.to, subject: i.subject, text: i.text, html: i.html, kind: i.kind, expiresAt: i.expiresAt ?? null, ref: i.ref ?? null })),
+    { ordered: false },
+  );
   return valid.length;
 }
+
+/** Stops queued emails about `ref` from going out (they are marked failed with the reason). Returns how many. */
+export async function withdrawEmails(ref: string, reason: string): Promise<number> {
+  await connectDB();
+  const r = await EmailQueue.updateMany({ ref, status: "queued" }, { $set: { status: "failed", lastError: reason } });
+  return r.modifiedCount;
+}
+
+const notExpired = (now: Date) => ({ $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }] });
 
 export type DrainResult = { sent: number; failed: number; capped: boolean };
 
@@ -37,6 +57,11 @@ export async function drainEmailQueue(opts: { budgetMs?: number; cap?: number; n
   const started = Date.now();
   let sent = 0;
   let failed = 0;
+  // Emails whose moment has passed are not sent (and don't count against the cap).
+  await EmailQueue.updateMany(
+    { expiresAt: { $ne: null, $lte: clock() }, $or: [{ status: "queued" }, { status: "sending", lockedUntil: { $lte: clock() } }] },
+    { $set: { status: "failed", lastError: "Expired before it could be sent" } },
+  );
   let sentToday = await EmailQueue.countDocuments({ sentAt: { $gte: startOfIndiaDay(clock()) } });
   while (Date.now() - started < budgetMs) {
     if (sentToday >= cap) return { sent, failed, capped: true };
@@ -47,6 +72,7 @@ export async function drainEmailQueue(opts: { budgetMs?: number; cap?: number; n
           { status: "queued", sendAfter: { $lte: now } },
           { status: "sending", lockedUntil: { $lte: now } },
         ],
+        $and: [notExpired(now)],
       },
       { $set: { status: "sending", lockedUntil: new Date(now.getTime() + LOCK_MS) }, $inc: { attempts: 1 } },
       { sort: { sendAfter: 1, createdAt: 1 }, returnDocument: "after" },

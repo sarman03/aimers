@@ -19,6 +19,7 @@ const schema = new Schema(
     previousStartAt: [{ type: Date }],
     notes: { type: String, default: "" },
     cancelReason: { type: String, default: "" },
+    reminderSentFor: { type: Date, default: null }, // the startAt the reminder email was queued for; a new time earns a new one
     createdBy: { type: Schema.Types.ObjectId, default: null },
   },
   { timestamps: true },

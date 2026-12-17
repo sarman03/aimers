@@ -120,3 +120,16 @@ export function expiryReminderEmail(args: { studentName: string; courseTitle: st
 ${button(args.link, "Open my course")}`),
   };
 }
+
+export function classReminderEmail(args: { studentName: string; classTitle: string; subjectName: string; time: string; durationMin: number; link: string }): Template {
+  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(String(v))])) as Record<keyof typeof args, string>;
+  const what = args.subjectName ? `${args.classTitle} (${args.subjectName})` : args.classTitle;
+  return {
+    subject: `Live class at ${args.time}: ${args.classTitle}`,
+    text: `Dear ${args.studentName},\n\nYour live class "${what}" starts at ${args.time} and runs for ${args.durationMin} minutes.\n\nThe Join button opens 15 minutes before the start. Join from your timetable: ${args.link}`,
+    html: layout(`<p>Dear ${e.studentName},</p>
+<p>Your live class <strong>${args.subjectName ? `${e.classTitle} (${e.subjectName})` : e.classTitle}</strong> starts at <strong>${e.time}</strong> and runs for ${e.durationMin} minutes.</p>
+<p>The Join button opens 15 minutes before the start.</p>
+${button(args.link, "Go to my classes")}`),
+  };
+}

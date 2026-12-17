@@ -4,6 +4,7 @@ import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Chapter, CLASS_PLATFORMS, Course, Faculty, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
 import { notifyClassChange } from "@/lib/classes/notify";
+import { withdrawClassReminders } from "@/lib/classes/reminders";
 import { displayStatus, type DisplayStatus } from "@/lib/classes/status";
 
 export { displayStatus };
@@ -192,6 +193,7 @@ export async function rescheduleClass(id: string, input: z.infer<typeof reschedu
     { returnDocument: "after" },
   ).lean<LeanClass>();
   if (!after) throw new AdminRuleError("A cancelled class can't be rescheduled.");
+  await withdrawClassReminders(id);
   const r = await notifyClassChange(after, { kind: "rescheduled", oldStartAt: before.startAt, reason: input.reason }, actor.id);
   await audit(actor, "rescheduled", id, { from: before.startAt, to: startAt, reason: input.reason, emailed: r.emailed });
   return r;
@@ -208,6 +210,7 @@ export async function cancelClass(id: string, input: z.infer<typeof cancelSchema
     if (await LiveClass.exists({ _id: id })) throw new AdminRuleError("This class is already cancelled.");
     throw new NotFoundError("This class");
   }
+  await withdrawClassReminders(id);
   // Nobody needs telling about a class that is already over.
   const r = cls.startAt.getTime() + cls.durationMin * MIN > Date.now()
     ? await notifyClassChange(cls, { kind: "cancelled", reason: input.reason }, actor.id)
@@ -222,6 +225,7 @@ export async function deleteClass(id: string, actor: Actor): Promise<void> {
   if (!c) throw new NotFoundError("This class");
   if (c.status !== "cancelled" && c.startAt > new Date()) throw new AdminRuleError("Cancel this class first, so students are told.");
   await LiveClass.deleteOne({ _id: id });
+  await withdrawClassReminders(id);
   await audit(actor, "deleted", id);
 }
 

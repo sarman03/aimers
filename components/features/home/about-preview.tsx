@@ -5,6 +5,7 @@ import { CountUp } from "@/components/public-ui/count-up";
 import { FounderFrame } from "@/components/public-ui/founder-frame";
 import type { SiteContentMap } from "@/lib/content/site-content";
 import type { FacultySummary } from "@/lib/content/types";
+import { Reveal } from "@/components/motion/motion";
 
 type Props = {
   about: SiteContentMap["about"];
@@ -18,8 +19,10 @@ export function AboutPreview({ about, visionMission, founder, counts }: Props) {
   return (
     <section className="py-20 sm:py-28">
       <Container className="grid items-center gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-        <FounderFrame person={founder} className="mx-auto aspect-[4/5] w-full max-w-md" sizes="(min-width: 1024px) 26rem, 90vw" />
-        <div>
+        <Reveal from="left">
+          <FounderFrame person={founder} className="mx-auto aspect-[4/5] w-full max-w-md" sizes="(min-width: 1024px) 26rem, 90vw" />
+        </Reveal>
+        <Reveal from="right" delay={0.1}>
           <h2 className="font-display text-3xl font-bold leading-[1.08] text-navy-900 sm:text-[2.6rem]">About Aimers</h2>
           <p className="mt-5 text-lg leading-relaxed text-slate-600">{about.intro}</p>
           <blockquote className="mt-8 border-l-2 border-gold-400 pl-5 font-display text-xl font-medium leading-snug text-navy-900 sm:text-2xl">
@@ -44,7 +47,7 @@ export function AboutPreview({ about, visionMission, founder, counts }: Props) {
             </dl>
           )}
           <ButtonLink href="/about" variant="outline" className="mt-10 rounded-xl">Read our story</ButtonLink>
-        </div>
+        </Reveal>
       </Container>
     </section>
   );

@@ -2,6 +2,7 @@ import { Video } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { SectionTitle } from "@/components/public-ui/heading";
 import { cn } from "@/lib/utils";
+import { Stagger, StaggerItem } from "@/components/motion/motion";
 
 /** Small, honest mock-ups of the real product (class card, exam palette, report). They are labelled as examples. */
 function ClassMock() {
@@ -77,16 +78,16 @@ export function HowItWorks() {
     <section className="py-20 sm:py-28">
       <Container>
         <SectionTitle title="How preparing with Aimers works" description="Three things, repeated every week until the exam." />
-        <ol className="mt-12 grid gap-5 lg:grid-cols-3">
+        <Stagger as="ol" step={0.12} className="mt-12 grid gap-5 lg:grid-cols-3">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col rounded-[28px] bg-mist p-6 sm:p-8">
+            <StaggerItem as="li" key={s.title} className="flex flex-col rounded-[28px] bg-mist p-6 sm:p-8">
               <span className="font-display text-sm font-semibold text-gold-700">Step {i + 1}</span>
               <h3 className="mt-2 font-display text-2xl font-bold text-navy-900">{s.title}</h3>
               <p className="mt-3 text-[15px] leading-relaxed text-slate-600">{s.text}</p>
               <div aria-hidden className="mt-auto pt-8">{s.mock}</div>
-            </li>
+            </StaggerItem>
           ))}
-        </ol>
+        </Stagger>
         <p className="mt-4 text-[13px] text-slate-500">Screens shown are examples of the student dashboard.</p>
       </Container>
     </section>

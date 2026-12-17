@@ -29,7 +29,9 @@ The hero is an **answer sheet** (OMR style), standing for the real test series. 
 - With reduced motion it shows the finished state.
 - The founder photo frame lives in the About section, not the hero.
 
-Everything else stays calm. It's the only animation that plays without a person scrolling.
+It's the only animation that plays without a person scrolling.
+
+**Scroll animations (client decision, 2026-12-17):** sections across the public site animate once as they scroll into view (components/motion/motion.tsx). Headings rise, card grids and lists come in one after another, and two-column blocks slide in from their sides. Each plays once, and with reduced motion nothing moves. Legal pages stay still.
 
 ## Home layout
 ```

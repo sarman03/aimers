@@ -3,6 +3,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionTitle } from "@/components/public-ui/heading";
 import type { FaqItem } from "@/lib/content/types";
+import { Stagger, StaggerItem } from "@/components/motion/motion";
 
 export function FaqPreview({ faqs }: { faqs: FaqItem[] }) {
   if (faqs.length === 0) return null;
@@ -15,9 +16,10 @@ export function FaqPreview({ faqs }: { faqs: FaqItem[] }) {
           action={<ButtonLink href="/faq" variant="outline" className="rounded-xl">All questions</ButtonLink>}
           className="sm:flex-col sm:items-start lg:sticky lg:top-28 lg:self-start"
         />
-        <div className="divide-y divide-navy-100 rounded-[20px] bg-white px-5 ring-1 ring-inset ring-navy-100 sm:px-7">
+        <Stagger step={0.06} className="divide-y divide-navy-100 rounded-[20px] bg-white px-5 ring-1 ring-inset ring-navy-100 sm:px-7">
           {faqs.map((f) => (
-            <details key={f.id} className="group py-1">
+            <StaggerItem key={f.id}>
+            <details className="group py-1">
               <summary className="flex min-h-14 list-none items-center justify-between gap-4 py-4 font-display text-lg font-semibold text-navy-900 [&::-webkit-details-marker]:hidden">
                 {f.question}
                 <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-navy-700 transition-transform duration-300 group-open:rotate-45">
@@ -26,8 +28,9 @@ export function FaqPreview({ faqs }: { faqs: FaqItem[] }) {
               </summary>
               <p className="pb-5 pr-10 text-[15px] leading-relaxed text-slate-600">{f.answer}</p>
             </details>
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       </Container>
     </section>
   );

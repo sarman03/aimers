@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
-import { Stagger, StaggerItem } from "@/components/motion/motion";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
@@ -35,10 +35,10 @@ export default async function CoursesPage() {
           if (items.length === 0) return null;
           return (
             <section key={cat.id} id={cat.slug} className="mt-12 scroll-mt-36 sm:scroll-mt-24">
-              <div className="flex items-end justify-between gap-4">
+              <Reveal className="flex items-end justify-between gap-4">
                 <h2 className="text-2xl font-bold">{cat.name}</h2>
                 <Link href={`/exams/${cat.slug}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-gold-700 hover:underline">About this exam →</Link>
-              </div>
+              </Reveal>
               <Stagger className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
               </Stagger>

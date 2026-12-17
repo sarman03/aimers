@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { FreeResourceCard } from "@/components/features/public/free-resource-card";
 import { listFreeResources } from "@/lib/content/resources";
 import { buildMetadata } from "@/lib/seo";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
 
 export const metadata = buildMetadata({
   title: "Study Material",
@@ -27,25 +28,25 @@ export default async function StudyMaterialPage() {
     <>
       <PageHero eyebrow="Learn anywhere" title="Study material" description="Download course material from your dashboard, organised by subject, chapter and topic." />
       <Container className="py-14">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {TYPES.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="rounded-2xl border border-navy-100 p-6">
+            <StaggerItem key={title} className="rounded-2xl border border-navy-100 p-6">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-50 text-gold-700"><Icon className="h-5 w-5" /></span>
               <h2 className="mt-4 text-lg font-bold">{title}</h2>
               <p className="mt-1.5 text-sm text-slate-600">{body}</p>
-            </div>
+            </StaggerItem>
           ))}
-        </div>
-        <p className="mt-8 rounded-xl bg-navy-50 p-4 text-sm text-navy-900">
+        </Stagger>
+        <Reveal as="div" className="mt-8 rounded-xl bg-navy-50 p-4 text-sm text-navy-900">
           Course material is available to enrolled students for the batches they have joined. Free notes below are open to everyone.
-        </p>
+        </Reveal>
         {notes.length > 0 && (
           <section className="mt-12">
-            <h2 className="text-2xl font-bold">Free notes</h2>
-            <div className="mt-5 grid gap-5 md:grid-cols-2">{notes.map((r) => <FreeResourceCard key={r.id} r={r} />)}</div>
+            <Reveal><h2 className="text-2xl font-bold">Free notes</h2></Reveal>
+            <Stagger className="mt-5 grid gap-5 md:grid-cols-2">{notes.map((r) => <StaggerItem key={r.id} className="h-full"><FreeResourceCard r={r} /></StaggerItem>)}</Stagger>
           </section>
         )}
-        <div className="mt-14 text-center"><ButtonLink href="/courses" size="lg">Explore courses</ButtonLink></div>
+        <Reveal className="mt-14 text-center"><ButtonLink href="/courses" size="lg">Explore courses</ButtonLink></Reveal>
       </Container>
     </>
   );

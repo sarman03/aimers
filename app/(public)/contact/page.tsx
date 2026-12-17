@@ -1,4 +1,4 @@
-import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
 import { EnquiryForm } from "@/components/features/public/enquiry-form";
@@ -6,6 +6,8 @@ import { getSiteContent } from "@/lib/content/site-content";
 import { ENQUIRY_PURPOSES, ENQUIRY_PURPOSE_LABELS } from "@/lib/enquiries/purposes";
 import { buildMetadata } from "@/lib/seo";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
+import { Reveal } from "@/components/motion/motion";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 export const metadata = buildMetadata({ title: "Contact Us", description: "Admissions, course enquiries and student support.", path: "/contact" });
 
@@ -23,7 +25,7 @@ export default async function ContactPage() {
     <>
       <PageHero eyebrow="We're here to help" title="Contact us" description="Questions about admissions, courses or your account? Reach out and we'll get back to you." />
       <Container className="grid gap-10 py-14 lg:grid-cols-[1fr_1.4fr]">
-        <div className="space-y-6">
+        <Reveal from="left" className="space-y-6">
           {details.length > 0 && (
             <ul className="space-y-4">
               {details.map(({ icon: Icon, label, value, href }) => (
@@ -39,7 +41,7 @@ export default async function ContactPage() {
           )}
           {hasWhatsApp && (
             <div className="rounded-2xl bg-[#075E54]/5 p-5 ring-1 ring-[#075E54]/15">
-              <p className="flex items-center gap-2 font-semibold text-navy-900"><MessageCircle className="h-5 w-5 text-[#075E54]" /> Chat on WhatsApp</p>
+              <p className="flex items-center gap-2 font-semibold text-navy-900"><WhatsAppIcon className="h-5 w-5 text-[#25D366]" /> Chat on WhatsApp</p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {ENQUIRY_PURPOSES.map((p) => (
                   <a key={p} href={buildWhatsAppLink(whatsapp.number, whatsapp.messages[p])} target="_blank" rel="noopener noreferrer"
@@ -50,11 +52,11 @@ export default async function ContactPage() {
               </div>
             </div>
           )}
-        </div>
-        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-navy-100 sm:p-8">
+        </Reveal>
+        <Reveal from="right" delay={0.08} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-navy-100 sm:p-8">
           <h2 className="text-xl font-bold">Send an enquiry</h2>
           <div className="mt-6"><EnquiryForm source="contact" /></div>
-        </div>
+        </Reveal>
       </Container>
     </>
   );

@@ -3,6 +3,7 @@ import { ArrowUpRight, MessageCircleQuestion } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { ExamIcon } from "@/components/features/public/exam-icon";
 import { SectionTitle } from "@/components/public-ui/heading";
+import { Stagger, StaggerItem } from "@/components/motion/motion";
 import type { CourseSummary, ExamCategorySummary } from "@/lib/content/types";
 
 function courseCount(n: number) {
@@ -19,11 +20,12 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
     <section className="py-20 sm:py-28">
       <Container>
         <SectionTitle title="Courses & examinations" description="Choose your exam to see its courses, batches and free resources." />
-        <div className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
+        <Stagger className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
+          <StaggerItem className="md:col-span-2 lg:col-span-1 lg:row-span-2">
           <Link
             href={`/exams/${lead.slug}`}
             data-surface="dark"
-            className="night grain group relative flex min-h-72 flex-col overflow-hidden rounded-[28px] p-7 text-white transition duration-300 hover:-translate-y-1 md:col-span-2 lg:col-span-1 lg:row-span-2 sm:p-9"
+            className="night grain group relative flex h-full min-h-72 flex-col overflow-hidden rounded-[28px] p-7 text-white transition duration-300 hover:-translate-y-1 sm:p-9"
           >
             <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-300/15 text-gold-200 ring-1 ring-inset ring-gold-300/30">
               <ExamIcon slug={lead.slug} className="h-7 w-7" />
@@ -37,11 +39,12 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
               </span>
             </span>
           </Link>
+          </StaggerItem>
           {rest.map((c) => (
+            <StaggerItem key={c.id}>
             <Link
-              key={c.id}
               href={`/exams/${c.slug}`}
-              className="group flex flex-col rounded-[20px] border border-navy-100 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-gold-300 hover:shadow-[0_24px_48px_-24px_rgb(11_31_58/0.35)]"
+              className="group flex h-full flex-col rounded-[20px] border border-navy-100 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-gold-300 hover:shadow-[0_24px_48px_-24px_rgb(11_31_58/0.35)]"
             >
               <span className="flex items-start justify-between gap-4">
                 <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-gold-200 transition group-hover:bg-gold-400 group-hover:text-night">
@@ -53,11 +56,13 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
               <span className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600">{c.description}</span>
               <span className="mt-auto pt-4 text-sm font-semibold text-gold-700">{courseCount(counts.get(c.slug) ?? 0)}</span>
             </Link>
+            </StaggerItem>
           ))}
           {rest.length % 2 === 1 && (
+            <StaggerItem>
             <Link
               href="/#enquiry"
-              className="group flex flex-col justify-between rounded-[20px] bg-mist p-6 ring-1 ring-inset ring-navy-100 transition hover:ring-gold-300"
+              className="group flex h-full flex-col justify-between rounded-[20px] bg-mist p-6 ring-1 ring-inset ring-navy-100 transition hover:ring-gold-300"
             >
               <MessageCircleQuestion aria-hidden className="h-7 w-7 text-navy-700" />
               <span>
@@ -66,8 +71,9 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
                 <span className="mt-4 inline-block text-sm font-semibold text-gold-700 underline-offset-4 group-hover:underline">Ask for a call back</span>
               </span>
             </Link>
+            </StaggerItem>
           )}
-        </div>
+        </Stagger>
       </Container>
     </section>
   );

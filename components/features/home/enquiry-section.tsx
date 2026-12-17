@@ -2,12 +2,13 @@ import { Clock, Mail, Phone } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { EnquiryForm } from "@/components/features/public/enquiry-form";
 import type { SiteContentMap } from "@/lib/content/site-content";
+import { Reveal } from "@/components/motion/motion";
 
 export function EnquirySection({ contact }: { contact: SiteContentMap["contact"] }) {
   return (
     <section id="enquiry" className="scroll-mt-24 py-20 sm:py-28">
       <Container>
-        <div className="grid gap-10 overflow-hidden rounded-[28px] bg-white ring-1 ring-inset ring-navy-100 lg:grid-cols-[1fr_1.3fr]">
+        <Reveal from="scale" className="grid gap-10 overflow-hidden rounded-[28px] bg-white ring-1 ring-inset ring-navy-100 lg:grid-cols-[1fr_1.3fr]">
           <div data-surface="dark" className="night grain relative p-7 text-white sm:p-10">
             <div className="relative">
               <h2 className="font-display text-3xl font-bold leading-[1.08] text-white sm:text-[2.6rem]">Admission enquiry</h2>
@@ -24,7 +25,7 @@ export function EnquirySection({ contact }: { contact: SiteContentMap["contact"]
           <div className="px-6 pb-8 sm:px-10 lg:py-10 lg:pl-0">
             <EnquiryForm source="home" />
           </div>
-        </div>
+        </Reveal>
       </Container>
     </section>
   );

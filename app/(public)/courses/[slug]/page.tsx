@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Check, Clock, MessageCircle, ShieldCheck } from "lucide-react";
+import { CalendarDays, Check, Clock, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { getSiteContent } from "@/lib/content/site-content";
 import { discountPercent, formatDate, formatINR, formatValidity } from "@/lib/format";
 import { buildMetadata, courseJsonLd } from "@/lib/seo";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
+import { Reveal } from "@/components/motion/motion";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 const PLACEHOLDER = "__placeholder__";
 
@@ -60,27 +62,27 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
       <Container className="grid gap-10 py-12 lg:grid-cols-[1fr_360px]">
         <div className="space-y-12">
           {course.highlights.length > 0 && (
-            <section>
+            <Reveal as="section">
               <h2 className="text-2xl font-bold sm:text-3xl">What you get</h2>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">
                 {course.highlights.map((h) => (
                   <li key={h} className="flex gap-2 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{h}</li>
                 ))}
               </ul>
-            </section>
+            </Reveal>
           )}
 
           {course.subjects.length > 0 && (
-            <section>
+            <Reveal as="section">
               <h2 className="text-2xl font-bold">Subjects covered</h2>
               <div className="mt-4 flex flex-wrap gap-2">
                 {course.subjects.map((s) => <Badge key={s}>{s}</Badge>)}
               </div>
-            </section>
+            </Reveal>
           )}
 
           {course.syllabus.length > 0 && (
-            <section>
+            <Reveal as="section">
               <h2 className="text-2xl font-bold">Syllabus</h2>
               <div className="mt-5 divide-y divide-navy-100 rounded-2xl border border-navy-100">
                 {course.syllabus.map((s) => (
@@ -95,10 +97,10 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                   </details>
                 ))}
               </div>
-            </section>
+            </Reveal>
           )}
 
-          <section>
+          <Reveal as="section">
             <h2 className="text-2xl font-bold">Batches</h2>
             {course.openBatches.length === 0 ? (
               <p className="mt-3 text-sm text-slate-600">No batches are open right now. Send us an enquiry to be told when the next batch opens.</p>
@@ -114,20 +116,20 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                 ))}
               </ul>
             )}
-          </section>
+          </Reveal>
 
           {course.faculty.length > 0 && (
-            <section>
+            <Reveal as="section">
               <h2 className="text-2xl font-bold">Your faculty</h2>
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
                 {course.faculty.map((f) => <FacultyCard key={f.id} faculty={f} variant="row" />)}
               </div>
-            </section>
+            </Reveal>
           )}
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-2xl border border-navy-100 bg-white p-6 shadow-xl shadow-navy-900/10 ring-1 ring-gold-100">
+          <Reveal from="right" delay={0.15} className="rounded-2xl border border-navy-100 bg-white p-6 shadow-xl shadow-navy-900/10 ring-1 ring-gold-100">
             {course.isFree ? (
               <p className="text-3xl font-extrabold text-emerald-700">Free</p>
             ) : (
@@ -148,11 +150,11 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                 rel="noopener noreferrer"
                 className={buttonClasses({ variant: "outline", size: "lg", className: "mt-3 w-full" })}
               >
-                <MessageCircle className="h-5 w-5" /> Ask on WhatsApp
+                <WhatsAppIcon className="h-5 w-5 text-[#25D366]" /> Ask on WhatsApp
               </a>
             )}
             <p className="mt-4 text-xs text-slate-500">Pay online, or by bank transfer: contact us.</p>
-          </div>
+          </Reveal>
         </aside>
       </Container>
 

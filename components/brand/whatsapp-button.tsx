@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { MessageCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { ENQUIRY_PURPOSES, ENQUIRY_PURPOSE_LABELS, type EnquiryPurpose } from "@/lib/enquiries/purposes";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 type Props = { number: string; messages: Record<EnquiryPurpose, string> };
 
@@ -65,7 +66,7 @@ export function WhatsAppButton({ number, messages }: Props) {
         className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-emerald-900/20 transition duration-200 hover:scale-105 active:scale-95"
       >
         {!open && <span aria-hidden className="absolute inset-0 rounded-full bg-[#25D366] motion-safe:animate-pulse-ring" />}
-        {open ? <X className="relative h-6 w-6" /> : <MessageCircle className="relative h-7 w-7" />}
+        {open ? <X className="relative h-6 w-6" /> : <WhatsAppIcon className="relative h-8 w-8" />}
       </button>
     </div>
   );

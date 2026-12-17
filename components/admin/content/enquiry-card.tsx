@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, MessageCircle, Phone } from "lucide-react";
+import { Mail, Phone } from "lucide-react";
 import { saveEnquiry } from "@/app/admin/enquiries/actions";
 import { SelectField, TextArea } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
@@ -10,6 +10,7 @@ import type { EnquiryRow } from "@/lib/admin/content/enquiries";
 import { ENQUIRY_PURPOSE_LABELS } from "@/lib/enquiries/purposes";
 import { formatDateTime } from "@/lib/format";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 const STATUS_OPTIONS = [
   { value: "new", label: "New" },
@@ -31,7 +32,7 @@ export function EnquiryCard({ enquiry: e }: { enquiry: EnquiryRow }) {
       <div className="mt-2 flex flex-wrap gap-1">
         <a href={`tel:${e.mobile.replace(/\s/g, "")}`} className={linkClass}><Phone className="h-4 w-4" aria-hidden /> {e.mobile}</a>
         <a href={buildWhatsAppLink(e.mobile, `Hello ${e.name}, this is Aimers replying to your enquiry.`)} target="_blank" rel="noopener noreferrer" className={linkClass}>
-          <MessageCircle className="h-4 w-4" aria-hidden /> WhatsApp
+          <WhatsAppIcon className="h-4 w-4" /> WhatsApp
         </a>
         {e.email && <a href={`mailto:${e.email}`} className={linkClass}><Mail className="h-4 w-4" aria-hidden /> {e.email}</a>}
       </div>

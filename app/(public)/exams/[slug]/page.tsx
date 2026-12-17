@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
-import { Stagger, StaggerItem } from "@/components/motion/motion";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
@@ -36,7 +36,7 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
     <>
       <PageHero eyebrow="Examination" title={cat.name} description={cat.description} />
       <Container className="py-14">
-        <h2 className="text-2xl font-bold">Courses for {cat.shortName}</h2>
+        <Reveal><h2 className="text-2xl font-bold">Courses for {cat.shortName}</h2></Reveal>
         {courses.length === 0 ? (
           <div className="mt-6">
             <EmptyState
@@ -50,13 +50,15 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
             {courses.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
           </Stagger>
         )}
-        <div data-surface="dark" className="hero-backdrop mt-14 rounded-2xl p-8 text-white sm:flex sm:items-center sm:justify-between">
+        <Reveal from="scale" className="hero-backdrop mt-14 rounded-2xl p-8 text-white sm:flex sm:items-center sm:justify-between">
+          <div data-surface="dark" className="contents">
           <div>
             <h2 className="text-xl font-bold text-white">Not sure which course is right for you?</h2>
             <p className="mt-1 text-navy-100">Our team will help you choose based on your target year and preparation level.</p>
           </div>
           <ButtonLink href="/contact" className="mt-4 sm:mt-0">Talk to us</ButtonLink>
-        </div>
+          </div>
+        </Reveal>
       </Container>
     </>
   );

@@ -63,10 +63,10 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
       { icon: "support", title: "Student support", description: "Reach our team on WhatsApp whenever you need help." },
     ],
   },
-  contact: { phone: "", email: "", address: "", hours: "Monday to Saturday, 9:00 AM – 7:00 PM" },
+  contact: { phone: "+91 90415 14900", email: "aimersbyarmaansood@gmail.com", address: "", hours: "Monday to Saturday, 9:00 AM – 7:00 PM" },
   social: { instagram: "", youtube: "", facebook: "", telegram: "" },
   whatsapp: {
-    number: "",
+    number: "919041514900",
     messages: {
       admission: "Hello Aimers, I would like to know about new admissions.",
       course: "Hello Aimers, I have a question about a course.",

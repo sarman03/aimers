@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Mail, MessageCircle } from "lucide-react";
+import { Mail } from "lucide-react";
 import { FeedbackForm } from "@/components/features/support/feedback-form";
 import { buttonClasses } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/site-content";
 import { feedbackOptions } from "@/lib/feedback/feedback";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 export const instant = false;
 
@@ -20,7 +21,7 @@ export default async function SupportPage() {
       <div className="mt-6 flex flex-wrap gap-3">
         {wa && (
           <a href={wa} target="_blank" rel="noopener noreferrer" className={buttonClasses({})}>
-            <MessageCircle aria-hidden className="h-4 w-4" /> Message us on WhatsApp
+            <WhatsAppIcon className="h-4 w-4" /> Message us on WhatsApp
           </a>
         )}
         <Link href="/contact" className={buttonClasses({ variant: "outline" })}>

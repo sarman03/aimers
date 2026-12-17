@@ -6,6 +6,7 @@ import { FreeResourceCard } from "@/components/features/public/free-resource-car
 import { listFreeResources } from "@/lib/content/resources";
 import type { FreeResourceType } from "@/lib/content/types";
 import { buildMetadata } from "@/lib/seo";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
 
 export const metadata = buildMetadata({ title: "Free Resources", description: "Free demo lectures, sample tests and notes from Aimers.", path: "/free-resources" });
 
@@ -30,10 +31,10 @@ export default async function FreeResourcesPage() {
             if (items.length === 0) return null;
             return (
               <section key={type} className="mb-12">
-                <h2 className="text-2xl font-bold">{heading}</h2>
-                <div className="mt-5 grid gap-5 md:grid-cols-2">
-                  {items.map((r) => <FreeResourceCard key={r.id} r={r} />)}
-                </div>
+                <Reveal as="div"><h2 className="text-2xl font-bold">{heading}</h2></Reveal>
+                <Stagger className="mt-5 grid gap-5 md:grid-cols-2">
+                  {items.map((r) => <StaggerItem key={r.id} className="h-full"><FreeResourceCard r={r} /></StaggerItem>)}
+                </Stagger>
               </section>
             );
           })

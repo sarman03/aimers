@@ -18,46 +18,63 @@ export function MotionProvider({ children }: { children: ReactNode }) {
 }
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-const VIEWPORT = { once: true, amount: 0.15 } as const;
+const VIEWPORT = { once: true, amount: 0.15, margin: "0px 0px -8% 0px" } as const;
 
-/** Fades and rises its children into place the first time they scroll into view. */
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+// Lets a reveal keep the right HTML element (a list stays a list).
+const TAGS = { div: m.div, section: m.section, ul: m.ul, ol: m.ol, li: m.li } as const;
+type Tag = keyof typeof TAGS;
+const ELEMENTS = TAGS as unknown as Record<Tag, typeof m.div>;
+
+export type RevealFrom = "up" | "left" | "right" | "scale";
+const START: Record<RevealFrom, { opacity: number; x?: number; y?: number; scale?: number }> = {
+  up: { opacity: 0, y: 28 },
+  left: { opacity: 0, x: -40 },
+  right: { opacity: 0, x: 40 },
+  scale: { opacity: 0, y: 16, scale: 0.96 },
+};
+
+type RevealProps = { children: ReactNode; className?: string; delay?: number; from?: RevealFrom; as?: Tag; id?: string };
+
+/** Fades its children into place (rising, sliding in from a side, or growing) the first time they scroll into view. */
+export function Reveal({ children, className, delay = 0, from = "up", as = "div", id }: RevealProps) {
+  const Tag = ELEMENTS[as];
   return (
-    <m.div
+    <Tag
+      id={id}
       className={className}
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={START[from]}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
       viewport={VIEWPORT}
-      transition={{ duration: 0.45, ease: EASE_OUT, delay }}
+      transition={{ duration: 0.6, ease: EASE_OUT, delay }}
     >
       {children}
-    </m.div>
+    </Tag>
   );
 }
-
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.06 } },
-};
 
 const item: Variants = {
-  hidden: { opacity: 0, y: 16 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE_OUT } },
+  hidden: { opacity: 0, y: 28 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE_OUT } },
 };
 
-/** A grid or list whose StaggerItem children reveal one after another. */
-export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
+type StaggerProps = { children: ReactNode; className?: string; as?: Tag; delay?: number; step?: number };
+
+/** A grid or list whose StaggerItem children reveal one after another as it scrolls into view. */
+export function Stagger({ children, className, as = "div", delay = 0, step = 0.08 }: StaggerProps) {
+  const Tag = ELEMENTS[as];
+  const container: Variants = { hidden: {}, show: { transition: { staggerChildren: step, delayChildren: delay } } };
   return (
-    <m.div className={className} variants={container} initial="hidden" whileInView="show" viewport={VIEWPORT}>
+    <Tag className={className} variants={container} initial="hidden" whileInView="show" viewport={VIEWPORT}>
       {children}
-    </m.div>
+    </Tag>
   );
 }
 
-export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
+export function StaggerItem({ children, className, as = "div" }: { children: ReactNode; className?: string; as?: Tag }) {
+  const Tag = ELEMENTS[as];
   return (
-    <m.div className={className} variants={item}>
+    <Tag className={className} variants={item}>
       {children}
-    </m.div>
+    </Tag>
   );
 }

@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { JsonLd } from "@/components/seo/json-ld";
 import { listFaqs } from "@/lib/content/resources";
 import { buildMetadata, faqJsonLd } from "@/lib/seo";
+import { Reveal } from "@/components/motion/motion";
 
 export const metadata = buildMetadata({ title: "FAQ", description: "Answers to common questions about admissions, courses, payments and classes.", path: "/faq" });
 
@@ -18,7 +19,7 @@ export default async function FaqPage() {
       <Container className="max-w-3xl py-14">
         {faqs.length === 0 && <EmptyState title="FAQs are being added" />}
         {categories.map((cat) => (
-          <section key={cat} className="mb-10">
+          <Reveal as="section" key={cat} className="mb-10">
             <h2 className="text-xl font-bold">{cat}</h2>
             <div className="mt-4 divide-y divide-navy-100 rounded-2xl border border-navy-100">
               {faqs.filter((f) => f.category === cat).map((f) => (
@@ -31,9 +32,9 @@ export default async function FaqPage() {
                 </details>
               ))}
             </div>
-          </section>
+          </Reveal>
         ))}
-        <div className="text-center"><ButtonLink href="/contact">Still have a question? Contact us</ButtonLink></div>
+        <Reveal className="text-center"><ButtonLink href="/contact">Still have a question? Contact us</ButtonLink></Reveal>
       </Container>
     </>
   );

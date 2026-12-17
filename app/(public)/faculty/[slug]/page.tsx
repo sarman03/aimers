@@ -5,6 +5,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { getFaculty, listFaculty } from "@/lib/content/people";
 import { buildMetadata } from "@/lib/seo";
+import { Reveal } from "@/components/motion/motion";
 
 const PLACEHOLDER = "__placeholder__";
 
@@ -53,11 +54,12 @@ export default async function FacultyProfilePage({ params }: PageProps<"/faculty
         </Container>
       </section>
       <Container className="grid gap-10 py-12 lg:grid-cols-[1.5fr_1fr]">
-        <div>
+        <Reveal from="left">
           <h2 className="text-2xl font-bold">About</h2>
           <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-700">{f.bio}</p>
-        </div>
+        </Reveal>
         {facts.length > 0 && (
+          <Reveal from="right" delay={0.08}>
           <dl className="space-y-4 rounded-2xl border border-navy-100 p-6">
             {facts.map(([label, value]) => (
               <div key={label}>
@@ -66,6 +68,7 @@ export default async function FacultyProfilePage({ params }: PageProps<"/faculty
               </div>
             ))}
           </dl>
+          </Reveal>
         )}
       </Container>
     </>

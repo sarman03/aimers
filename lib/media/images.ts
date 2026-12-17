@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
 import sharp from "sharp";
 import { connectDB } from "@/lib/db/connect";
@@ -5,7 +6,8 @@ import { MediaImage } from "@/lib/db/models";
 
 export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 const ACCEPTED = new Set(["jpeg", "png", "webp"]);
-const URL_RE = /^\/media\/([a-f0-9]{24})$/;
+const URL_RE = /^\/media\/([a-f0-9]{24})(?:-[a-f0-9]{24})?$/;
+const PARAM_RE = /^([a-f0-9]{24})(?:-([a-f0-9]{24}))?$/;
 
 export class ImageError extends Error {}
 
@@ -26,7 +28,8 @@ export async function processImage(input: Buffer, maxEdge: number): Promise<{ da
   }
 }
 
-export async function saveImage(file: File, opts: { maxEdge: number; actorId: string | null }): Promise<string> {
+/** Stores the image and returns its URL. With `private`, the URL carries a random token and the bare id is refused. */
+export async function saveImage(file: File, opts: { maxEdge: number; actorId: string | null; private?: boolean }): Promise<string> {
   if (file.size > MAX_UPLOAD_BYTES) throw new ImageError("Images must be 4 MB or smaller.");
   const out = await processImage(Buffer.from(await file.arrayBuffer()), opts.maxEdge);
   await connectDB();
@@ -37,15 +40,18 @@ export async function saveImage(file: File, opts: { maxEdge: number; actorId: st
     height: out.height,
     bytes: out.data.length,
     uploadedBy: opts.actorId ? new mongoose.Types.ObjectId(opts.actorId) : null,
+    token: opts.private ? randomBytes(12).toString("hex") : null,
   });
-  return `/media/${doc._id.toString()}`;
+  return `/media/${doc._id.toString()}${doc.token ? `-${doc.token}` : ""}`;
 }
 
-export async function readImage(id: string): Promise<{ data: Buffer; contentType: string } | null> {
-  if (!/^[a-f0-9]{24}$/.test(id)) return null;
+/** `param` is the last URL segment: "<id>" for public images, "<id>-<token>" for private ones. */
+export async function readImage(param: string): Promise<{ data: Buffer; contentType: string } | null> {
+  const m = param.match(PARAM_RE);
+  if (!m) return null;
   await connectDB();
-  const doc = await MediaImage.findById(id, { data: 1, contentType: 1 }).lean();
-  if (!doc) return null;
+  const doc = await MediaImage.findById(m[1], { data: 1, contentType: 1, token: 1 }).lean();
+  if (!doc || (doc.token ?? null) !== (m[2] ?? null)) return null;
   // .lean() returns MongoDB's Binary wrapper rather than a Node Buffer; its bytes live in .buffer.
   const raw = doc.data as unknown;
   const data = Buffer.isBuffer(raw) ? raw : Buffer.from((raw as { buffer: Uint8Array }).buffer);

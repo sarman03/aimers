@@ -9,6 +9,8 @@ const schema = new Schema(
     height: { type: Number, required: true },
     bytes: { type: Number, required: true },
     uploadedBy: { type: Schema.Types.ObjectId, default: null },
+    // Set for images that must not be guessable (question images): the URL then carries it, /media/<id>-<token>.
+    token: { type: String, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

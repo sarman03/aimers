@@ -38,6 +38,18 @@ describe("image store", () => {
     expect(await readImage(url.split("/").pop()!)).toBeNull();
   });
 
+  it("serves a private image only with its token", async () => {
+    const url = await saveImage(file(await png(10, 10)), { maxEdge: 800, actorId: null, private: true });
+    expect(url).toMatch(/^\/media\/[a-f0-9]{24}-[a-f0-9]{24}$/);
+    const param = url.split("/").pop()!;
+    const [id, token] = param.split("-");
+    expect(await readImage(param)).not.toBeNull();
+    expect(await readImage(id)).toBeNull();
+    expect(await readImage(`${id}-${token.replace(/./, (c) => (c === "a" ? "b" : "a"))}`)).toBeNull();
+    await deleteImageByUrl(url);
+    expect(await readImage(param)).toBeNull();
+  });
+
   it("reads an ImageField submission: keep, replace, remove and size limit", async () => {
     const actor = { maxEdge: 800, actorId: "64b000000000000000000001" };
     const keep = await imageFromForm(new FormData(), "photo", "/media/aaaaaaaaaaaaaaaaaaaaaaaa", actor);

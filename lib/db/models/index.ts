@@ -25,3 +25,6 @@ export * from "./live-class";
 export * from "./feedback";
 export * from "./upload-intent";
 export * from "./material";
+export * from "./question";
+export * from "./question-history";
+export * from "./import-batch";

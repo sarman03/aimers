@@ -5,6 +5,7 @@ const ITEMS = [
   { href: "/student/courses", label: "My courses" },
   { href: "/student/classes", label: "Classes" },
   { href: "/student/tests", label: "Tests" },
+  { href: "/student/performance", label: "Performance" },
   { href: "/student/materials", label: "Study material" },
   { href: "/student/announcements", label: "Announcements" },
   { href: "/student/payments", label: "Payments" },

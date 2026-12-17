@@ -13,6 +13,9 @@ import { getStudentAdmin, siblingBatchOptions } from "@/lib/admin/students/stude
 import { todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
+import { ResultsTable } from "@/components/reports/results-table";
+import { pct } from "@/components/reports/area-table";
+import { studentPerformance } from "@/lib/reports/student";
 import { recordConsentAction, setStudentStatusAction } from "../actions";
 
 export const instant = false;
@@ -23,10 +26,11 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
   const s = await getStudentAdmin(id);
   if (!s) notFound();
   const courseIds = [...new Set(s.enrolments.map((e) => e.courseId))];
-  const [payments, allBatches, siblings] = await Promise.all([
+  const [payments, allBatches, siblings, performance] = await Promise.all([
     listPaymentsAdmin({ status: "all", studentId: id }),
     batchOptions(),
     Promise.all(courseIds.map(async (c) => [c, await siblingBatchOptions(c)] as const)),
+    studentPerformance(id),
   ]);
   const siblingMap = new Map(siblings);
   const today = todayInIndia();
@@ -109,6 +113,20 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
         <div className="mt-4">
           {payments.rows.length === 0 ? <p className="text-sm text-slate-600">No payments yet.</p> : <PaymentsTable rows={payments.rows} caption={`Payments by ${s.name}`} showStudent={false} />}
         </div>
+      </section>
+
+      <section aria-labelledby="results" className="mt-10">
+        <h2 id="results" className="text-xl font-bold">Test results</h2>
+        {performance.attempts === 0 ? (
+          <p className="mt-2 text-sm text-slate-600">No finished tests yet.</p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-slate-600">
+              {performance.testsTaken === 1 ? "1 test" : `${performance.testsTaken} tests`} · average {pct(performance.averagePercent)} · best {pct(performance.bestPercent)}
+            </p>
+            <div className="mt-4"><ResultsTable rows={performance.results} href={(r) => `/admin/tests/${r.testId}/results`} caption={`Test results for ${s.name}`} /></div>
+          </>
+        )}
       </section>
     </>
   );

@@ -7,22 +7,31 @@ import { countNewFeedback } from "@/lib/admin/content/feedback";
 import { paymentStats } from "@/lib/admin/payments/payments";
 import { formatINR } from "@/lib/format";
 import { requireRole } from "@/lib/auth/session";
+import { requestNow } from "@/lib/classes/status";
+import { StaffOverviewSections } from "@/components/reports/staff-overview";
+import { staffOverview } from "@/lib/reports/overview";
 
 // The page reads the session to guard the route; see the layout.
 export const instant = false;
 
 export default async function AdminHome() {
   const user = await requireRole(["admin"], "/admin");
-  const [newEnquiries, newFeedback, stats] = await Promise.all([countNewEnquiries(), countNewFeedback(), paymentStats()]);
+  const [newEnquiries, newFeedback, stats, overview] = await Promise.all([
+    countNewEnquiries(),
+    countNewFeedback(),
+    paymentStats(),
+    staffOverview({ id: user.id, role: user.role }, new Date(requestNow())),
+  ]);
   return (
     <>
       <h1 className="text-3xl font-extrabold">Welcome, {user.name.split(" ")[0]}</h1>
-      <p className="mt-2 text-slate-600">Manage Aimers from here. Sections without a link arrive in later build steps.</p>
-      <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+      <p className="mt-2 text-slate-600">Manage Aimers from here.</p>
+      <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ["Revenue today", formatINR(stats.revenueToday / 100)],
           ["Revenue this month", formatINR(stats.revenueMonth / 100)],
           ["Active enrolments", String(stats.activeEnrolments)],
+          ["Published tests", String(overview.published)],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl border border-navy-100 bg-white p-5">
             <dt className="text-sm font-semibold text-slate-600">{k}</dt>
@@ -30,6 +39,7 @@ export default async function AdminHome() {
           </div>
         ))}
       </dl>
+      <StaffOverviewSections o={overview} testsBase="/admin/tests" />
       {stats.recent.length > 0 && (
         <section aria-labelledby="recent-payments" className="mt-8">
           <div className="mb-3 flex items-center justify-between gap-4">

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Check, Clock, ShieldCheck } from "lucide-react";
+import { CalendarDays, Check, Clock, Plus, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
-import { Badge } from "@/components/ui/badge";
+import { PageHero } from "@/components/ui/page-hero";
+import { ExamIcon } from "@/components/features/public/exam-icon";
 import { ButtonLink, buttonClasses } from "@/components/ui/button";
 import { FacultyCard } from "@/components/features/public/faculty-card";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -16,6 +16,7 @@ import { Reveal } from "@/components/motion/motion";
 import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 const PLACEHOLDER = "__placeholder__";
+const H2 = "font-display text-2xl font-bold text-navy-900 sm:text-3xl";
 
 // Blocking route: the page must resolve the slug before responding so unknown slugs return a real 404 status.
 export const instant = false;
@@ -43,30 +44,38 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
   return (
     <>
       <JsonLd data={courseJsonLd(course)} />
-      <section data-surface="dark" className="hero-backdrop py-12 text-white sm:py-16">
-        <Container>
-          <nav aria-label="Breadcrumb" className="text-sm text-navy-200">
-            <Link href="/courses" className="hover:text-gold-300">Courses</Link> /{" "}
-            <Link href={`/exams/${course.category.slug}`} className="hover:text-gold-300">{course.category.shortName}</Link>
-          </nav>
-          <Badge tone="gold" className="mt-4">{course.category.name}</Badge>
-          <h1 className="mt-3 max-w-3xl text-3xl font-extrabold text-white sm:text-4xl">{course.title}</h1>
-          <p className="mt-4 max-w-2xl text-navy-100">{course.description}</p>
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-navy-100">
-            <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-gold-300" />{formatValidity(course.validityDays)}</span>
-            {course.durationText && <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4 text-gold-300" />{course.durationText}</span>}
-          </div>
-        </Container>
-      </section>
+      <PageHero
+        title={course.title}
+        description={course.description}
+        crumbs={[{ label: "Courses", href: "/courses" }, { label: course.category.shortName, href: `/exams/${course.category.slug}` }]}
+      >
+        <ul className="flex flex-wrap gap-2 text-sm">
+          <li className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] py-1.5 pl-1.5 pr-3.5 font-medium text-white ring-1 ring-inset ring-white/10">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold-300/15 text-gold-200"><ExamIcon slug={course.category.slug} className="h-3.5 w-3.5" /></span>
+            {course.category.name}
+          </li>
+          <li className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 font-medium text-white ring-1 ring-inset ring-white/10">
+            <ShieldCheck aria-hidden className="h-4 w-4 text-gold-200" />{formatValidity(course.validityDays)}
+          </li>
+          {course.durationText && (
+            <li className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 font-medium text-white ring-1 ring-inset ring-white/10">
+              <Clock aria-hidden className="h-4 w-4 text-gold-200" />{course.durationText}
+            </li>
+          )}
+        </ul>
+      </PageHero>
 
-      <Container className="grid gap-10 py-12 lg:grid-cols-[1fr_360px]">
-        <div className="space-y-12">
+      <Container className="grid gap-10 py-14 sm:py-20 lg:grid-cols-[1fr_380px] lg:gap-14">
+        <div className="min-w-0 space-y-16">
           {course.highlights.length > 0 && (
             <Reveal as="section">
-              <h2 className="text-2xl font-bold sm:text-3xl">What you get</h2>
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              <h2 className={H2}>What you get</h2>
+              <ul className="mt-6 grid gap-3 rounded-[28px] bg-mist p-6 sm:grid-cols-2 sm:p-8">
                 {course.highlights.map((h) => (
-                  <li key={h} className="flex gap-2 text-sm"><Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />{h}</li>
+                  <li key={h} className="flex gap-3 text-[15px] leading-relaxed text-slate-700">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold-300/30 text-gold-700"><Check aria-hidden className="h-3 w-3" /></span>
+                    {h}
+                  </li>
                 ))}
               </ul>
             </Reveal>
@@ -74,25 +83,31 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
 
           {course.subjects.length > 0 && (
             <Reveal as="section">
-              <h2 className="text-2xl font-bold">Subjects covered</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {course.subjects.map((s) => <Badge key={s}>{s}</Badge>)}
-              </div>
+              <h2 className={H2}>Subjects covered</h2>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {course.subjects.map((s) => (
+                  <li key={s} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy-900 ring-1 ring-inset ring-navy-100">{s}</li>
+                ))}
+              </ul>
             </Reveal>
           )}
 
           {course.syllabus.length > 0 && (
             <Reveal as="section">
-              <h2 className="text-2xl font-bold">Syllabus</h2>
-              <div className="mt-5 divide-y divide-navy-100 rounded-2xl border border-navy-100">
+              <h2 className={H2}>Syllabus</h2>
+              <div className="mt-6 divide-y divide-navy-100 rounded-[20px] bg-white px-5 ring-1 ring-inset ring-navy-100 sm:px-7">
                 {course.syllabus.map((s) => (
-                  <details key={s.title} className="group p-5">
-                    <summary className="-m-5 flex min-h-14 list-none items-center justify-between p-5 font-semibold text-navy-900 transition-colors hover:text-gold-700 [&::-webkit-details-marker]:hidden">
+                  <details key={s.title} className="group py-1">
+                    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-display text-lg font-semibold text-navy-900 [&::-webkit-details-marker]:hidden">
                       {s.title}
-                      <span aria-hidden className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-50 text-lg leading-none text-gold-700 transition duration-200 group-open:rotate-45 group-open:bg-gold-500 group-open:text-navy-950">+</span>
+                      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-navy-700 transition-transform duration-300 group-open:rotate-45">
+                        <Plus className="h-4 w-4" />
+                      </span>
                     </summary>
-                    <ul className="mt-8 list-disc space-y-1 pl-5 text-sm text-slate-600 marker:text-gold-500">
-                      {s.items.map((i) => <li key={i}>{i}</li>)}
+                    <ul className="grid gap-1.5 pb-5 pl-1 text-[15px] text-slate-600 sm:grid-cols-2">
+                      {s.items.map((i) => (
+                        <li key={i} className="flex gap-2.5"><span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-500" />{i}</li>
+                      ))}
                     </ul>
                   </details>
                 ))}
@@ -101,17 +116,18 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
           )}
 
           <Reveal as="section">
-            <h2 className="text-2xl font-bold">Batches</h2>
+            <h2 className={H2}>Batches</h2>
             {course.openBatches.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-600">No batches are open right now. Send us an enquiry to be told when the next batch opens.</p>
+              <p className="mt-4 text-[15px] text-slate-600">No batches are open right now. Send us an enquiry to be told when the next batch opens.</p>
             ) : (
-              <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                 {course.openBatches.map((b) => (
-                  <li key={b.id} className="rounded-xl border border-navy-100 border-l-4 border-l-gold-500 bg-white p-4">
-                    <p className="font-semibold text-navy-900">{b.name}</p>
-                    <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-slate-600">
-                      <CalendarDays className="h-4 w-4 text-gold-700" /> Starts {formatDate(b.startDate)}
-                    </p>
+                  <li key={b.id} className="flex items-center gap-4 rounded-[20px] border border-navy-100 bg-white p-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-200"><CalendarDays aria-hidden className="h-5 w-5" /></span>
+                    <span>
+                      <span className="block font-display text-lg font-bold text-navy-900">{b.name}</span>
+                      <span className="block text-sm text-slate-600">Starts {formatDate(b.startDate)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -120,8 +136,8 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
 
           {course.faculty.length > 0 && (
             <Reveal as="section">
-              <h2 className="text-2xl font-bold">Your faculty</h2>
-              <div className="mt-5 grid gap-5 sm:grid-cols-2">
+              <h2 className={H2}>Your faculty</h2>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {course.faculty.map((f) => <FacultyCard key={f.id} faculty={f} variant="row" />)}
               </div>
             </Reveal>
@@ -129,31 +145,37 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <Reveal from="right" delay={0.15} className="rounded-2xl border border-navy-100 bg-white p-6 shadow-xl shadow-navy-900/10 ring-1 ring-gold-100">
-            {course.isFree ? (
-              <p className="text-3xl font-extrabold text-emerald-700">Free</p>
-            ) : (
-              <div>
-                <div className="flex items-baseline gap-3">
-                  <span className="text-3xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
-                  {discount !== null && course.mrp !== null && <span className="text-lg text-slate-500 line-through">{formatINR(course.mrp)}</span>}
-                </div>
-                {discount !== null && <p className="mt-1 text-sm font-bold text-emerald-700">You save {discount}%</p>}
+          <Reveal from="right" delay={0.15} className="overflow-hidden rounded-[28px] bg-white shadow-[0_32px_64px_-36px_rgb(11_31_58/0.5)] ring-1 ring-inset ring-navy-100">
+            <div data-surface="dark" className="night grain relative px-6 pb-6 pt-7 text-white">
+              <div className="relative">
+                {course.isFree ? (
+                  <p className="font-display text-4xl font-extrabold text-gold-200">Free</p>
+                ) : (
+                  <>
+                    <p className="flex flex-wrap items-baseline gap-3">
+                      <span className="font-display text-4xl font-extrabold text-white">{formatINR(course.price)}</span>
+                      {discount !== null && course.mrp !== null && <span className="text-lg text-navy-100/60 line-through">{formatINR(course.mrp)}</span>}
+                    </p>
+                    {discount !== null && <p className="mt-2 inline-flex rounded-full bg-gold-300/15 px-3 py-1 text-sm font-semibold text-gold-200">You save {discount}%</p>}
+                  </>
+                )}
               </div>
-            )}
-            <p className="mt-3 text-sm text-slate-600">{formatValidity(course.validityDays)} from the date of activation.</p>
-            <ButtonLink href={buyHref} size="lg" className="mt-6 w-full">Buy Now</ButtonLink>
-            {normalizeIndianNumber(whatsapp.number) && (
-              <a
-                href={buildWhatsAppLink(whatsapp.number, `${whatsapp.messages.course} (${course.title})`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClasses({ variant: "outline", size: "lg", className: "mt-3 w-full" })}
-              >
-                <WhatsAppIcon className="h-5 w-5 text-[#25D366]" /> Ask on WhatsApp
-              </a>
-            )}
-            <p className="mt-4 text-xs text-slate-500">Pay online, or by bank transfer: contact us.</p>
+            </div>
+            <div className="p-6">
+              <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />{formatValidity(course.validityDays)} from the date of activation.</p>
+              <ButtonLink href={buyHref} variant="cta" size="lg" className="mt-6 h-13 w-full">Buy Now</ButtonLink>
+              {normalizeIndianNumber(whatsapp.number) && (
+                <a
+                  href={buildWhatsAppLink(whatsapp.number, `${whatsapp.messages.course} (${course.title})`)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClasses({ variant: "outline", size: "lg", className: "mt-3 w-full" })}
+                >
+                  <WhatsAppIcon className="h-5 w-5 text-[#25D366]" /> Ask on WhatsApp
+                </a>
+              )}
+              <p className="mt-4 text-[13px] text-slate-500">Pay online, or by bank transfer: contact us.</p>
+            </div>
           </Reveal>
         </aside>
       </Container>
@@ -163,16 +185,16 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <div className="min-w-0">
             {course.isFree ? (
-              <p className="text-xl font-extrabold text-emerald-700">Free</p>
+              <p className="font-display text-xl font-extrabold text-emerald-700">Free</p>
             ) : (
               <p className="flex items-baseline gap-2">
-                <span className="text-xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
+                <span className="font-display text-xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
                 {discount !== null && course.mrp !== null && <span className="text-sm text-slate-500 line-through">{formatINR(course.mrp)}</span>}
               </p>
             )}
             <p className="truncate text-xs text-slate-600">{formatValidity(course.validityDays)}</p>
           </div>
-          <ButtonLink href={buyHref} size="lg" className="shrink-0 px-8">Buy Now</ButtonLink>
+          <ButtonLink href={buyHref} variant="cta" size="lg" className="shrink-0 px-8">Buy Now</ButtonLink>
         </div>
       </div>
     </>

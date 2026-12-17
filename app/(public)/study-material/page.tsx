@@ -1,11 +1,12 @@
-import { BookMarked, FileQuestion, FileText, History, NotebookPen, Star } from "lucide-react";
+import { BookMarked, FileQuestion, FileText, History, Info, NotebookPen, Star } from "lucide-react";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
-import { ButtonLink } from "@/components/ui/button";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
+import { SectionTitle } from "@/components/public-ui/heading";
+import { FeatureGrid } from "@/components/public-ui/feature-grid";
 import { FreeResourceCard } from "@/components/features/public/free-resource-card";
 import { listFreeResources } from "@/lib/content/resources";
 import { buildMetadata } from "@/lib/seo";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
 
 export const metadata = buildMetadata({
   title: "Study Material",
@@ -26,27 +27,20 @@ export default async function StudyMaterialPage() {
   const notes = await listFreeResources({ type: "notes" });
   return (
     <>
-      <PageHero eyebrow="Learn anywhere" title="Study material" description="Download course material from your dashboard, organised by subject, chapter and topic." />
-      <Container className="py-14">
-        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {TYPES.map(({ icon: Icon, title, body }) => (
-            <StaggerItem key={title} className="rounded-2xl border border-navy-100 p-6">
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gold-50 text-gold-700"><Icon className="h-5 w-5" /></span>
-              <h2 className="mt-4 text-lg font-bold">{title}</h2>
-              <p className="mt-1.5 text-sm text-slate-600">{body}</p>
-            </StaggerItem>
-          ))}
-        </Stagger>
-        <Reveal as="div" className="mt-8 rounded-xl bg-navy-50 p-4 text-sm text-navy-900">
-          Course material is available to enrolled students for the batches they have joined. Free notes below are open to everyone.
+      <PageHero title="Study material" description="Download course material from your dashboard, organised by subject, chapter and topic." />
+      <Container className="py-16 sm:py-20">
+        <SectionTitle title="What's included" />
+        <div className="mt-10"><FeatureGrid items={TYPES} /></div>
+        <Reveal className="mt-6 flex gap-3 rounded-[20px] bg-mist p-5 text-[15px] leading-relaxed text-navy-900 ring-1 ring-inset ring-navy-100">
+          <Info aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-navy-700" />
+          <p>Course material is available to enrolled students for the batches they have joined. Free notes below are open to everyone.</p>
         </Reveal>
         {notes.length > 0 && (
-          <section className="mt-12">
-            <Reveal><h2 className="text-2xl font-bold">Free notes</h2></Reveal>
-            <Stagger className="mt-5 grid gap-5 md:grid-cols-2">{notes.map((r) => <StaggerItem key={r.id} className="h-full"><FreeResourceCard r={r} /></StaggerItem>)}</Stagger>
+          <section className="mt-20">
+            <SectionTitle title="Free notes" />
+            <Stagger className="mt-8 grid gap-4 md:grid-cols-2">{notes.map((r) => <StaggerItem key={r.id} className="h-full"><FreeResourceCard r={r} /></StaggerItem>)}</Stagger>
           </section>
         )}
-        <Reveal className="mt-14 text-center"><ButtonLink href="/courses" size="lg">Explore courses</ButtonLink></Reveal>
       </Container>
     </>
   );

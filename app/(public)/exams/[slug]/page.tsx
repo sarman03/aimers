@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHero } from "@/components/ui/page-hero";
 import { Container } from "@/components/ui/container";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
+import { ExamIcon } from "@/components/features/public/exam-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
@@ -34,31 +35,31 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
 
   return (
     <>
-      <PageHero eyebrow="Examination" title={cat.name} description={cat.description} />
-      <Container className="py-14">
-        <Reveal><h2 className="text-2xl font-bold">Courses for {cat.shortName}</h2></Reveal>
+      <PageHero
+        title={cat.name}
+        description={cat.description}
+        crumbs={[{ label: "Courses", href: "/courses" }, { label: cat.shortName }]}
+        media={
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gold-300/15 text-gold-200 ring-1 ring-inset ring-gold-300/30 sm:h-20 sm:w-20">
+            <ExamIcon slug={cat.slug} className="h-8 w-8 sm:h-10 sm:w-10" />
+          </span>
+        }
+      />
+      <Container className="py-16 sm:py-20">
+        <Reveal><h2 className="font-display text-3xl font-bold text-navy-900 sm:text-[2.4rem]">Courses for {cat.shortName}</h2></Reveal>
         {courses.length === 0 ? (
           <div className="mt-6">
             <EmptyState
               title="New batches are coming soon"
               description={`Send us an enquiry and we will tell you as soon as ${cat.shortName} batches open.`}
-              action={<ButtonLink href="/contact">Send an enquiry</ButtonLink>}
+              action={<ButtonLink href="/contact" variant="cta">Send an enquiry</ButtonLink>}
             />
           </div>
         ) : (
-          <Stagger className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <Stagger className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
           </Stagger>
         )}
-        <Reveal from="scale" className="hero-backdrop mt-14 rounded-2xl p-8 text-white sm:flex sm:items-center sm:justify-between">
-          <div data-surface="dark" className="contents">
-          <div>
-            <h2 className="text-xl font-bold text-white">Not sure which course is right for you?</h2>
-            <p className="mt-1 text-navy-100">Our team will help you choose based on your target year and preparation level.</p>
-          </div>
-          <ButtonLink href="/contact" className="mt-4 sm:mt-0">Talk to us</ButtonLink>
-          </div>
-        </Reveal>
       </Container>
     </>
   );

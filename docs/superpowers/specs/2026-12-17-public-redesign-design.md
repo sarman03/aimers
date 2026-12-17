@@ -51,6 +51,12 @@ It's the only animation that plays without a person scrolling.
 ## Login and register
 Split screen on desktop: a dark brand panel (headline, the 4 hero highlights, the small answer-sheet motif) beside a white form panel. On phones, a short dark band sits above the form. The same component serves guardian consent.
 
+## Other public pages (Phase B)
+- Every page opens with the same dark header: a breadcrumb (Home / page), a large display title and a strip of the answer-sheet grid on the right (hidden on phones). Course, exam and faculty pages add chips, an exam icon or the avatar.
+- Below it, pages use the home page's parts: section titles, 20px cards, FAQ-style accordions, the "Why choose" band and the founder frame (About).
+- The footer's "Ready to start preparing?" panel is each page's closing call to action, so pages don't add their own.
+- Legal pages: readable text with a sticky list of sections on desktop.
+
 ## Quality bar
 - Content and admin-editable text are unchanged.
 - The h1 and h2 names checked by the e2e suite stay the same.

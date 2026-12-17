@@ -12,21 +12,25 @@ const LETTERS = ["A", "B", "C", "D"];
 
 // Deterministic answers so the server and the browser render the same sheet.
 const answerFor = (q: number) => (q * 7 + (q >> 2)) % 4;
-// Tiles that glow, all away from the middle where the text sits.
-const GLOWING = new Set([1, 8, 11, 24, 33, 45, 62, 71, 98, 102, 108, 116]);
+// Tiles that glow, all away from the text: around the edges for the home hero, on the right for page headers.
+const GLOWING_CENTRE = new Set([1, 8, 11, 24, 33, 45, 62, 71, 98, 102, 108, 116]);
+const GLOWING_SIDE = new Set([7, 17, 24, 34, 44, 51]);
 
-export function HeroSheet() {
-  const cells = Array.from({ length: COLS * ROWS }, (_, q) => q);
+/** `centre`: the home hero (clear in the middle). `side`: page headers (shows on the right only, hidden on phones). */
+export function HeroSheet({ variant = "centre" }: { variant?: "centre" | "side" }) {
+  const side = variant === "side";
+  const glowingSet = side ? GLOWING_SIDE : GLOWING_CENTRE;
+  const cells = Array.from({ length: COLS * (side ? 8 : ROWS) }, (_, q) => q);
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-      <div className="absolute left-1/2 top-[42%] h-[30rem] w-[52rem] max-w-[160vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-400/10 blur-3xl" />
-      <div className="hero-sheet-mask absolute inset-0">
+    <div aria-hidden className={`pointer-events-none absolute inset-0 -z-10 ${side ? "hidden md:block" : ""}`}>
+      {!side && <div className="absolute left-1/2 top-[42%] h-[30rem] w-[52rem] max-w-[160vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-400/10 blur-3xl" />}
+      <div className={`${side ? "hero-sheet-mask-side" : "hero-sheet-mask"} absolute inset-0`}>
         <div
           className="absolute left-1/2 top-0 grid -translate-x-1/2 border-l border-t border-white/[0.06]"
           style={{ gridTemplateColumns: `repeat(${COLS}, ${CELL_W}px)`, gridAutoRows: `${CELL_H}px` }}
         >
           {cells.map((q) => {
-            const glowing = GLOWING.has(q);
+            const glowing = glowingSet.has(q);
             const answer = q % 2 === 0 || glowing ? answerFor(q) : -1;
             return (
               <div key={q} className="relative flex items-center justify-center gap-1.5 border-b border-r border-white/[0.06]">

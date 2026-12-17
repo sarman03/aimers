@@ -22,7 +22,8 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
       <div className="theme-public">
       {announcement && <AnnouncementBar announcement={announcement} />}
       <Header />
-      <main id="main">{children}</main>
+      {/* overflow-x: clip (not hidden) so content sliding in from a side never makes the page scroll sideways, and sticky still works */}
+      <main id="main" className="overflow-x-clip">{children}</main>
       <Footer categories={categories} contact={contact} social={social} />
       {normalizeIndianNumber(whatsapp.number) && <WhatsAppButton number={whatsapp.number} messages={whatsapp.messages} />}
       </div>

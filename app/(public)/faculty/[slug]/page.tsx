@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { PageHero } from "@/components/ui/page-hero";
 import { getFaculty, listFaculty } from "@/lib/content/people";
 import { buildMetadata } from "@/lib/seo";
 import { Reveal } from "@/components/motion/motion";
@@ -39,35 +39,35 @@ export default async function FacultyProfilePage({ params }: PageProps<"/faculty
 
   return (
     <>
-      <section data-surface="dark" className="hero-backdrop py-14 text-white">
-        <Container className="flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
-          <Avatar name={f.name} photo={f.photo} size={128} className="ring-4 ring-gold-500/40" />
-          <div>
-            <h1 className="text-3xl font-extrabold text-white sm:text-4xl">{f.name}</h1>
-            {f.title && <p className="mt-1 font-medium text-gold-300">{f.title}</p>}
-            {f.subjectsAtAimers.length > 0 && (
-              <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
-                {f.subjectsAtAimers.map((s) => <Badge key={s} tone="gold">{s}</Badge>)}
-              </div>
-            )}
-          </div>
-        </Container>
-      </section>
-      <Container className="grid gap-10 py-12 lg:grid-cols-[1.5fr_1fr]">
+      <PageHero
+        title={f.name}
+        description={f.title || undefined}
+        crumbs={[{ label: "About us", href: "/about" }, { label: "Faculty", href: "/about#faculty" }, { label: f.name }]}
+        media={<Avatar name={f.name} photo={f.photo} size={128} className="ring-4 ring-gold-300/40" />}
+      >
+        {f.subjectsAtAimers.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {f.subjectsAtAimers.map((s) => (
+              <li key={s} className="rounded-full bg-white/[0.07] px-3.5 py-1.5 text-sm font-medium text-white ring-1 ring-inset ring-white/10">{s}</li>
+            ))}
+          </ul>
+        )}
+      </PageHero>
+      <Container className="grid gap-10 py-16 sm:py-20 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
         <Reveal from="left">
-          <h2 className="text-2xl font-bold">About</h2>
-          <p className="mt-4 whitespace-pre-line leading-relaxed text-slate-700">{f.bio}</p>
+          <h2 className="font-display text-3xl font-bold text-navy-900">About {f.name.split(" ")[0]}</h2>
+          <p className="mt-5 whitespace-pre-line text-[17px] leading-relaxed text-slate-700">{f.bio}</p>
         </Reveal>
         {facts.length > 0 && (
           <Reveal from="right" delay={0.08}>
-          <dl className="space-y-4 rounded-2xl border border-navy-100 p-6">
-            {facts.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</dt>
-                <dd className="mt-1 text-navy-900">{value}</dd>
-              </div>
-            ))}
-          </dl>
+            <dl className="divide-y divide-navy-100 rounded-[20px] bg-mist px-6 ring-1 ring-inset ring-navy-100">
+              {facts.map(([label, value]) => (
+                <div key={label} className="py-4">
+                  <dt className="text-sm text-slate-500">{label}</dt>
+                  <dd className="mt-1 font-medium text-navy-900">{value}</dd>
+                </div>
+              ))}
+            </dl>
           </Reveal>
         )}
       </Container>

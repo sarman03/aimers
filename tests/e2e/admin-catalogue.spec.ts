@@ -68,7 +68,8 @@ test("create a faculty profile with a photo", async () => {
   await expect(page.getByText("Created.")).toBeVisible();
 
   await page.goto("/about#faculty");
-  const img = page.getByRole("img", { name: FACULTY, exact: true });
+  // Scoped to the faculty grid: the About page can also show the first profile in its founder frame.
+  const img = page.locator("#faculty").getByRole("img", { name: FACULTY, exact: true });
   await expect(img).toBeVisible();
   await expect(img).toHaveAttribute("src", /media/);
 });

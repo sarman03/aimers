@@ -28,3 +28,5 @@ export * from "./material";
 export * from "./question";
 export * from "./question-history";
 export * from "./import-batch";
+export * from "./test";
+export * from "./attempt";

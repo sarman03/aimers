@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "primary" | "secondary" | "outline" | "outline-light" | "ghost";
+type Variant = "primary" | "secondary" | "outline" | "outline-light" | "ghost" | "cta" | "glass";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
@@ -11,6 +11,9 @@ const variants: Record<Variant, string> = {
   outline: "border border-navy-900 text-navy-900 hover:bg-navy-50",
   "outline-light": "border border-white/40 text-white hover:bg-white/10",
   ghost: "text-navy-900 hover:bg-navy-50",
+  // Public site: the gold call to action, and its quiet partner on dark surfaces.
+  cta: "gold-fill rounded-xl text-night shadow-[0_8px_24px_-8px_rgb(214_169_43/0.6),inset_0_1px_0_rgb(255_255_255/0.45)] hover:brightness-105 hover:shadow-[0_12px_32px_-8px_rgb(214_169_43/0.7),inset_0_1px_0_rgb(255_255_255/0.45)]",
+  glass: "rounded-xl bg-white/[0.07] text-white ring-1 ring-inset ring-white/20 backdrop-blur hover:bg-white/[0.12]",
 };
 
 const sizes: Record<Size, string> = {

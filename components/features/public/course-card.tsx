@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarClock, ShieldCheck } from "lucide-react";
 import { ExamIcon } from "@/components/features/public/exam-icon";
 import { discountPercent, formatINR, formatValidity } from "@/lib/format";
 import type { CourseSummary } from "@/lib/content/types";
@@ -8,50 +8,49 @@ import type { CourseSummary } from "@/lib/content/types";
 export function CourseCard({ course }: { course: CourseSummary }) {
   const discount = discountPercent(course.price, course.mrp);
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-gold-300 hover:shadow-xl hover:shadow-navy-900/10 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-navy-700">
-      <div aria-hidden className="hero-backdrop relative flex h-32 items-center justify-between overflow-hidden px-5">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-[20px] border border-navy-100 bg-white transition duration-300 hover:-translate-y-1 hover:border-gold-300 hover:shadow-[0_28px_56px_-28px_rgb(11_31_58/0.4)] has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-navy-700">
+      <div aria-hidden className="night relative flex h-28 items-end justify-between overflow-hidden px-5 pb-4">
         {course.thumbnail && (
           <>
             <Image src={course.thumbnail} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
-            <span className="absolute inset-0 bg-gradient-to-r from-navy-950/85 via-navy-950/50 to-transparent" />
+            <span className="absolute inset-0 bg-gradient-to-t from-night via-night/60 to-night/10" />
           </>
         )}
-        <span className="relative min-w-0"><span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-gold-300">Course</span><span className="block truncate font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">{course.category.shortName}</span></span>
-        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-gold-300 ring-1 ring-white/15 transition duration-300 group-hover:scale-105 group-hover:bg-gold-500 group-hover:text-navy-950">
-          <ExamIcon slug={course.category.slug} className="h-7 w-7" />
+        <span className="pointer-events-none absolute -right-2 -top-4 select-none whitespace-nowrap font-display text-[5rem] font-extrabold leading-none text-white/[0.05]">{course.category.shortName}</span>
+        <span className="relative inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-[13px] font-semibold text-white ring-1 ring-inset ring-white/15 backdrop-blur">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold-300 text-night">
+            <ExamIcon slug={course.category.slug} className="h-3.5 w-3.5" />
+          </span>
+          {course.category.shortName}
         </span>
+        {discount !== null && !course.isFree && (
+          <span className="relative rounded-full bg-emerald-400/15 px-2.5 py-1 text-[13px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-300/30">{discount}% off</span>
+        )}
       </div>
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-lg font-bold leading-snug">
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <h3 className="font-display text-xl font-bold leading-snug text-navy-900">
           <Link href={`/courses/${course.slug}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             <span className="relative">{course.title}</span>
           </Link>
         </h3>
-        <p className="mt-2 line-clamp-2 text-sm text-slate-600">{course.description}</p>
-        <div className="mb-5 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-slate-600">
-          <span className="inline-flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-gold-700" />{formatValidity(course.validityDays)}</span>
+        <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600">{course.description}</p>
+        <ul className="mb-6 mt-4 flex flex-wrap gap-2 text-[13px] font-medium text-slate-600">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1"><ShieldCheck aria-hidden className="h-3.5 w-3.5 text-navy-700" />{formatValidity(course.validityDays)}</li>
           {course.durationText && (
-            <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-gold-700" />{course.durationText}</span>
+            <li className="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1"><CalendarClock aria-hidden className="h-3.5 w-3.5 text-navy-700" />{course.durationText}</li>
           )}
-        </div>
-        <div className="mt-auto flex items-end justify-between border-t border-navy-50 pt-4">
-          <div>
-            {course.isFree ? (
-              <span className="text-xl font-extrabold text-emerald-700">Free</span>
-            ) : (
-              <div className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
-                {discount !== null && course.mrp !== null && (
-                  <>
-                    <span className="text-sm text-slate-500 line-through">{formatINR(course.mrp)}</span>
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-bold text-emerald-700">{discount}% off</span>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-          <span className="inline-flex items-center gap-1 text-sm font-semibold text-gold-700 transition-all group-hover:gap-2">
-            View <ArrowRight className="h-4 w-4" />
+        </ul>
+        <div className="mt-auto flex items-end justify-between gap-3 border-t border-navy-100/70 pt-4">
+          {course.isFree ? (
+            <span className="font-display text-2xl font-bold text-emerald-700">Free</span>
+          ) : (
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-display text-2xl font-bold text-navy-900">{formatINR(course.price)}</span>
+              {discount !== null && course.mrp !== null && <span className="text-sm text-slate-500 line-through">{formatINR(course.mrp)}</span>}
+            </span>
+          )}
+          <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-navy-900 text-white transition duration-300 group-hover:bg-gold-400 group-hover:text-night">
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </span>
         </div>
       </div>

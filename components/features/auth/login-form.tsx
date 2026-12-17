@@ -28,7 +28,7 @@ export function LoginForm() {
         <input name="email" type="email" autoComplete="email" required defaultValue={state.email} className="mt-1.5 block h-12 w-full rounded-xl border border-navy-200 px-4 text-navy-900" />
       </label>
       {state.error && <p role="alert" className="text-sm font-medium text-red-700">{state.error}</p>}
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>{pending ? "Sending…" : "Send code"}</Button>
+      <Button type="submit" variant="cta" size="lg" className="w-full" disabled={pending}>{pending ? "Sending…" : "Send code"}</Button>
       <p className="text-center text-sm text-slate-600">
         New to Aimers? <Link href="/register" className="font-semibold text-gold-700 hover:underline">Create an account</Link>
       </p>

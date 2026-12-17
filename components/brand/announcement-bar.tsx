@@ -6,7 +6,7 @@ import type { PublicAnnouncement } from "@/lib/content/announcements";
 export function AnnouncementBar({ announcement }: { announcement: PublicAnnouncement }) {
   const external = /^https?:\/\//i.test(announcement.linkUrl);
   return (
-    <div data-surface="dark" className="bg-navy-950 text-white">
+    <div data-surface="dark" className="border-b border-white/10 bg-night text-white">
       <p className="mx-auto max-w-7xl px-4 py-2.5 text-center text-sm leading-6">
         <Megaphone className="mr-2 inline h-4 w-4 -translate-y-px text-gold-300" aria-hidden />
         <span className="font-medium">{announcement.title}</span>

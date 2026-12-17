@@ -19,11 +19,13 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
 
   return (
     <MotionProvider>
+      <div className="theme-public">
       {announcement && <AnnouncementBar announcement={announcement} />}
       <Header />
       <main id="main">{children}</main>
       <Footer categories={categories} contact={contact} social={social} />
       {normalizeIndianNumber(whatsapp.number) && <WhatsAppButton number={whatsapp.number} messages={whatsapp.messages} />}
+      </div>
     </MotionProvider>
   );
 }

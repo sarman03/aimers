@@ -24,7 +24,7 @@ export function CodeStep({ email, next, notice, onChangeEmail }: { email: string
           <input name="otp" inputMode="numeric" autoComplete="one-time-code" pattern="\d{6}" maxLength={6} required autoFocus className={inputClass} />
         </label>
         {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
-        <Button type="submit" size="lg" className="w-full" disabled={verifying}>{verifying ? "Checking…" : "Verify and continue"}</Button>
+        <Button type="submit" variant="cta" size="lg" className="w-full" disabled={verifying}>{verifying ? "Checking…" : "Verify and continue"}</Button>
       </form>
       <div className="mt-4 flex items-center justify-between text-sm">
         <form action={resend}>

@@ -97,7 +97,7 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
       </div>
       {state.error && <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2">{state.error}</p>}
       <div className="sm:col-span-2">
-        <Button type="submit" size="lg" className="w-full" disabled={pending}>{pending ? "Creating account…" : "Create account"}</Button>
+        <Button type="submit" variant="cta" size="lg" className="w-full" disabled={pending}>{pending ? "Creating account…" : "Create account"}</Button>
         <p className="mt-4 text-center text-sm text-slate-600">
           Already registered? <Link href="/login" className="font-semibold text-gold-700 hover:underline">Log in</Link>
         </p>

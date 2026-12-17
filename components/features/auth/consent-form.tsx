@@ -13,7 +13,7 @@ export function ConsentForm({ token }: { token: string }) {
     <form action={action} className="space-y-3">
       <input type="hidden" name="token" value={token} />
       {state.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>I give my consent</Button>
+      <Button type="submit" variant="cta" size="lg" className="w-full" disabled={pending}>I give my consent</Button>
     </form>
   );
 }

@@ -1,21 +1,21 @@
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
-import { Reveal, Stagger, StaggerItem } from "@/components/motion/motion";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionTitle } from "@/components/public-ui/heading";
 import { CourseCard } from "@/components/features/public/course-card";
 import type { CourseSummary } from "@/lib/content/types";
 
 export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
   if (courses.length === 0) return null;
   return (
-    <section className="bg-navy-50/60 py-16 sm:py-24">
+    <section className="bg-mist py-20 sm:py-28">
       <Container>
-        <Reveal><SectionHeading eyebrow="Enrol now" title="Featured courses" description="Structured courses with live classes, study material and online tests." /></Reveal>
-        <Stagger className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {courses.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
-        </Stagger>
-        <div className="mt-10 text-center">
-          <ButtonLink href="/courses" variant="secondary" size="lg">View all courses</ButtonLink>
+        <SectionTitle
+          title="Featured courses"
+          description="Live classes, study material and online tests in one course, with access for the whole validity period."
+          action={<ButtonLink href="/courses" variant="secondary" className="rounded-xl">View all courses</ButtonLink>}
+        />
+        <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {courses.map((c) => <CourseCard key={c.id} course={c} />)}
         </div>
       </Container>
     </section>

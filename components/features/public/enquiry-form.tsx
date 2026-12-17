@@ -64,7 +64,7 @@ export function EnquiryForm({ source, defaultPurpose = "admission" }: { source: 
       {state.status === "error" && state.message && (
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{state.message}</p>
       )}
-      <Button type="submit" size="lg" disabled={pending} className="w-full sm:w-auto">
+      <Button type="submit" variant="cta" size="lg" disabled={pending} className="w-full sm:w-auto">
         {pending ? "Sending…" : "Send enquiry"}
       </Button>
     </form>

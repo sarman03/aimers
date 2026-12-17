@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { OG_IMAGE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
@@ -10,6 +10,9 @@ const jakarta = Plus_Jakarta_Sans({
   weight: ["500", "600", "700", "800"],
   display: "swap",
 });
+// The public site's typefaces (applied by .theme-public in the public layout; dashboards keep Inter and Jakarta).
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", weight: ["500", "600", "700", "800"], display: "swap" });
+const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
@@ -25,7 +28,7 @@ export const viewport: Viewport = { themeColor: "#0B1F3A" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${inter.variable} ${jakarta.variable} ${bricolage.variable} ${instrument.variable}`}>
       <body>
         <a
           href="#main"

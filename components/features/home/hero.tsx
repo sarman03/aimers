@@ -1,71 +1,74 @@
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { ExamIcon } from "@/components/features/public/exam-icon";
+import { AnswerSheet } from "@/components/public-ui/answer-sheet";
+import { FounderFrame } from "@/components/public-ui/founder-frame";
 import type { SiteContentMap } from "@/lib/content/site-content";
-import type { ExamCategorySummary } from "@/lib/content/types";
+import type { ExamCategorySummary, FacultySummary } from "@/lib/content/types";
 
-/** Splits the headline so its final word can carry the gold underline stroke. */
-function splitHeadline(headline: string): [string, string] {
-  const i = headline.trimEnd().lastIndexOf(" ");
-  return i === -1 ? ["", headline] : [headline.slice(0, i + 1), headline.slice(i + 1)];
-}
-
-// The hero is above the fold, so it animates with CSS (runs before hydration) rather than Motion.
+// Above the fold, so the entrance is CSS (it runs before hydration): text first, then the portrait, then the sheet.
 const enter = "motion-safe:animate-fade-up";
 
-export function Hero({ hero, categories }: { hero: SiteContentMap["hero"]; categories: ExamCategorySummary[] }) {
-  const [lead, last] = splitHeadline(hero.headline);
+type Props = { hero: SiteContentMap["hero"]; categories: ExamCategorySummary[]; founder: FacultySummary | null };
+
+export function Hero({ hero, categories, founder }: Props) {
   return (
-    <section data-surface="dark" className="hero-backdrop relative overflow-hidden text-white">
-      <Container className="relative grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-[1.25fr_1fr]">
+    <section data-surface="dark" className="night grain relative overflow-hidden text-white">
+      <Container className="relative grid items-center gap-14 pb-24 pt-10 sm:pb-28 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:gap-10 lg:pb-28 lg:pt-20">
         <div>
-          <p className={`${enter} inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] text-gold-300 ring-1 ring-white/15`}>
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold-300" />
-            {hero.eyebrow}
-          </p>
-          <h1 className={`${enter} mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-[3.5rem]`} style={{ animationDelay: "60ms" }}>
-            {lead}
-            <span className="relative inline-block whitespace-nowrap text-gold-300">
-              {last}
-              <svg aria-hidden viewBox="0 0 200 12" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full">
-                <path d="M2 9 C 50 3, 120 3, 198 7" pathLength={1} fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="1" className="motion-safe:animate-draw" />
-              </svg>
-            </span>
+          <h1 className={`${enter} max-w-[15ch] font-display text-[2.7rem] font-extrabold leading-[1.02] text-white sm:text-6xl lg:text-[4.4rem]`}>
+            {hero.headline}
           </h1>
-          <p className={`${enter} mt-6 max-w-xl text-base leading-relaxed text-navy-100 sm:text-lg`} style={{ animationDelay: "120ms" }}>{hero.description}</p>
-          <div className={`${enter} mt-8 flex flex-wrap gap-3`} style={{ animationDelay: "180ms" }}>
-            <ButtonLink href={hero.primaryCta.href} size="lg" className="w-full sm:w-auto">{hero.primaryCta.label} <ArrowRight className="h-5 w-5" /></ButtonLink>
-            <ButtonLink href={hero.secondaryCta.href} size="lg" variant="outline-light" className="w-full sm:w-auto">{hero.secondaryCta.label}</ButtonLink>
+          <p className={`${enter} mt-6 max-w-xl text-lg leading-relaxed text-navy-100/80`} style={{ animationDelay: "90ms" }}>
+            {hero.description}
+          </p>
+          <div className={`${enter} mt-9 flex flex-col gap-3 sm:flex-row`} style={{ animationDelay: "160ms" }}>
+            <ButtonLink href={hero.primaryCta.href} variant="cta" size="lg" className="h-13 px-7">
+              {hero.primaryCta.label} <ArrowRight aria-hidden className="h-5 w-5" />
+            </ButtonLink>
+            <ButtonLink href={hero.secondaryCta.href} variant="glass" size="lg" className="h-13 px-7">{hero.secondaryCta.label}</ButtonLink>
           </div>
-          <ul className={`${enter} mt-10 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/10 pt-6 sm:grid-cols-4`} style={{ animationDelay: "240ms" }}>
-            {hero.highlights.map((h) => (
-              <li key={h} className="flex items-start gap-2 text-sm leading-snug text-navy-100">
-                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gold-500/20"><Check className="h-3 w-3 text-gold-300" /></span>
-                {h}
-              </li>
-            ))}
-          </ul>
+          {categories.length > 0 && (
+            <nav aria-label="Exams" className={`${enter} mt-10`} style={{ animationDelay: "230ms" }}>
+              <p className="text-sm text-navy-100/60">Preparing for</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {categories.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`/exams/${c.slug}`}
+                      className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-white/[0.06] py-1.5 pl-2 pr-4 text-[15px] font-medium text-white ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.12] hover:ring-gold-300/40"
+                    >
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gold-300/15 text-gold-200 transition group-hover:bg-gold-300 group-hover:text-night">
+                        <ExamIcon slug={c.slug} className="h-4 w-4" />
+                      </span>
+                      {c.shortName || c.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
 
-        <div className={`${enter} rounded-3xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl shadow-navy-950/40 backdrop-blur sm:p-6`} style={{ animationDelay: "200ms" }}>
-          <p className="text-sm font-semibold uppercase tracking-wider text-gold-300">Prepare for</p>
-          <ul className="mt-4 space-y-2.5">
-            {categories.map((c) => {
-              return (
-                <li key={c.id}>
-                  <Link href={`/exams/${c.slug}`} className="group flex min-h-14 items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5 font-semibold text-white ring-1 ring-white/5 transition duration-200 hover:bg-white/10 hover:ring-gold-300/40">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gold-500/15 text-gold-300 transition group-hover:bg-gold-500 group-hover:text-navy-950">
-                      <ExamIcon slug={c.slug} className="h-5 w-5" />
-                    </span>
-                    <span className="flex-1 leading-snug">{c.name}</span>
-                    <ArrowRight aria-hidden className="h-4 w-4 text-gold-300 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="relative mx-auto w-full max-w-[21rem] sm:max-w-[26rem] lg:mr-0">
+          <div className={`${enter}`} style={{ animationDelay: "120ms" }}>
+            <FounderFrame person={founder} captionClassName="max-lg:top-0 max-lg:bottom-auto max-lg:bg-gradient-to-b max-lg:pt-5 max-lg:pb-16 lg:text-right" className="aspect-[4/5] w-full shadow-[0_40px_80px_-30px_rgb(0_0_0/0.7)]" />
+          </div>
+          <p
+            className={`${enter} absolute right-3 top-4 hidden lg:inline-flex items-center gap-2 rounded-full bg-night/80 px-3.5 py-2 text-[13px] font-medium text-white ring-1 ring-inset ring-white/15 backdrop-blur sm:-right-4`}
+            style={{ animationDelay: "350ms" }}
+          >
+            <span aria-hidden className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            Live classes on Google Meet
+          </p>
+          <div className={`${enter} absolute -bottom-16 left-1/2 w-[16rem] -translate-x-1/2 rotate-2 sm:w-[17rem] lg:-left-14 lg:translate-x-0 lg:-bottom-12 lg:w-[17.5rem] lg:-rotate-2`} style={{ animationDelay: "420ms" }}>
+            <AnswerSheet />
+          </div>
         </div>
       </Container>
     </section>

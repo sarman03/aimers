@@ -9,6 +9,12 @@ const MESSAGES: Record<string, string> = {
   archived: "Question archived. It no longer appears in the list or in new tests.",
   restored: "Question restored.",
   archived_used: "This question is used in a test, so it was archived instead of deleted.",
+  duplicated: "Copy made. It's a draft: check the window and batches, then publish.",
+  published: "Published. Students in its batches can see it now.",
+  unpublished: "Moved back to draft.",
+  closed: "Test closed. Nobody can start it now.",
+  reopened: "Test reopened.",
+  answers_released: "Answers released. Students can now see correct answers and explanations.",
   cancelled: "Class cancelled. Students in its batches see a notice and were emailed.",
 };
 

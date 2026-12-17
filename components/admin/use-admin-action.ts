@@ -38,7 +38,8 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     submitted.current = true;
-    const fd = new FormData(e.currentTarget);
+    // The clicked button's name and value are sent too, so one form can hold several actions (op=up, op=down…).
+    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     startTransition(() => dispatch(fd));
   };
   return { state, pending, fe: state.fieldErrors ?? {}, formProps: { ref, onSubmit } };

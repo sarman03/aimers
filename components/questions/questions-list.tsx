@@ -14,7 +14,14 @@ const fieldClass = "mt-1 h-11 w-full rounded-lg border border-navy-200 bg-white 
 type Option = { value: string; label: string };
 
 /** A plain GET form: filters live in the URL, so a filtered list can be bookmarked or exported. */
-export function QuestionFiltersForm({ base, filters, options }: { base: string; filters: QuestionFilters; options: QuestionFormOptions }) {
+export function QuestionFiltersForm({ base, filters, options, hidden = {}, archivedFilter = true }: {
+  base: string;
+  filters: QuestionFilters;
+  options: QuestionFormOptions;
+  /** Extra values kept in the URL, such as the test section a picker adds to. */
+  hidden?: Record<string, string>;
+  archivedFilter?: boolean;
+}) {
   const select = (name: keyof QuestionFilters, label: string, all: string, opts: Option[]) => (
     <div>
       <label htmlFor={`qf-${name}`} className="text-xs font-semibold uppercase tracking-wider text-slate-600">{label}</label>
@@ -27,8 +34,10 @@ export function QuestionFiltersForm({ base, filters, options }: { base: string; 
   // Chapters and topics are listed in full (with their subject or chapter) so the form works without JavaScript.
   const subjectName = new Map(options.subjects.map((s) => [s.value, s.label]));
   const chapterName = new Map(options.chapters.map((c) => [c.value, c.label]));
+  const clearHref = `${base}${Object.keys(hidden).length ? `?${new URLSearchParams(hidden)}` : ""}`;
   return (
     <form method="get" action={base} role="search" aria-label="Filter questions" className="mb-6 grid gap-3 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="sm:col-span-2">
         <label htmlFor="qf-q" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Search</label>
         <input id="qf-q" name="q" type="search" defaultValue={filters.q} placeholder="Words in the question, options or explanation" className={fieldClass} />
@@ -43,11 +52,13 @@ export function QuestionFiltersForm({ base, filters, options }: { base: string; 
         <label htmlFor="qf-from" className="text-xs font-semibold uppercase tracking-wider text-slate-600">Added on or after</label>
         <input id="qf-from" name="from" type="date" defaultValue={filters.from} className={fieldClass} />
       </div>
-      <label className="flex min-h-11 items-center gap-2 self-end text-sm font-medium text-navy-900">
-        <input type="checkbox" name="archived" value="1" defaultChecked={filters.archived} className="h-5 w-5 accent-navy-900" /> Show archived only
-      </label>
+      {archivedFilter ? (
+        <label className="flex min-h-11 items-center gap-2 self-end text-sm font-medium text-navy-900">
+          <input type="checkbox" name="archived" value="1" defaultChecked={filters.archived} className="h-5 w-5 accent-navy-900" /> Show archived only
+        </label>
+      ) : <span className="hidden lg:block" />}
       <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-2 lg:justify-end">
-        <Link href={base} className={buttonClasses({ variant: "ghost" })}>Clear</Link>
+        <Link href={clearHref} className={buttonClasses({ variant: "ghost" })}>Clear</Link>
         <button type="submit" className={buttonClasses({ variant: "secondary" })}>Apply filters</button>
       </div>
     </form>

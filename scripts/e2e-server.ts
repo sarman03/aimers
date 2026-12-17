@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import { Batch, Course, Enrolment } from "@/lib/db/models";
+import { Batch, Course, Enrolment, Question, Subject } from "@/lib/db/models";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
 import { seedUser } from "@/lib/seed/seed-users";
@@ -18,6 +18,28 @@ async function enrolForE2E(email: string, courseSlug: string) {
     student: user!._id, course: course!._id, batch: batch!._id, status: "active", source: "admin_grant",
     validFrom: new Date(), validUntil: new Date(Date.now() + 365 * 86_400_000),
   });
+}
+
+/** Six Biology questions for exams.spec.ts: option "Right answer N" is correct, the others are "Wrong answer N…". */
+async function seedExamQuestions(authorEmail: string) {
+  const author = await mongoose.connection.db!.collection("users").findOne({ email: authorEmail });
+  const biology = await Subject.findOne({ name: "Biology" }).lean();
+  for (let n = 1; n <= 6; n++) {
+    await Question.create({
+      text: `E2E exam question ${n}: pick the right answer.`,
+      options: [
+        { id: `r${n}`, text: `Right answer ${n}` },
+        { id: `wa${n}`, text: `Wrong answer ${n}a` },
+        { id: `wb${n}`, text: `Wrong answer ${n}b` },
+        { id: `wc${n}`, text: `Wrong answer ${n}c` },
+      ],
+      correctOptionId: `r${n}`,
+      explanation: `Because ${n} is right.`,
+      subject: biology!._id,
+      difficulty: "easy",
+      createdBy: author!._id,
+    });
+  }
 }
 
 async function main() {
@@ -40,6 +62,10 @@ async function main() {
   await seedUser({ email: "materials-outsider@example.com", name: "Om Outsider", role: "student" }); // used only by materials.spec.ts
   await enrolForE2E("materials-student@example.com", "university-entrance-foundation-2027");
   await seedUser({ email: "questions-admin@example.com", name: "Quentin Admin", role: "admin" }); // used only by questions.spec.ts
+  await seedUser({ email: "tests-admin@example.com", name: "Tara Admin", role: "admin" }); // used only by exams.spec.ts
+  await seedUser({ email: "tests-student@example.com", name: "Tanvi Student", role: "student" }); // used only by exams.spec.ts
+  await enrolForE2E("tests-student@example.com", "university-entrance-foundation-2027");
+  await seedExamQuestions("tests-admin@example.com");
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

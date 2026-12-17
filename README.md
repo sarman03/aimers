@@ -83,9 +83,9 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 Every change made in the admin panel is recorded in the audit log (`auditlogs`).
 
 ## Dashboards
-**Students** (`/student`): the home page shows the next live class with its Join button, the latest announcements, course expiry warnings and links. Other pages: My courses, Classes (Upcoming, Next 7 days and Past, grouped by day), Announcements, Study material, Payments and Support (WhatsApp, the contact form and feedback).
+**Students** (`/student`): the home page shows the next live class with its Join button, the latest announcements, course expiry warnings and links. Other pages: My courses, Classes (Upcoming, Next 7 days and Past, grouped by day), Tests and results, Announcements, Study material, Payments and Support (WhatsApp, the contact form and feedback).
 
-**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material lets them upload PDFs for their own batches and subjects, and Question bank lets them write and import questions in the subjects they teach. Tests arrive in the next step.
+**Teachers** (`/teacher`): their batches with subjects and active student counts, and upcoming classes. Classes has the full schedule (read-only) with "Open meeting". Study material lets them upload PDFs for their own batches and subjects, Question bank lets them write and import questions in the subjects they teach, and Tests lets them build tests for their batches and see results.
 
 **Emails about class changes** are sent one by one as they happen. Gmail allows about 500 recipients a day; step 10 adds a queue with a daily cap for larger batches.
 
@@ -101,11 +101,21 @@ Admins (`/admin/materials`) and teachers (`/teacher/materials`) upload PDFs: not
 Admins (`/admin/questions`) and teachers (`/teacher/questions`) write multiple-choice questions: 2 to 6 options with one correct answer, an optional explanation, images on the question and on each option, a subject (plus optional exam, chapter and topic), a difficulty, and default marks and negative marks.
 
 - **Text and images:** question text is plain text with line breaks. Put formulas and diagrams in an image. Images get an unguessable link, so test questions can't be found before a test opens.
-- **Versions:** every saved change increases the version and keeps the previous one under "Earlier versions". Tests (next step) copy the version they're built with, so later edits never change a published test.
+- **Versions:** every saved change increases the version and keeps the previous one under "Earlier versions". Tests copy the version they're built with, so later edits never change a published test.
 - **Archive and delete:** archived questions leave the list and can't be added to new tests, and they can be restored. A question used in a test is archived instead of deleted.
 - **Teachers** see and edit questions only in subjects they're assigned to, and can archive or delete only questions they wrote.
 - **Import** (CSV or Excel, up to 1,000 questions per file): columns `exam, subject, chapter, topic, difficulty, question, option_a … option_f, correct, explanation, marks, negative_marks, image_url`. `correct` is a letter. Headers can use any case or spaces. A preview lists each row's problems before anything is saved, and rows with problems are skipped. Subjects and exams must already exist. Missing chapters and topics are created only if you tick the box. Download the template from the import page.
 - **Export** downloads the filtered list in the same format (CSV or Excel), so a file can be exported, corrected and imported again. Option images aren't part of the file.
+
+## Tests
+Admins (`/admin/tests`) and teachers (`/teacher/tests`) build multiple-choice tests from the question bank; students take them at `/student/tests`.
+
+- **Building:** set the details (type, batches or free, duration 5–300 minutes, attempts allowed, optional window and pass mark, shuffling, and when answers are shown), then add sections with their own marking (for example +4 / −1). Add questions by ticking them in the bank, or at random by subject, chapter, topic and difficulty. Each question can be moved, removed, or swapped for an unused one of the same subject, chapter and difficulty.
+- **Publishing** copies every question as it is at that moment, so later edits in the bank never change a published test. Archived or deleted questions must be swapped out first. A published test can go back to draft only until someone attempts it; after that, close it and duplicate it. Closed tests take no new attempts, but attempts already running can finish.
+- **Who can do what:** teachers make tests only for their batches, from the subjects they teach, and change only tests they made. They can view, duplicate and see results of other tests for their batches. Admins can do everything.
+- **Taking a test:** the exam screen (`/exam/<attempt>`) has no site menus. The server keeps the time: the deadline is the start time plus the duration, or the window end if that comes first. Each answer saves straight away; if the connection drops, answers are kept on the device and sent when it comes back, and a reload or a second device continues the same attempt. The palette shows not visited, not answered, answered, marked, and answered and marked; on phones it opens as a drawer. Warnings come at 5 minutes and 1 minute, and the test submits itself at zero.
+- **Results:** the score, right/wrong/skipped counts, time taken and breakdowns by section, subject and chapter are shown straight after submitting. Correct answers and explanations follow the test's setting: straight away, after the window closes, or when staff press "Release answers". Staff see every attempt with averages and the highest and lowest scores.
+- **Time limits are enforced on the server.** Saves are accepted up to 15 seconds past the deadline to cover the network trip. Any attempt opened after its deadline is submitted at once, and a scheduled function (`netlify/functions/exam-sweep.mts`) submits anything left over every 5 minutes through `POST /api/cron/exam-sweep`, protected by `CRON_SECRET`.
 
 ## Payments
 **Test mode (now):** payments are simulated. "Buy Now" opens `/student/checkout/<course>`, the student picks a batch and presses Pay, and the payment always succeeds. No money moves, and every checkout says so. Everything after the payment is real: the payment record, the enrolment and its validity, the receipt number (`AIM-<year>-00001`), the confirmation email, My courses and Payment history.
@@ -121,8 +131,9 @@ Admins (`/admin/questions`) and teachers (`/teacher/questions`) write multiple-c
 2. Set environment variables: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` (both the site URL, e.g. `https://aimers.in`), `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS` and `EMAIL_FROM`. Without the SMTP variables, production refuses to send email, so login codes would fail.
 3. In MongoDB Atlas → Network Access, allow `0.0.0.0/0` (Netlify has no fixed IPs) and use a strong, database-specific user.
 4. Create the study-material bucket in Cloudflare R2 (keep it **private**; no public access or custom domain). Create an R2 API token with Object Read & Write on that bucket only, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Under the bucket's CORS policy, allow `PUT` and `GET` from the site's origin with the `Content-Type` header, so browsers can upload directly. Production refuses to start uploads without these variables.
-5. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
-6. Keep an eye on Netlify's monthly credits on the free plan.
+5. Set `CRON_SECRET` to a long random string (for example `openssl rand -hex 32`). The scheduled exam sweep sends it to the app; without it the sweep is refused, and expired attempts are only submitted when someone next opens them.
+6. Run `npm run seed` once against the production database (with `SEED_ADMIN_EMAIL` set, to create the first admin) before the first deploy.
+7. Keep an eye on Netlify's monthly credits on the free plan.
 
 ## Content
 All website content is edited in `/admin` (see above). Only the legal pages (privacy, terms, refund policy) are still edited in code.

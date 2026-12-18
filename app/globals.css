@@ -192,6 +192,10 @@
 
 /* Unlayered on purpose so it beats the `bottom-5` utility on the button:
    keeps the floating WhatsApp button above the mobile buy bar. */
+/* Netlify's free plan adds a "Powered by Netlify" badge: a 92px-high frame (#nl-badge-frame) in the bottom-right
+   corner. While it is on the page, lift the WhatsApp button above it; Netlify removes the frame when a visitor hides
+   the badge, and the button drops back. 6.5rem also clears the mobile buy bar, so the two rules never fight. */
+html:has(#nl-badge-frame) .whatsapp-fab { bottom: 6.5rem; }
 @media (width < 64rem) {
   body:has([data-mobile-cta]) .whatsapp-fab { bottom: 6.5rem; }
   body:has([data-mobile-cta]) main { padding-bottom: 5.5rem; }

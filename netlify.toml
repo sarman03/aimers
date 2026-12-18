@@ -4,3 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # BETTER_AUTH_URL is the public site address (the same value as NEXT_PUBLIC_SITE_URL), which pages print in their
+  # canonical and share links. It is not a secret, so Netlify's secrets scan must not fail the build when it finds it.
+  # Real secrets (BETTER_AUTH_SECRET, MONGODB_URI, SMTP_PASS, CRON_SECRET, R2 keys) are still scanned.
+  SECRETS_SCAN_OMIT_KEYS = "BETTER_AUTH_URL"

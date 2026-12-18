@@ -17,7 +17,7 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
   for (const c of courses) counts.set(c.category.slug, (counts.get(c.category.slug) ?? 0) + 1);
   const [lead, ...rest] = categories;
   return (
-    <section className="py-20 sm:py-28">
+    <section className="bg-mist py-20 sm:py-28">
       <Container>
         <SectionTitle title="Courses & examinations" description="Choose your exam to see its courses, batches and free resources." />
         <Stagger className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
@@ -62,7 +62,7 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
             <StaggerItem>
             <Link
               href="/#enquiry"
-              className="group flex h-full flex-col justify-between rounded-[20px] bg-mist p-6 ring-1 ring-inset ring-navy-100 transition hover:ring-gold-300"
+              className="group flex h-full flex-col justify-between rounded-[20px] bg-white p-6 ring-1 ring-inset ring-navy-100 transition hover:ring-gold-300"
             >
               <MessageCircleQuestion aria-hidden className="h-7 w-7 text-navy-700" />
               <span>

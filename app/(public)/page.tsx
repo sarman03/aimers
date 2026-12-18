@@ -43,9 +43,9 @@ export default async function HomePage() {
       <JsonLd data={organizationJsonLd()} />
       <Hero hero={hero} categories={categories} />
       <ExamStrip categories={categories} highlights={hero.highlights} />
-      <ExamCategories categories={categories} courses={courses} />
       <FeaturedCourses courses={courses.slice(0, 6)} />
       <HowItWorks />
+      <ExamCategories categories={categories} courses={courses} />
       <WhyChoose content={whyChoose} />
       <AboutPreview about={about} visionMission={visionMission} founder={founder} counts={counts} />
       <FacultyPreview faculty={team.slice(0, 5)} />

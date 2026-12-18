@@ -1,6 +1,6 @@
 # Aimers by Armaan Sood
 
-Online coaching platform for PAU CET, PPMET, university entrance and agriculture competitive examinations.
+Online coaching platform for PAU CET, BSET, PPMET and nursing entrance examinations.
 
 - Design: [`docs/superpowers/specs/2026-12-16-aimers-platform-design.md`](docs/superpowers/specs/2026-12-16-aimers-platform-design.md)
 - Plans: [`docs/superpowers/plans/`](docs/superpowers/plans/)

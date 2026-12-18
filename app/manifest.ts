@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: SITE_NAME,
     short_name: "Aimers",
-    description: "Online coaching for PAU CET, PPMET, university entrance and agriculture competitive examinations.",
+    description: "Online coaching for PAU CET, BSET, PPMET and nursing entrance examinations.",
     start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",

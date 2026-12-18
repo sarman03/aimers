@@ -19,7 +19,7 @@ export function Receipt({ r }: { r: ReceiptData }) {
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-navy-100 pb-6">
         <div>
           <p className="text-xl font-extrabold text-navy-900">Aimers <span className="text-gold-700">by Armaan Sood</span></p>
-          <p className="mt-1 text-sm text-slate-600">Coaching for PAU CET, PPMET and agriculture entrance exams</p>
+          <p className="mt-1 text-sm text-slate-600">Coaching for PAU CET, BSET, PPMET and nursing entrance exams</p>
         </div>
         <div className="text-right">
           <h1 id="receipt-title" className="text-2xl font-extrabold text-navy-900">Payment receipt</h1>

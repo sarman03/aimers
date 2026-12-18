@@ -55,7 +55,7 @@ export function Footer({ categories, contact, social }: Props) {
           <div>
             <Logo variant="light" size="lg" />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-navy-100/70">
-              Online coaching for PAU CET, PPMET, university entrance and agriculture competitive examinations.
+              Online coaching for PAU CET, BSET, PPMET and nursing entrance examinations.
             </p>
             {socials.length > 0 && (
               <ul className="mt-5 flex flex-wrap gap-2 text-sm">

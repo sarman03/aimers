@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const SITE_NAME = "Aimers by Armaan Sood";
-const DEFAULT_TITLE = `${SITE_NAME} — Online Coaching for PAU CET, PPMET & Agriculture Exams`;
+const DEFAULT_TITLE = `${SITE_NAME} — Online Coaching for PAU CET, BSET, PPMET & Nursing`;
 const DEFAULT_DESCRIPTION =
-  "Live online classes, study material and an integrated online test series for PAU CET, PPMET, university entrance and agriculture competitive examinations.";
+  "Live online classes, study material and an integrated online test series for PAU CET, BSET, PPMET and nursing entrance examinations.";
 
 /** The link preview picture (WhatsApp, Facebook, X…): the logo on navy, 1200×630. */
 export const OG_IMAGE = { url: "/brand/og.png", width: 1200, height: 630, alt: SITE_NAME };

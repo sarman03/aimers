@@ -16,8 +16,8 @@ const instrument = Instrument_Sans({ subsets: ["latin"], variable: "--font-instr
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
-  title: { default: `${SITE_NAME} — Online Coaching for PAU CET, PPMET & Agriculture Exams`, template: `%s | ${SITE_NAME}` },
-  description: "Live online classes, study material and an integrated online test series for PAU CET, PPMET, university entrance and agriculture competitive examinations.",
+  title: { default: `${SITE_NAME} — Online Coaching for PAU CET, BSET, PPMET & Nursing`, template: `%s | ${SITE_NAME}` },
+  description: "Live online classes, study material and an integrated online test series for PAU CET, BSET, PPMET and nursing entrance examinations.",
   applicationName: SITE_NAME,
   appleWebApp: { title: "Aimers", capable: true, statusBarStyle: "default" },
   openGraph: { siteName: SITE_NAME, locale: "en_IN", type: "website", images: [OG_IMAGE] },

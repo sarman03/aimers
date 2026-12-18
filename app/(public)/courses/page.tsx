@@ -12,7 +12,7 @@ import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({
   title: "All Courses",
-  description: "Online courses for PAU CET, PPMET, university entrance and agriculture competitive examinations.",
+  description: "Online courses for PAU CET, BSET, PPMET and nursing entrance examinations.",
   path: "/courses",
 });
 

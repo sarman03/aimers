@@ -25,7 +25,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
     eyebrow: "Aimers by Armaan Sood",
     headline: "Aim higher. Crack your entrance exam with confidence.",
     description:
-      "Live online classes, structured study material and a full online test series for PAU CET, PPMET, university entrance and agriculture competitive examinations.",
+      "Live online classes, structured study material and a full online test series for PAU CET, BSET, PPMET and nursing entrance examinations.",
     primaryCta: { label: "Explore Courses", href: "/courses" },
     secondaryCta: { label: "Register Now", href: "/register" },
     highlights: ["Live interactive classes", "Chapter-wise & full-length tests", "Instant results & analysis", "1-year course access"],
@@ -33,7 +33,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentMap = {
   about: {
     title: "About Aimers",
     intro:
-      "Aimers by Armaan Sood is an online learning platform dedicated to helping students prepare for agriculture and university entrance examinations with clarity, discipline and confidence.",
+      "Aimers by Armaan Sood is an online learning platform dedicated to helping students prepare for PAU CET, BSET, PPMET and nursing entrance examinations with clarity, discipline and confidence.",
     sections: [
       { title: "Our educational philosophy", body: "We believe every student can succeed with the right guidance, consistent practice and honest feedback. Concepts come first; shortcuts come after understanding." },
       { title: "Our teaching methodology", body: "Structured live classes, chapter-wise practice, regular tests and performance analysis work together so that students always know what to study next and why." },

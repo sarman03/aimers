@@ -48,7 +48,7 @@ export default async function HomePage() {
       <HowItWorks />
       <WhyChoose content={whyChoose} />
       <AboutPreview about={about} visionMission={visionMission} founder={founder} counts={counts} />
-      <FacultyPreview faculty={team.slice(0, 4)} />
+      <FacultyPreview faculty={team.slice(0, 5)} />
       <FreeResourcesPreview resources={resources.slice(0, 4)} />
       <FaqPreview faqs={faqs.slice(0, 4)} />
       <EnquirySection contact={contact} />

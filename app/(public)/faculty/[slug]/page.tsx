@@ -43,7 +43,7 @@ export default async function FacultyProfilePage({ params }: PageProps<"/faculty
         title={f.name}
         description={f.title || undefined}
         crumbs={[{ label: "About us", href: "/about" }, { label: "Faculty", href: "/about#faculty" }, { label: f.name }]}
-        media={<Avatar name={f.name} photo={f.photo} size={128} className="ring-4 ring-gold-300/40" />}
+        media={<Avatar name={f.name} photo={f.photo} size={f.photo ? 240 : 128} className={f.photo ? "rounded-[28px] ring-1 ring-white/15" : "ring-4 ring-gold-300/40"} />}
       >
         {f.subjectsAtAimers.length > 0 && (
           <ul className="flex flex-wrap gap-2">

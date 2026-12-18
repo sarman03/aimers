@@ -71,7 +71,7 @@ export default async function AboutPage() {
         <section id="faculty" aria-labelledby="faculty-heading" className="scroll-mt-24 py-20 sm:py-28">
           <Container>
             <SectionTitle id="faculty-heading" title="Our faculty" description="Qualified, experienced teachers who know your examination inside out." />
-            <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {faculty.map((f) => <StaggerItem key={f.id} className="h-full"><FacultyCard faculty={f} /></StaggerItem>)}
             </Stagger>
           </Container>

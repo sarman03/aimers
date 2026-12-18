@@ -12,7 +12,7 @@ export function FacultyPreview({ faculty }: { faculty: FacultySummary[] }) {
     <section className="bg-mist py-20 sm:py-28">
       <Container>
         <SectionTitle title="Meet our faculty" action={<ButtonLink href="/about#faculty" variant="outline" className="rounded-xl">View all faculty</ButtonLink>} />
-        <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {faculty.map((f) => <StaggerItem key={f.id} className="h-full"><FacultyCard faculty={f} /></StaggerItem>)}
         </Stagger>
       </Container>

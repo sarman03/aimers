@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
-import { Batch, Course, Enrolment, EnrolmentRequest, ExamCategory } from "@/lib/db/models";
+import { Batch, Course, EmailQueue, Enrolment, EnrolmentRequest, ExamCategory, SiteContent } from "@/lib/db/models";
 import { countNewRequests, getEnrolView, listRequestsAdmin, markRequestsActivated, recordEnrolmentRequest, setRequestStatus } from "@/lib/enrolments/requests";
 
 beforeAll(startTestDB);
@@ -51,6 +51,21 @@ describe("enrolment requests", () => {
     expect(await countNewRequests()).toBe(1);
     await recordEnrolmentRequest(studentId, "not-an-id");
     expect(await EnrolmentRequest.countDocuments()).toBe(1);
+  });
+
+  it("emails the team once per request, not for repeat presses", async () => {
+    const { studentId, courseId } = await setup();
+    await SiteContent.create({ key: "contact", data: { email: "team@x.com" } });
+    await recordEnrolmentRequest(studentId, courseId);
+    await recordEnrolmentRequest(studentId, courseId);
+    const sent = await EmailQueue.find({ kind: "team_enrolment" }).lean();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: "team@x.com", subject: "New enrolment request: Asha Rani, PAU CET & BSET Course 2027" });
+    expect(sent[0].text).toMatch(/Mobile: 9812345678[\s\S]*admin\/enrolments/);
+    expect(sent[0].text).toContain("Under 18");
+    await markRequestsActivated(studentId, [courseId]);
+    await recordEnrolmentRequest(studentId, courseId);
+    expect(await EmailQueue.countDocuments({ kind: "team_enrolment" })).toBe(2);
   });
 
   it("lists requests for admins with a guardian reminder, and dismisses them", async () => {

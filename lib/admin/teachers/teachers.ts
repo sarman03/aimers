@@ -3,6 +3,9 @@ import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Faculty, Subject, TeacherAssignment } from "@/lib/db/models";
+import { enqueueEmails } from "@/lib/email/queue";
+import { teacherWelcomeEmail } from "@/lib/email/templates";
+import { absoluteUrl } from "@/lib/seo";
 import type { Actor } from "../actor";
 import { FieldError, NotFoundError } from "../errors";
 import { objectId, objectIdList, requiredText } from "../form-data";
@@ -106,6 +109,9 @@ export async function createTeacher(input: TeacherInput, actor: Actor): Promise<
   const id = await createAccount({ email: input.email, name: input.name, role: "teacher" }, actor);
   if (input.facultyId) await usersCollection().updateOne({ _id: oid(id) }, { $set: { faculty: oid(input.facultyId) } });
   await audit(actor, "created", id, { faculty: input.facultyId });
+  await enqueueEmails([{ kind: "teacher_welcome", to: input.email, ...teacherWelcomeEmail({ teacherName: input.name, email: input.email, link: absoluteUrl("/login") }) }]).catch((err) =>
+    console.error("teacher email could not be queued", err),
+  );
   return id;
 }
 

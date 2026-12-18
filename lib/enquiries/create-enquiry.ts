@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { connectDB } from "@/lib/db/connect";
 import { Enquiry } from "@/lib/db/models";
+import { alertTeam } from "@/lib/email/team";
+import { enquiryAlert } from "@/lib/email/templates";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { absoluteUrl } from "@/lib/seo";
+import { ENQUIRY_PURPOSE_LABELS } from "./purposes";
 import { enquirySchema, type EnquiryInput } from "./schema";
 
 export type CreateEnquiryResult =
@@ -26,5 +30,9 @@ export async function createEnquiry(raw: unknown, ctx: { ip: string }): Promise<
   if (!(await checkRateLimit(`enquiry:${ctx.ip}`, limit, 3600))) return { ok: false, reason: "rate_limited" };
 
   await Enquiry.create({ ...parsed.data, email: parsed.data.email ?? null });
+  const { name, mobile, email, purpose, message } = parsed.data;
+  await alertTeam("team_enquiry", enquiryAlert({
+    name, mobile, email: email ?? "", purpose: ENQUIRY_PURPOSE_LABELS[purpose], message: message ?? "", link: absoluteUrl("/admin/enquiries"),
+  }));
   return { ok: true };
 }

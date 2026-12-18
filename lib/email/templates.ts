@@ -1,39 +1,30 @@
-import type { OutgoingEmail } from "./send";
+import { renderEmail, type Template } from "./layout";
 
-type Template = Omit<OutgoingEmail, "to">;
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-}
-
-function layout(body: string): string {
-  return `<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#0b1f3a">
-<p style="font-size:20px;font-weight:bold;margin:0 0 16px">Aimers <span style="color:#836715">by Armaan Sood</span></p>
-${body}
-<p style="font-size:12px;color:#64748b;margin-top:32px">If you did not expect this email, you can ignore it.</p></div>`;
-}
+const dear = (name: string) => `Dear ${name},`;
 
 export function otpEmail(otp: string): Template {
-  return {
+  return renderEmail({
     subject: "Your Aimers verification code",
-    text: `Your Aimers verification code is ${otp}. It is valid for 10 minutes. Do not share it with anyone.`,
-    html: layout(`<p>Your verification code is</p>
-<p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:8px 0">${escapeHtml(otp)}</p>
-<p>It is valid for 10 minutes. Do not share it with anyone.</p>`),
-  };
+    preview: "Use this code to log in. It is valid for 10 minutes.",
+    heading: "Your verification code",
+    paragraphs: ["Enter this code on the Aimers website to log in:"],
+    code: otp,
+    after: ["It is valid for 10 minutes. Do not share it with anyone."],
+  });
 }
 
 export function guardianConsentEmail(args: { guardianName: string; studentName: string; link: string }): Template {
-  const g = escapeHtml(args.guardianName);
-  const s = escapeHtml(args.studentName);
-  return {
+  return renderEmail({
     subject: `Please confirm ${args.studentName}'s Aimers account`,
-    text: `Dear ${args.guardianName},\n\n${args.studentName} has registered on Aimers and gave your email as their parent or guardian. Because they are under 18, we need your consent before they can buy a course.\n\nOpen this link to review and confirm: ${args.link}\n\nThe link is valid for 7 days.`,
-    html: layout(`<p>Dear ${g},</p>
-<p>${s} has registered on Aimers and gave your email as their parent or guardian. Because they are under 18, we need your consent before they can buy a course.</p>
-<p><a href="${escapeHtml(args.link)}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">Review and confirm</a></p>
-<p>The link is valid for 7 days.</p>`),
-  };
+    preview: `${args.studentName} is under 18, so we need your consent.`,
+    heading: "We need your consent",
+    greeting: dear(args.guardianName),
+    paragraphs: [
+      [{ b: args.studentName }, " has registered on Aimers and gave your email as their parent or guardian. Because they are under 18, we need your consent before they can buy a course."],
+    ],
+    button: { href: args.link, label: "Review and confirm" },
+    after: ["The link is valid for 7 days."],
+  });
 }
 
 export function paymentConfirmationEmail(args: {
@@ -45,15 +36,28 @@ export function paymentConfirmationEmail(args: {
   validUntil: string;
   link: string;
 }): Template {
-  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(v)])) as typeof args;
-  return {
+  return renderEmail({
     subject: `You're enrolled: ${args.courseTitle}`,
-    text: `Dear ${args.studentName},\n\nYour payment of ${args.amount} was received and your course is active.\n\nCourse: ${args.courseTitle}\nBatch: ${args.batchName}\nReceipt: ${args.receiptNo}\nValid until: ${args.validUntil}\n\nOpen your course: ${args.link}`,
-    html: layout(`<p>Dear ${e.studentName},</p>
-<p>Your payment of <strong>${e.amount}</strong> was received and your course is active.</p>
-<p>Course: <strong>${e.courseTitle}</strong><br>Batch: ${e.batchName}<br>Receipt: ${e.receiptNo}<br>Valid until: ${e.validUntil}</p>
-<p><a href="${e.link}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">Open my course</a></p>`),
-  };
+    preview: `Your payment of ${args.amount} was received and your course is active.`,
+    heading: "You're enrolled",
+    greeting: dear(args.studentName),
+    paragraphs: [["Your payment of ", { b: args.amount }, " was received and your course is active."]],
+    details: [["Course", args.courseTitle], ["Batch", args.batchName], ["Receipt", args.receiptNo], ["Valid until", args.validUntil]],
+    button: { href: args.link, label: "Open my course" },
+  });
+}
+
+export function accessGrantedEmail(args: { studentName: string; courses: { title: string; batchName: string; validUntil: string }[]; link: string }): Template {
+  const one = args.courses.length === 1;
+  return renderEmail({
+    subject: one ? `Your course is active: ${args.courses[0].title}` : "Your Aimers courses are active",
+    preview: one ? "The Aimers team has given you access." : `The Aimers team has given you access to ${args.courses.length} courses.`,
+    heading: one ? "Your course is active" : "Your courses are active",
+    greeting: dear(args.studentName),
+    paragraphs: [`The Aimers team has given you access to ${one ? "this course" : "these courses"}. There is nothing to pay.`],
+    details: args.courses.map((c) => [c.title, `${c.batchName}\nUntil ${c.validUntil}`]),
+    button: { href: args.link, label: one ? "Open my course" : "Open my dashboard" },
+  });
 }
 
 export function classChangedEmail(args: {
@@ -65,71 +69,117 @@ export function classChangedEmail(args: {
   reason?: string;
   link: string;
 }): Template {
-  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(String(v ?? ""))])) as Record<keyof typeof args, string>;
-  const what = args.kind === "cancelled" ? "has been cancelled" : `has moved to ${args.newTime}`;
-  const reason = args.reason ? `\nReason: ${args.reason}` : "";
-  return {
-    subject: args.kind === "cancelled" ? `Class cancelled: ${args.classTitle}` : `Class rescheduled: ${args.classTitle}`,
-    text: `Dear ${args.studentName},\n\nYour live class "${args.classTitle}" (was ${args.oldTime}) ${what}.${reason}\n\nSee your timetable: ${args.link}`,
-    html: layout(`<p>Dear ${e.studentName},</p>
-<p>Your live class <strong>${e.classTitle}</strong> (was ${e.oldTime}) ${args.kind === "cancelled" ? "has been <strong>cancelled</strong>" : `has moved to <strong>${e.newTime}</strong>`}.</p>
-${args.reason ? `<p>Reason: ${e.reason}</p>` : ""}
-<p><a href="${e.link}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">See my timetable</a></p>`),
-  };
+  const cancelled = args.kind === "cancelled";
+  return renderEmail({
+    subject: `Class ${args.kind}: ${args.classTitle}`,
+    preview: cancelled ? `The class on ${args.oldTime} will not take place.` : `New time: ${args.newTime}`,
+    heading: cancelled ? "Class cancelled" : "Class rescheduled",
+    greeting: dear(args.studentName),
+    paragraphs: [
+      cancelled
+        ? ["Your live class ", { b: args.classTitle }, ` (was ${args.oldTime}) has been cancelled.`]
+        : ["Your live class ", { b: args.classTitle }, ` (was ${args.oldTime}) has moved to `, { b: args.newTime ?? "" }, "."],
+    ],
+    details: [["Reason", args.reason]],
+    button: { href: args.link, label: "See my timetable" },
+  });
 }
 
-const button = (href: string, label: string) =>
-  `<p><a href="${escapeHtml(href)}" style="display:inline-block;background:#c9a227;color:#071428;padding:12px 20px;border-radius:8px;font-weight:bold;text-decoration:none">${escapeHtml(label)}</a></p>`;
-
 export function welcomeEmail(args: { studentName: string; link: string }): Template {
-  const n = escapeHtml(args.studentName);
-  return {
+  return renderEmail({
     subject: "Welcome to Aimers",
-    text: `Dear ${args.studentName},\n\nWelcome to Aimers by Armaan Sood. Your account is ready.\n\nFrom your dashboard you can browse courses, join live classes, download study material and take tests once you are enrolled.\n\nOpen your dashboard: ${args.link}`,
-    html: layout(`<p>Dear ${n},</p>
-<p>Welcome to Aimers by Armaan Sood. Your account is ready.</p>
-<p>From your dashboard you can browse courses, join live classes, download study material and take tests once you are enrolled.</p>
-${button(args.link, "Open my dashboard")}`),
-  };
+    preview: "Your account is ready.",
+    heading: "Welcome to Aimers",
+    greeting: dear(args.studentName),
+    paragraphs: [
+      "Welcome to Aimers by Armaan Sood. Your account is ready.",
+      "From your dashboard you can browse courses, join live classes, download study material and take tests once you are enrolled.",
+    ],
+    button: { href: args.link, label: "Open my dashboard" },
+  });
 }
 
 export function testPublishedEmail(args: { studentName: string; testTitle: string; opens?: string; closes?: string; durationMin: number; link: string }): Template {
-  const n = escapeHtml(args.studentName);
-  const t = escapeHtml(args.testTitle);
-  const when = [args.opens ? `Opens: ${args.opens}` : "", args.closes ? `Closes: ${args.closes}` : ""].filter(Boolean);
-  const whenText = when.length ? `${when.join("\n")}\n` : "You can take it now.\n";
-  return {
+  return renderEmail({
     subject: `New test: ${args.testTitle}`,
-    text: `Dear ${args.studentName},\n\nA new test is ready for you: "${args.testTitle}" (${args.durationMin} minutes).\n${whenText}\nSee it here: ${args.link}`,
-    html: layout(`<p>Dear ${n},</p>
-<p>A new test is ready for you: <strong>${t}</strong> (${args.durationMin} minutes).</p>
-<p>${when.length ? when.map(escapeHtml).join("<br>") : "You can take it now."}</p>
-${button(args.link, "See the test")}`),
-  };
+    preview: args.opens ? `Opens ${args.opens}` : "You can take it now.",
+    heading: "A new test is ready",
+    greeting: dear(args.studentName),
+    paragraphs: [["A new test is ready for you: ", { b: args.testTitle }, ` (${args.durationMin} minutes).`], ...(args.opens || args.closes ? [] : ["You can take it now."])],
+    details: [["Opens", args.opens], ["Closes", args.closes]],
+    button: { href: args.link, label: "See the test" },
+  });
 }
 
 export function expiryReminderEmail(args: { studentName: string; courseTitle: string; batchName: string; validUntil: string; daysLeft: number; link: string }): Template {
-  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(String(v))])) as Record<keyof typeof args, string>;
   const left = args.daysLeft <= 1 ? "tomorrow" : `in ${args.daysLeft} days`;
-  return {
+  return renderEmail({
     subject: `Your course access ends ${left}: ${args.courseTitle}`,
-    text: `Dear ${args.studentName},\n\nYour access to ${args.courseTitle} (${args.batchName}) ends ${left}, on ${args.validUntil}.\n\nAfter that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going: ${args.link}`,
-    html: layout(`<p>Dear ${e.studentName},</p>
-<p>Your access to <strong>${e.courseTitle}</strong> (${e.batchName}) ends ${left}, on <strong>${e.validUntil}</strong>.</p>
-<p>After that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going.</p>
-${button(args.link, "Open my course")}`),
-  };
+    preview: `Access ends on ${args.validUntil}.`,
+    heading: `Your access ends ${left}`,
+    greeting: dear(args.studentName),
+    paragraphs: [
+      ["Your access to ", { b: args.courseTitle }, ` (${args.batchName}) ends ${left}, on `, { b: args.validUntil }, "."],
+      "After that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going.",
+    ],
+    button: { href: args.link, label: "Open my course" },
+  });
 }
 
 export function classReminderEmail(args: { studentName: string; classTitle: string; subjectName: string; time: string; durationMin: number; link: string }): Template {
-  const e = Object.fromEntries(Object.entries(args).map(([k, v]) => [k, escapeHtml(String(v))])) as Record<keyof typeof args, string>;
   const what = args.subjectName ? `${args.classTitle} (${args.subjectName})` : args.classTitle;
-  return {
+  return renderEmail({
     subject: `Live class at ${args.time}: ${args.classTitle}`,
-    text: `Dear ${args.studentName},\n\nYour live class "${what}" starts at ${args.time} and runs for ${args.durationMin} minutes.\n\nThe Join button opens 15 minutes before the start. Join from your timetable: ${args.link}`,
-    html: layout(`<p>Dear ${e.studentName},</p>
-<p>Your live class <strong>${args.subjectName ? `${e.classTitle} (${e.subjectName})` : e.classTitle}</strong> starts at <strong>${e.time}</strong> and runs for ${e.durationMin} minutes.</p>
-<p>The Join button opens 15 minutes before the start.</p>
-${button(args.link, "Go to my classes")}`),
-  };
+    preview: `Starts at ${args.time}. The Join button opens 15 minutes before.`,
+    heading: "Your class starts soon",
+    greeting: dear(args.studentName),
+    paragraphs: [
+      ["Your live class ", { b: what }, " starts at ", { b: args.time }, ` and runs for ${args.durationMin} minutes.`],
+      "The Join button opens 15 minutes before the start.",
+    ],
+    button: { href: args.link, label: "Go to my classes" },
+  });
+}
+
+export function teacherWelcomeEmail(args: { teacherName: string; email: string; link: string }): Template {
+  return renderEmail({
+    subject: "Your Aimers teacher account",
+    preview: "Your account is ready. Log in with your email, no password needed.",
+    heading: "Your teacher account is ready",
+    greeting: dear(args.teacherName),
+    paragraphs: [
+      "The Aimers team has created a teacher account for you. You can see your classes and batches, upload study material, write questions and build tests.",
+      ["To log in, enter ", { b: args.email }, " and we will email you a 6-digit code. There is no password."],
+    ],
+    button: { href: args.link, label: "Log in to Aimers" },
+  });
+}
+
+/** To the team: a student pressed "Enrol on WhatsApp". */
+export function enrolmentRequestAlert(args: { studentName: string; mobile: string; email: string; city: string; courseTitle: string; needsConsent: boolean; link: string }): Template {
+  return renderEmail({
+    subject: `New enrolment request: ${args.studentName}, ${args.courseTitle}`,
+    preview: `${args.studentName} wants to enrol.`,
+    heading: "New enrolment request",
+    audience: "team",
+    paragraphs: [
+      [{ b: args.studentName }, " pressed \"Enrol on WhatsApp\". If their message hasn't arrived, you can contact them with these details."],
+      ...(args.needsConsent ? [[{ b: "Under 18: " }, "a parent or guardian has not given consent yet."]] : []),
+    ],
+    details: [["Course", args.courseTitle], ["Mobile", args.mobile], ["Email", args.email], ["City", args.city]],
+    button: { href: args.link, label: "Open enrolment requests" },
+  });
+}
+
+/** To the team: someone sent the contact form. */
+export function enquiryAlert(args: { name: string; mobile: string; email: string; purpose: string; message: string; link: string }): Template {
+  return renderEmail({
+    subject: `New enquiry: ${args.name}, ${args.purpose}`,
+    preview: args.message.slice(0, 120) || `${args.name} asked to be contacted.`,
+    heading: "New website enquiry",
+    audience: "team",
+    paragraphs: [[{ b: args.name }, " sent a message from the website."]],
+    details: [["About", args.purpose], ["Mobile", args.mobile], ["Email", args.email], ["Message", args.message]],
+    button: { href: args.link, label: "Open enquiries" },
+  });
 }

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { Enquiry } from "@/lib/db/models";
+import { EmailQueue, Enquiry, SiteContent } from "@/lib/db/models";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createEnquiry } from "@/lib/enquiries/create-enquiry";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
@@ -31,6 +31,13 @@ describe("createEnquiry", () => {
     expect(r).toMatchObject({ ok: false, reason: "invalid" });
     if (!r.ok && r.reason === "invalid") expect(r.fieldErrors.mobile).toBeTruthy();
     expect(await Enquiry.countDocuments()).toBe(0);
+  });
+
+  it("emails the team about a saved enquiry, but not about spam", async () => {
+    await SiteContent.create({ key: "contact", data: { email: "team@x.com" } });
+    await createEnquiry({ ...input, website: "http://spam" }, { ip: "1.1.1.1" });
+    await createEnquiry(input, { ip: "1.1.1.1" });
+    expect(await EmailQueue.find().lean()).toMatchObject([{ kind: "team_enquiry", to: "team@x.com", subject: "New enquiry: Simran Kaur, Course enquiry" }]);
   });
 
   it("silently drops honeypot submissions", async () => {

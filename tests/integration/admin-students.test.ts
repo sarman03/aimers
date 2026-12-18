@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
-import { AuditLog, Batch, Course, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
+import { AuditLog, Batch, Course, EmailQueue, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
 import { FieldError } from "@/lib/admin/errors";
 import { getStudentAdmin, grantAccess, grantEnrolment, listStudentsAdmin, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
 import { activateEnrolment, hasActiveEnrolment } from "@/lib/payments/enrolment";
@@ -75,6 +75,10 @@ describe("admin students", () => {
     expect(await Enrolment.findOne({ batch: s.batchA }).lean()).toMatchObject({ source: "offline", payment: p._id });
     expect(await hasActiveEnrolment(s.studentId, b2._id.toString())).toBe(true);
     await expect(grantAccess(both, actor)).rejects.toThrow(/already has access/);
+    // One email, only about the course that was new.
+    const mail = await EmailQueue.find({ kind: "access_granted" }).lean();
+    expect(mail).toHaveLength(1);
+    expect(mail[0].text).not.toContain("Crash");
   });
 
   it("refunds the enrolment and its payment and revokes access", async () => {

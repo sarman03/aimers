@@ -5,7 +5,10 @@ import { writeAudit } from "@/lib/audit/write-audit";
 import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, EnrolmentRequest, ExamCategory, REQUEST_STATUSES } from "@/lib/db/models";
+import { alertTeam } from "@/lib/email/team";
+import { enrolmentRequestAlert } from "@/lib/email/templates";
 import { EXPIRY_WARNING_DAYS } from "@/lib/payments/student";
+import { absoluteUrl } from "@/lib/seo";
 import { enrolMessage } from "./message";
 
 const DAY = 86_400_000;
@@ -51,19 +54,30 @@ export async function getEnrolView(slug: string, studentId: string): Promise<Enr
 export async function recordEnrolmentRequest(studentId: string, courseId: string): Promise<void> {
   if (!mongoose.isValidObjectId(courseId)) return;
   await connectDB();
-  if (!(await Course.exists({ _id: courseId, isPublished: true }))) return;
+  const course = await Course.findOne({ _id: courseId, isPublished: true }, { title: 1 }).lean();
+  if (!course) return;
+  // Returns the request as it was before this press (null the first time).
   const save = () =>
-    EnrolmentRequest.updateOne(
+    EnrolmentRequest.findOneAndUpdate(
       { student: studentId, course: courseId },
       { $set: { status: "new", lastClickedAt: new Date() }, $inc: { clicks: 1 } },
-      { upsert: true, setDefaultsOnInsert: false },
-    );
+      { upsert: true, setDefaultsOnInsert: false, returnDocument: "before" },
+    ).lean();
+  let before;
   try {
-    await save();
+    before = await save();
   } catch (err) {
     if ((err as { code?: number }).code !== 11000) throw err;
-    await save(); // two clicks raced to create it; the second now updates
+    before = await save(); // two clicks raced to create it; the second now updates
   }
+  if (before?.status === "new") return; // the team already knows; pressing again is only counted
+  const u = await users().findOne({ _id: new mongoose.Types.ObjectId(studentId) });
+  if (!u) return;
+  await alertTeam("team_enrolment", enrolmentRequestAlert({
+    studentName: String(u.name ?? "A student"), mobile: String(u.mobile ?? ""), email: String(u.email ?? ""), city: String(u.city ?? ""), courseTitle: course.title,
+    needsConsent: needsGuardianConsent({ role: "student", dateOfBirth: u.dateOfBirth as string | null, guardianConsentAt: u.guardianConsentAt as Date | null }, todayInIndia()),
+    link: absoluteUrl("/admin/enrolments"),
+  }));
 }
 
 /** Called after an admin gives access, so handled requests leave the "New" list by themselves. */

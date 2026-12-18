@@ -1,6 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { connectDB } from "@/lib/db/connect";
 import { DevEmail } from "@/lib/db/models";
+import { withContact } from "./contact";
 
 export type OutgoingEmail = { to: string; subject: string; text: string; html: string };
 
@@ -25,7 +26,8 @@ function transporter(): Transporter {
   return g._aimersMailer;
 }
 
-export async function sendEmail(msg: OutgoingEmail): Promise<void> {
+export async function sendEmail(outgoing: OutgoingEmail): Promise<void> {
+  const msg = await withContact(outgoing);
   const to = msg.to.trim().toLowerCase();
   if (emailMode() === "outbox") {
     await connectDB();

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
-import { Batch, Course, ExamCategory, Faculty, Subject, TeacherAssignment } from "@/lib/db/models";
+import { Batch, Course, ExamCategory, Faculty, Subject, TeacherAssignment, EmailQueue } from "@/lib/db/models";
 import { FieldError } from "@/lib/admin/errors";
 import { createTeacher, getTeacherAdmin, listTeachersAdmin, removeAssignment, saveAssignment, setTeacherStatus, updateTeacher } from "@/lib/admin/teachers/teachers";
 
@@ -25,6 +25,7 @@ describe("admin teachers", () => {
   it("creates a teacher linked to a faculty profile and refuses clashes", async () => {
     const s = await setup();
     const id = await createTeacher({ name: "Armaan", email: "armaan@x.com", facultyId: s.f1 }, actor);
+    expect(await EmailQueue.find({ kind: "teacher_welcome" }).lean()).toMatchObject([{ to: "armaan@x.com", subject: "Your Aimers teacher account" }]);
     expect(await users().findOne({ email: "armaan@x.com" })).toMatchObject({ role: "teacher", emailVerified: true });
     expect(await getTeacherAdmin(id)).toMatchObject({ name: "Armaan", faculty: { id: s.f1, name: "Armaan Sood" } });
 

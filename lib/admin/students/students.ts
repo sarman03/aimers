@@ -4,6 +4,10 @@ import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
+import { enqueueEmails } from "@/lib/email/queue";
+import { accessGrantedEmail } from "@/lib/email/templates";
+import { formatDate } from "@/lib/format";
+import { absoluteUrl } from "@/lib/seo";
 import { enrolmentState, type EnrolmentState } from "@/lib/payments/student";
 import type { Actor } from "../actor";
 import { markRequestsActivated } from "@/lib/enrolments/requests";
@@ -140,9 +144,37 @@ export async function grantAccess(input: z.infer<typeof grantAccessSchema>, acto
   const has = new Set(active.map((e) => e.batch.toString()));
   const todo = batches.filter((b) => !has.has(b._id.toString()));
   if (todo.length === 0) throw new FieldError("batchIds", "The student already has access to this. To change the end date, choose one");
-  for (const b of todo) await grantEnrolment({ studentId: input.studentId, batchId: b._id.toString(), validUntil: input.validUntil }, actor);
+  const granted: string[] = [];
+  for (const b of todo) granted.push(await grantEnrolment({ studentId: input.studentId, batchId: b._id.toString(), validUntil: input.validUntil }, actor));
   await markRequestsActivated(input.studentId, batches.map((b) => b.course.toString()));
+  await emailAccessGranted(input.studentId, granted).catch((err) => console.error("access email could not be queued", err));
   return { granted: todo.length, skipped: has.size };
+}
+
+/** One email listing every course just given, however many there are. */
+async function emailAccessGranted(studentId: string, enrolmentIds: string[]): Promise<void> {
+  const [student, enrolments] = await Promise.all([
+    usersCollection().findOne({ _id: oid(studentId) }, { projection: { name: 1, email: 1 } }),
+    Enrolment.find({ _id: { $in: enrolmentIds } }).lean(),
+  ]);
+  if (!student?.email || !enrolments.length) return;
+  const [courses, batches] = await Promise.all([
+    Course.find({ _id: { $in: enrolments.map((e) => e.course) } }, { title: 1 }).lean(),
+    Batch.find({ _id: { $in: enrolments.map((e) => e.batch) } }, { name: 1 }).lean(),
+  ]);
+  await enqueueEmails([{
+    kind: "access_granted",
+    to: String(student.email),
+    ...accessGrantedEmail({
+      studentName: String(student.name ?? "Student"),
+      courses: enrolments.map((e) => ({
+        title: courses.find((c) => c._id.equals(e.course))?.title ?? "Course",
+        batchName: batches.find((b) => b._id.equals(e.batch))?.name ?? "",
+        validUntil: formatDate(e.validUntil.toISOString()),
+      })),
+      link: absoluteUrl(enrolments.length === 1 ? `/student/courses/${enrolments[0]._id.toString()}` : "/student"),
+    }),
+  }]);
 }
 
 /** Other open-or-closed batches of the same course, for "move to batch". */

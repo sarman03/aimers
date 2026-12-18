@@ -6,9 +6,11 @@ import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment, PAYMENT_STATUSES } from "@/lib/db/models";
 import { activateEnrolment } from "@/lib/payments/enrolment";
-import { METHOD_LABELS } from "@/lib/payments/student";
+import { markRequestsActivated } from "@/lib/enrolments/requests";
+import { METHOD_LABELS, unlockLabels, unlocksOf } from "@/lib/payments/student";
 import type { Actor } from "../actor";
-import { FieldError, NotFoundError } from "../errors";
+import { resolveBatches } from "../catalog/access";
+import { NotFoundError } from "../errors";
 import { intField, objectId, optionalText } from "../form-data";
 import { findOrCreateStudent, usersCollection } from "../students/accounts";
 
@@ -21,7 +23,7 @@ const istDayStart = (d: Date) => new Date(`${new Intl.DateTimeFormat("en-CA", { 
 export const offlinePaymentSchema = z.object({
   studentEmail: z.email({ error: "Enter a valid email address" }).trim().toLowerCase(),
   studentName: optionalText(100),
-  batchId: objectId,
+  batchIds: z.array(objectId).min(1, "Choose at least one course").max(50),
   amount: intField("Amount", 1, 1_000_000),
   method: z.enum(OFFLINE_METHODS, { error: "Choose how they paid" }),
   paidOn: z
@@ -38,18 +40,18 @@ export async function recordOfflinePayment(
   actor: Actor,
 ): Promise<{ paymentId: string; studentId: string; createdStudent: boolean; extended: boolean }> {
   await connectDB();
-  const batch = await Batch.findById(input.batchId).lean();
-  if (!batch) throw new FieldError("batchId", "This batch no longer exists");
+  const [batch, ...others] = await resolveBatches(input.batchIds);
   const student = await findOrCreateStudent({ email: input.studentEmail, name: input.studentName }, actor);
-  const wasActive = await Enrolment.exists({ student: student.id, batch: batch._id, status: "active", validUntil: { $gt: new Date() } });
+  const wasActive = await Enrolment.exists({ student: student.id, batch: { $in: [batch, ...others].map((b) => b._id) }, status: "active", validUntil: { $gt: new Date() } });
   const p = await Payment.create({
-    student: student.id, course: batch.course, batch: batch._id, amount: input.amount * 100, method: input.method, gateway: "none",
+    student: student.id, course: batch.course, batch: batch._id, alsoUnlocks: others.map((b) => ({ course: b.course, batch: b._id })), amount: input.amount * 100, method: input.method, gateway: "none",
     reference: input.reference, note: input.note, paidAt: new Date(`${input.paidOn}T12:00:00+05:30`), recordedBy: actor.id,
   });
   const { receiptNo } = await activateEnrolment(p._id.toString());
+  await markRequestsActivated(student.id, [batch, ...others].map((b) => b.course.toString()));
   await writeAudit({
     actorId: actor.id, actorRole: actor.role, action: "payment.offline_recorded", targetType: "payment", targetId: p._id.toString(),
-    meta: { student: student.id, batch: input.batchId, amount: input.amount, method: input.method, receiptNo },
+    meta: { student: student.id, batches: input.batchIds, amount: input.amount, method: input.method, receiptNo },
   });
   return { paymentId: p._id.toString(), studentId: student.id, createdStudent: student.created, extended: !!wasActive };
 }
@@ -81,8 +83,8 @@ async function buildFilter(opts: { status?: PaymentStatus | "all"; q?: string; s
 async function toRows(docs: Awaited<ReturnType<typeof findPayments>>): Promise<AdminPaymentRow[]> {
   const [users, courses, batches] = await Promise.all([
     usersCollection().find({ _id: { $in: docs.map((d) => d.student) } }, { projection: { name: 1, email: 1 } }).toArray(),
-    Course.find({ _id: { $in: docs.map((d) => d.course) } }, { title: 1 }).lean(),
-    Batch.find({ _id: { $in: docs.map((d) => d.batch) } }, { name: 1 }).lean(),
+    Course.find({ _id: { $in: docs.flatMap(unlocksOf).map((x) => x.course) } }, { title: 1 }).lean(),
+    Batch.find({ _id: { $in: docs.flatMap(unlocksOf).map((x) => x.batch) } }, { name: 1 }).lean(),
   ]);
   const u = new Map(users.map((x) => [x._id.toString(), x]));
   const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
@@ -98,8 +100,7 @@ async function toRows(docs: Awaited<ReturnType<typeof findPayments>>): Promise<A
       status: (d.status ?? "created") as PaymentStatus,
       reference: d.reference ?? "",
       student: { id: d.student.toString(), name: String(user?.name ?? "Deleted user"), email: String(user?.email ?? "") },
-      course: c.get(d.course.toString()) ?? "Course removed",
-      batch: b.get(d.batch.toString()) ?? "Batch removed",
+      ...unlockLabels(d, (id) => c.get(id), (id) => b.get(id)),
     };
   });
 }

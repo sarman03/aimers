@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { CalendarDays, Check, Clock, Plus, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
@@ -9,7 +10,7 @@ import { FacultyCard } from "@/components/features/public/faculty-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
 import { getSiteContent } from "@/lib/content/site-content";
-import { discountPercent, formatDate, formatINR, formatValidity } from "@/lib/format";
+import { formatDate, formatValidity } from "@/lib/format";
 import { buildMetadata, courseJsonLd } from "@/lib/seo";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
 import { Reveal } from "@/components/motion/motion";
@@ -38,8 +39,8 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
   const course = slug === PLACEHOLDER ? null : await getCourse(slug);
   if (!course) notFound();
   const whatsapp = await getSiteContent("whatsapp");
-  const discount = discountPercent(course.price, course.mrp);
-  const buyHref = `/student/checkout/${course.slug}`;
+  const enrolHref = `/student/enrol/${course.slug}`;
+  const nextBatch = course.openBatches[0];
 
   return (
     <>
@@ -138,7 +139,11 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             <Reveal as="section">
               <h2 className={H2}>Your faculty</h2>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                {course.faculty.map((f) => <FacultyCard key={f.id} faculty={f} variant="row" />)}
+                {course.faculty.map((f) => {
+                  // Only what they teach in this course: someone may teach more subjects elsewhere.
+                  const here = f.subjectsAtAimers.filter((s) => course.subjects.includes(s));
+                  return <FacultyCard key={f.id} faculty={{ ...f, subjectsAtAimers: here.length > 0 ? here : f.subjectsAtAimers }} variant="row" />;
+                })}
               </div>
             </Reveal>
           )}
@@ -146,24 +151,26 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <Reveal from="right" delay={0.15} className="overflow-hidden rounded-[28px] bg-white shadow-[0_32px_64px_-36px_rgb(11_31_58/0.5)] ring-1 ring-inset ring-navy-100">
+            {course.thumbnail && (
+              <div className="relative aspect-video bg-night">
+                <Image src={course.thumbnail} alt={`${course.title} poster`} fill sizes="(min-width: 1024px) 380px, 100vw" className="object-cover" priority />
+              </div>
+            )}
             <div data-surface="dark" className="night grain relative px-6 pb-6 pt-7 text-white">
               <div className="relative">
-                {course.isFree ? (
-                  <p className="font-display text-4xl font-extrabold text-gold-200">Free</p>
-                ) : (
+                {nextBatch ? (
                   <>
-                    <p className="flex flex-wrap items-baseline gap-3">
-                      <span className="font-display text-4xl font-extrabold text-white">{formatINR(course.price)}</span>
-                      {discount !== null && course.mrp !== null && <span className="text-lg text-navy-100/60 line-through">{formatINR(course.mrp)}</span>}
-                    </p>
-                    {discount !== null && <p className="mt-2 inline-flex rounded-full bg-gold-300/15 px-3 py-1 text-sm font-semibold text-gold-200">You save {discount}%</p>}
+                    <p className="font-display text-3xl font-extrabold text-white">{nextBatch.name}</p>
+                    <p className="mt-2 inline-flex items-center gap-2 rounded-full bg-gold-300/15 px-3 py-1 text-sm font-semibold text-gold-200"><CalendarDays aria-hidden className="h-4 w-4" />Starts {formatDate(nextBatch.startDate)}</p>
                   </>
+                ) : (
+                  <p className="font-display text-2xl font-extrabold text-white">Next batch opening soon</p>
                 )}
               </div>
             </div>
             <div className="p-6">
               <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />{formatValidity(course.validityDays)} from the date of activation.</p>
-              <ButtonLink href={buyHref} variant="cta" size="lg" className="mt-6 h-13 w-full">Buy Now</ButtonLink>
+              <ButtonLink href={enrolHref} variant="cta" size="lg" className="mt-6 h-13 w-full"><WhatsAppIcon className="h-5 w-5" /> Enrol on WhatsApp</ButtonLink>
               {normalizeIndianNumber(whatsapp.number) && (
                 <a
                   href={buildWhatsAppLink(whatsapp.number, `${whatsapp.messages.course} (${course.title})`)}
@@ -171,30 +178,23 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                   rel="noopener noreferrer"
                   className={buttonClasses({ variant: "outline", size: "lg", className: "mt-3 w-full" })}
                 >
-                  <WhatsAppIcon className="h-5 w-5 text-[#25D366]" /> Ask on WhatsApp
+                  Ask a question first
                 </a>
               )}
-              <p className="mt-4 text-[13px] text-slate-500">Pay online, or by bank transfer: contact us.</p>
+              <p className="mt-4 text-[13px] text-slate-500">Log in and we&rsquo;ll open WhatsApp with your details filled in. Our team shares the fee and activates your access after payment.</p>
             </div>
           </Reveal>
         </aside>
       </Container>
 
-      {/* Mobile buy bar: the sticky price card above sits below the fold on small screens */}
+      {/* Mobile enrol bar: the sticky enrol card above sits below the fold on small screens */}
       <div data-mobile-cta className="fixed inset-x-0 bottom-0 z-40 border-t border-navy-100 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgb(11_31_58/0.08)] backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <div className="min-w-0">
-            {course.isFree ? (
-              <p className="font-display text-xl font-extrabold text-emerald-700">Free</p>
-            ) : (
-              <p className="flex items-baseline gap-2">
-                <span className="font-display text-xl font-extrabold text-navy-900">{formatINR(course.price)}</span>
-                {discount !== null && course.mrp !== null && <span className="text-sm text-slate-500 line-through">{formatINR(course.mrp)}</span>}
-              </p>
-            )}
-            <p className="truncate text-xs text-slate-600">{formatValidity(course.validityDays)}</p>
+            <p className="truncate font-display text-base font-bold text-navy-900">{nextBatch?.name ?? course.title}</p>
+            <p className="truncate text-xs text-slate-600">{nextBatch ? `Starts ${formatDate(nextBatch.startDate)}` : formatValidity(course.validityDays)}</p>
           </div>
-          <ButtonLink href={buyHref} variant="cta" size="lg" className="shrink-0 px-8">Buy Now</ButtonLink>
+          <ButtonLink href={enrolHref} variant="cta" size="lg" className="shrink-0 px-5"><WhatsAppIcon className="h-5 w-5" /> Enrol now</ButtonLink>
         </div>
       </div>
     </>

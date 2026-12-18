@@ -1,8 +1,13 @@
 import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
-import { AuditLog, Batch, Course, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
+import { AuditLog, Batch, Course, DevEmail, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
 import { exportPaymentsCsv, listPaymentsAdmin, offlinePaymentSchema, paymentStats, recordOfflinePayment, toCsv } from "@/lib/admin/payments/payments";
+import { accessOptions } from "@/lib/admin/catalog/access";
+import { updateEnrolment } from "@/lib/admin/students/students";
+import { countNewRequests, recordEnrolmentRequest } from "@/lib/enrolments/requests";
+import { activateEnrolment, hasActiveEnrolment } from "@/lib/payments/enrolment";
+import { getReceipt } from "@/lib/payments/student";
 import { FieldError } from "@/lib/admin/errors";
 import { todayInIndia } from "@/lib/auth/age";
 
@@ -20,14 +25,14 @@ async function setup() {
 }
 
 const input = (batchId: string, over: Record<string, unknown> = {}) =>
-  offlinePaymentSchema.parse({ studentEmail: "New@Student.com", studentName: "Navdeep", batchId, amount: "4500", method: "upi_offline", paidOn: todayInIndia(), reference: "UPI-991", note: "", ...over });
+  offlinePaymentSchema.parse({ studentEmail: "New@Student.com", studentName: "Navdeep", batchIds: [batchId], amount: "4500", method: "upi_offline", paidOn: todayInIndia(), reference: "UPI-991", note: "", ...over });
 
 describe("admin payments", () => {
   it("validates the offline payment form", () => {
-    const r = offlinePaymentSchema.safeParse({ studentEmail: "x", batchId: "", amount: "0", method: "bitcoin", paidOn: "2999-01-01" });
+    const r = offlinePaymentSchema.safeParse({ studentEmail: "x", batchIds: [], amount: "0", method: "bitcoin", paidOn: "2999-01-01" });
     expect(r.success).toBe(false);
     const keys = Object.keys(r.error!.flatten().fieldErrors);
-    expect(keys).toEqual(expect.arrayContaining(["studentEmail", "batchId", "amount", "method", "paidOn"]));
+    expect(keys).toEqual(expect.arrayContaining(["studentEmail", "batchIds", "amount", "method", "paidOn"]));
   });
 
   it("creates the student, records the payment and activates the enrolment", async () => {
@@ -42,6 +47,50 @@ describe("admin payments", () => {
 
     const again = await recordOfflinePayment(input(batchId, { studentName: "" }), actor);
     expect(again).toMatchObject({ createdStudent: false, extended: true, studentId: r.studentId });
+  });
+
+  it("unlocks several courses with one payment and one receipt, and closes the student's requests", async () => {
+    const { batchId } = await setup();
+    const cat = await ExamCategory.findOne().lean();
+    const second = await Course.create({ title: "Nursing", slug: "nursing", examCategory: cat!._id, price: 1, validityDays: 60 });
+    const b2 = await Batch.create({ course: second._id, name: "Fateh", startDate: new Date() });
+    const other = await Batch.create({ course: second._id, name: "Evening", startDate: new Date(Date.now() + 1000) });
+    expect((await accessOptions()).filter((o) => o.inAll).map((o) => o.batchId).sort()).toEqual([batchId, b2._id.toString()].sort());
+
+    const sid = (await mongoose.connection.db!.collection("users").insertOne({ email: "new@student.com", name: "Navdeep", role: "student" })).insertedId.toString();
+    await recordEnrolmentRequest(sid, second._id.toString());
+    const r = await recordOfflinePayment(input(batchId, { batchIds: [batchId, b2._id.toString()] }), actor);
+    expect(r.studentId).toBe(sid);
+    expect(await hasActiveEnrolment(sid, batchId)).toBe(true);
+    expect(await hasActiveEnrolment(sid, b2._id.toString())).toBe(true);
+    expect(await Payment.countDocuments()).toBe(1);
+    expect(await countNewRequests()).toBe(0);
+    expect((await getReceipt(r.paymentId))!.course).toBe("Crash + Nursing");
+    expect((await DevEmail.findOne({ to: "new@student.com" }).lean())!.subject).toBe("You're enrolled: Crash + Nursing");
+    const ends = (await Enrolment.find().sort({ validUntil: 1 }).lean()).map((e) => Math.round((e.validUntil.getTime() - Date.now()) / 86_400_000));
+    expect(ends).toEqual([30, 60]);
+
+    // Running activation again must not extend either course.
+    await activateEnrolment(r.paymentId);
+    expect((await Enrolment.find().sort({ validUntil: 1 }).lean()).map((e) => Math.round((e.validUntil.getTime() - Date.now()) / 86_400_000))).toEqual([30, 60]);
+
+    // Moving the second course changes only its own entry; refunding one removes both.
+    const e2 = await Enrolment.findOne({ batch: b2._id }).lean();
+    await updateEnrolment(e2!._id.toString(), { op: "move", batchId: other._id.toString() }, actor);
+    const p = await Payment.findById(r.paymentId).lean();
+    expect(p!.batch.toString()).toBe(batchId);
+    expect(p!.alsoUnlocks![0].batch.toString()).toBe(other._id.toString());
+    await updateEnrolment(e2!._id.toString(), { op: "refund" }, actor);
+    expect(await Enrolment.countDocuments({ status: "refunded" })).toBe(2);
+  });
+
+  it("refuses two batches of one course and batches that no longer exist", async () => {
+    const { batchId } = await setup();
+    const b = await Batch.findById(batchId).lean();
+    const twin = await Batch.create({ course: b!.course, name: "Evening", startDate: new Date() });
+    await expect(recordOfflinePayment(input(batchId, { batchIds: [batchId, twin._id.toString()] }), actor)).rejects.toThrow(/only one batch/);
+    await expect(recordOfflinePayment(input(batchId, { batchIds: ["a".repeat(24)] }), actor)).rejects.toThrow(/no longer exists/);
+    expect(await Payment.countDocuments()).toBe(0);
   });
 
   it("refuses staff emails and unknown emails without a name", async () => {

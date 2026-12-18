@@ -4,12 +4,23 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import { Batch, Course, Enrolment, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
+import { Batch, Course, Enrolment, ExamCategory, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
 import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
 import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
 import { seedUser } from "@/lib/seed/seed-users";
+
+/** A test-only course whose batch the classes, lectures, materials and tests specs share; the real seed has no such course. */
+async function seedSharedCourse() {
+  const exam = await ExamCategory.findOne({ slug: "university-entrance" }).lean();
+  const subjects = await Subject.find({ name: { $in: ["Physics", "Chemistry", "Biology", "Mathematics", "English"] } }).lean();
+  const course = await Course.create({
+    slug: "university-entrance-foundation-2027", title: "University Entrance Foundation Course 2027", examCategory: exam!._id,
+    subjects: subjects.map((s) => s._id), price: 7999, mrp: 11999,
+  });
+  await Batch.create({ course: course._id, name: "University Entrance 2027 — Batch A", startDate: new Date("2027-02-01T03:30:00.000Z") });
+}
 
 /** Gives a seeded student an active enrolment in the course's first batch (classes.spec.ts). */
 async function enrolForE2E(email: string, courseSlug: string) {
@@ -100,6 +111,7 @@ async function main() {
   const uri = mongod.getUri("aimers-e2e");
   await connectDB(uri);
   await seed({ whatsappNumber: "919876543210", contactPhone: "+91 98765 43210", contactEmail: "hello@example.com" });
+  await seedSharedCourse();
   await seedUser({ email: "admin@example.com", name: "Aimers Admin", role: "admin" });
   await seedUser({ email: "teacher@example.com", name: "Test Teacher", role: "teacher" });
   await seedUser({ email: "teacher2@example.com", name: "Second Teacher", role: "teacher" }); // used only by the wrong-code test
@@ -107,6 +119,7 @@ async function main() {
   await seedUser({ email: "content-admin@example.com", name: "Content Admin", role: "admin" }); // used only by admin-content.spec.ts
   await seedUser({ email: "buyer@example.com", name: "Bhavna Buyer", role: "student" }); // used only by payments.spec.ts
   await seedUser({ email: "payments-admin@example.com", name: "Payments Admin", role: "admin" }); // used only by payments.spec.ts
+  await seedUser({ email: "enrol-admin@example.com", name: "Enrol Admin", role: "admin" }); // used only by payments.spec.ts
   await seedUser({ email: "classes-admin@example.com", name: "Classes Admin", role: "admin" }); // used only by classes.spec.ts
   await seedUser({ email: "class-student@example.com", name: "Charan Student", role: "student" }); // used only by classes.spec.ts
   await enrolForE2E("class-student@example.com", "university-entrance-foundation-2027");

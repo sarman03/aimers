@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/admin/students/action-button";
 import { EnrolmentCard } from "@/components/admin/students/enrolment-card";
 import { GrantForm } from "@/components/admin/students/grant-form";
 import { ButtonLink } from "@/components/ui/button";
-import { batchOptions } from "@/lib/admin/catalog/batches";
+import { accessOptions } from "@/lib/admin/catalog/access";
 import { listPaymentsAdmin } from "@/lib/admin/payments/payments";
 import { getStudentAdmin, siblingBatchOptions } from "@/lib/admin/students/students";
 import { todayInIndia } from "@/lib/auth/age";
@@ -26,9 +26,9 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
   const s = await getStudentAdmin(id);
   if (!s) notFound();
   const courseIds = [...new Set(s.enrolments.map((e) => e.courseId))];
-  const [payments, allBatches, siblings, performance] = await Promise.all([
+  const [payments, access, siblings, performance] = await Promise.all([
     listPaymentsAdmin({ status: "all", studentId: id }),
-    batchOptions(),
+    accessOptions(),
     Promise.all(courseIds.map(async (c) => [c, await siblingBatchOptions(c)] as const)),
     studentPerformance(id),
   ]);
@@ -75,7 +75,7 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
             <dd className="font-semibold text-navy-900 [overflow-wrap:anywhere]">
               {s.guardianName} {s.guardianEmail && <span className="font-normal">({s.guardianEmail})</span>}
               <span className="mt-1 block text-sm font-normal">
-                {s.guardianConsentAt ? `Consent given on ${formatDate(s.guardianConsentAt)}.` : s.needsConsent ? "Consent not given yet. The student can't buy courses." : "Consent not needed (18 or over)."}
+                {s.guardianConsentAt ? `Consent given on ${formatDate(s.guardianConsentAt)}.` : s.needsConsent ? "Consent not given yet. Get it before giving access." : "Consent not needed (18 or over)."}
               </span>
             </dd>
             {s.needsConsent && (
@@ -102,7 +102,7 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
         )}
         <h3 className="mt-8 text-base font-bold">Give free access</h3>
         <p className="mt-1 text-sm text-slate-600">For scholarships or replacements. For a paid enrolment, record the payment instead so a receipt is created.</p>
-        <div className="mt-3"><GrantForm studentId={s.id} batches={allBatches} /></div>
+        <div className="mt-3"><GrantForm studentId={s.id} options={access} /></div>
       </section>
 
       <section aria-labelledby="payments" className="mt-10">

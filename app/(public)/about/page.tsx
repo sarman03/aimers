@@ -72,7 +72,7 @@ export default async function AboutPage() {
           <Container>
             <SectionTitle id="faculty-heading" title="Our faculty" description="Qualified, experienced teachers who know your examination inside out." />
             <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {faculty.map((f) => <StaggerItem key={f.id} className="h-full"><FacultyCard faculty={f} /></StaggerItem>)}
+              {faculty.map((f) => <StaggerItem key={f.id} className="h-full"><FacultyCard faculty={f} showBio /></StaggerItem>)}
             </Stagger>
           </Container>
         </section>

@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useActionState, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
 import { isMinor, todayInIndia } from "@/lib/auth/age";
 import { QUALIFICATIONS } from "@/lib/auth/registration-schema";
 import { CodeStep } from "./code-step";
 
+const loginLinkClass = "font-semibold text-gold-700 hover:underline";
 type Option = { value: string; label: string };
 const inputClass = "mt-1.5 block h-12 w-full rounded-xl border border-navy-200 bg-white px-4 text-navy-900 aria-[invalid=true]:border-red-500";
 
@@ -21,6 +23,16 @@ function Field({ label, name, error, children }: { label: string; name: string; 
   );
 }
 
+/** Reads ?next= only here, so the form itself stays in the prerendered page. */
+function CodeStepWithNext(props: Omit<ComponentProps<typeof CodeStep>, "next">) {
+  return <CodeStep {...props} next={useSearchParams().get("next") ?? ""} />;
+}
+
+function LoginLink() {
+  const next = useSearchParams().get("next");
+  return <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={loginLinkClass}>Log in</Link>;
+}
+
 export function RegistrationForm({ exams, years }: { exams: Option[]; years: number[] }) {
   const [state, action, pending] = useActionState<OtpFormState, FormData>(submitRegistration, { step: "email" });
   const [dob, setDob] = useState("");
@@ -29,7 +41,11 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
   const minor = dob ? isMinor(dob, todayInIndia()) : false;
 
   if (state.step === "code" && state.email && !restart) {
-    return <CodeStep email={state.email} next="" notice={state.message} onChangeEmail={() => setRestart(true)} />;
+    return (
+      <Suspense>
+        <CodeStepWithNext email={state.email} notice={state.message} onChangeEmail={() => setRestart(true)} />
+      </Suspense>
+    );
   }
   const a = (name: string) => ({
     id: name,
@@ -99,7 +115,7 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
       <div className="sm:col-span-2">
         <Button type="submit" variant="cta" size="lg" className="w-full" disabled={pending}>{pending ? "Creating account…" : "Create account"}</Button>
         <p className="mt-4 text-center text-sm text-slate-600">
-          Already registered? <Link href="/login" className="font-semibold text-gold-700 hover:underline">Log in</Link>
+          Already registered? <Suspense fallback={<Link href="/login" className={loginLinkClass}>Log in</Link>}><LoginLink /></Suspense>
         </p>
       </div>
     </form>

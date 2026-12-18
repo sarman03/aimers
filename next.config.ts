@@ -22,7 +22,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Faculty now lives on the About page; profile pages stay at /faculty/[slug].
-    return [{ source: "/faculty", destination: "/about#faculty", permanent: true }];
+    return [
+      { source: "/faculty", destination: "/about#faculty", permanent: true },
+      // Online checkout is off: students enrol through WhatsApp.
+      { source: "/student/checkout/:slug", destination: "/student/enrol/:slug", permanent: false },
+    ];
   },
   turbopack: {
     rules: {

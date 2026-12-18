@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { adminActor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
-import { enrolmentUpdateSchema, grantEnrolment, grantEnrolmentSchema, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
+import { enrolmentUpdateSchema, grantAccess, grantAccessSchema, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
 import { recordGuardianConsentByAdmin } from "@/lib/auth/guardian-consent";
 
 const DONE: Record<string, string> = {
@@ -29,15 +29,16 @@ export async function updateEnrolmentAction(_prev: AdminFormState, fd: FormData)
 
 export async function grantEnrolmentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await adminActor();
-  const parsed = grantEnrolmentSchema.safeParse(formValues(fd));
+  const parsed = grantAccessSchema.safeParse(formValues(fd, ["batchIds"]));
   if (!parsed.success) return invalid(parsed.error);
+  let done: Awaited<ReturnType<typeof grantAccess>>;
   try {
-    await grantEnrolment(parsed.data, actor);
+    done = await grantAccess(parsed.data, actor);
   } catch (err) {
     return toFormError(err);
   }
   refresh();
-  return { ok: true, at: Date.now(), message: "Access granted." };
+  return { ok: true, at: Date.now(), message: done.skipped > 0 ? "Access granted. Courses they already had were left unchanged." : "Access granted." };
 }
 
 export async function setStudentStatusAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

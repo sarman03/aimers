@@ -9,9 +9,10 @@ export type FacultySummary = {
   qualifications: string;
   specialisation: string;
   subjectsAtAimers: string[];
+  bio: string;
 };
 
-export type FacultyProfile = FacultySummary & { university: string; background: string; bio: string; experience: string };
+export type FacultyProfile = FacultySummary & { university: string; background: string; experience: string };
 
 export type CourseSummary = {
   id: string;

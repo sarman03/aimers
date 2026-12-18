@@ -104,8 +104,8 @@ test("create a course with a batch, publish it, then hide it", async () => {
 
   await page.goto(`/courses/${COURSE_SLUG}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(COURSE);
-  await expect(page.getByText("₹4,999").first()).toBeVisible();
-  await expect(page.getByText("Morning batch")).toBeVisible();
+  await expect(page.getByText(/₹|4,999/)).toHaveCount(0); // the price stays in the admin panel
+  await expect(page.getByText("Morning batch").first()).toBeVisible();
   await expect(page.getByText(FACULTY).first()).toBeVisible();
   await expect(page.getByText("Seating arrangement")).toBeAttached();
 

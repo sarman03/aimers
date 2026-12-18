@@ -40,7 +40,7 @@ export function organizationJsonLd(): object {
   };
 }
 
-export function courseJsonLd(c: { title: string; description: string; slug: string; price: number; isFree: boolean }): object {
+export function courseJsonLd(c: { title: string; description: string; slug: string }): object {
   return {
     "@context": "https://schema.org",
     "@type": "Course",
@@ -48,7 +48,6 @@ export function courseJsonLd(c: { title: string; description: string; slug: stri
     description: c.description,
     url: absoluteUrl(`/courses/${c.slug}`),
     provider: { "@type": "EducationalOrganization", name: SITE_NAME, sameAs: getSiteUrl() },
-    offers: { "@type": "Offer", category: c.isFree ? "Free" : "Paid", price: c.isFree ? 0 : c.price, priceCurrency: "INR" },
   };
 }
 

@@ -2,6 +2,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { SectionTitle } from "@/components/public-ui/heading";
 import { CourseCard } from "@/components/features/public/course-card";
+import { cn } from "@/lib/utils";
 import type { CourseSummary } from "@/lib/content/types";
 import { Stagger, StaggerItem } from "@/components/motion/motion";
 
@@ -15,7 +16,7 @@ export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
           description="Live classes, study material and online tests in one course, with access for the whole validity period."
           action={<ButtonLink href="/courses" variant="secondary" className="rounded-xl">View all courses</ButtonLink>}
         />
-        <Stagger className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className={cn("mt-12 grid gap-5 sm:grid-cols-2", courses.length > 2 && "lg:grid-cols-3")}>
           {courses.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
         </Stagger>
       </Container>

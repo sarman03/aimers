@@ -16,7 +16,7 @@ export default async function MyPaymentsPage() {
       <p className="mt-2 text-slate-600">Your payments and receipts.</p>
       <div className="mt-8">
         {payments.length === 0 ? (
-          <EmptyState title="No payments yet" description="When you buy a course, its receipt appears here." />
+          <EmptyState title="No payments yet" description="Once we confirm your payment, its receipt appears here." />
         ) : (
           <Table caption="Your payments" head={<><Th>Date</Th><Th>Course</Th><Th>Amount</Th><Th>Method</Th><Th>Receipt</Th></>}>
             {payments.map((p) => (

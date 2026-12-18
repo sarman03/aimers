@@ -5,8 +5,8 @@ import { Avatar } from "@/components/ui/avatar";
 import type { FacultySummary } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
-/** `card`: profile tile for grids. `row`: compact horizontal row for course pages. */
-export function FacultyCard({ faculty, variant = "card" }: { faculty: FacultySummary; variant?: "card" | "row" }) {
+/** `card`: profile tile for grids, with the full description when `showBio` is set. `row`: compact horizontal row for course pages. */
+export function FacultyCard({ faculty, variant = "card", showBio = false }: { faculty: FacultySummary; variant?: "card" | "row"; showBio?: boolean }) {
   if (variant === "row") {
     return (
       <Link
@@ -50,6 +50,7 @@ export function FacultyCard({ faculty, variant = "card" }: { faculty: FacultySum
         <h3 className="mt-4 font-display text-xl font-bold leading-snug text-navy-900">{faculty.name}</h3>
         {faculty.title && <p className="mt-0.5 text-sm font-medium text-gold-700">{faculty.title}</p>}
         {faculty.qualifications && <p className="mt-2 text-sm leading-relaxed text-slate-600">{faculty.qualifications}</p>}
+        {showBio && faculty.bio && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{faculty.bio}</p>}
         {faculty.subjectsAtAimers.length > 0 && (
           <ul className="mt-auto flex flex-wrap gap-1.5 pt-4">
             {faculty.subjectsAtAimers.map((s) => (

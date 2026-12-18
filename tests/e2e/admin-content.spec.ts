@@ -30,6 +30,7 @@ test.beforeAll(async ({ browser }, info) => {
 test.afterAll(async () => page?.close());
 
 test("edit the homepage banner", async () => {
+  // Clicking straight after the login page load also guards against the old page staying on screen (dashboard-shell.tsx).
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Website" }).click();
   await expect(heading("Website")).toBeVisible();
   await page.getByRole("link", { name: "Homepage banner" }).click();

@@ -65,7 +65,7 @@ export default async function StudentHome() {
           <ShieldAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold-700" />
           <span>
             <strong>Waiting for your parent or guardian&apos;s confirmation.</strong> We&apos;ve emailed them a link. You can
-            explore free content now; buying a course needs their confirmation.
+            explore free content now; we need their confirmation before your course is activated.
           </span>
         </p>
       )}
@@ -74,7 +74,7 @@ export default async function StudentHome() {
           {expiring.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
               <span><strong>{e.course.title}:</strong> {enrolmentStateLabel(e.state, e.daysLeft).toLowerCase()} ({formatDate(e.validUntil)}).</span>
-              {e.course.slug && <ButtonLink href={`/student/checkout/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
+              {e.course.slug && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
             </li>
           ))}
         </ul>

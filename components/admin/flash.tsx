@@ -2,7 +2,7 @@ const MESSAGES: Record<string, string> = {
   saved: "Saved.",
   created: "Created.",
   deleted: "Deleted.",
-  recorded: "Payment recorded and the course activated.",
+  recorded: "Payment recorded and access activated.",
   extended: "Payment recorded. The student's existing access was extended.",
   granted: "Access granted.",
   uploaded: "Material saved.",

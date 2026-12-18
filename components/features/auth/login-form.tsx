@@ -30,7 +30,7 @@ export function LoginForm() {
       {state.error && <p role="alert" className="text-sm font-medium text-red-700">{state.error}</p>}
       <Button type="submit" variant="cta" size="lg" className="w-full" disabled={pending}>{pending ? "Sending…" : "Send code"}</Button>
       <p className="text-center text-sm text-slate-600">
-        New to Aimers? <Link href="/register" className="font-semibold text-gold-700 hover:underline">Create an account</Link>
+        New to Aimers? <Link href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"} className="font-semibold text-gold-700 hover:underline">Create an account</Link>
       </p>
     </form>
   );

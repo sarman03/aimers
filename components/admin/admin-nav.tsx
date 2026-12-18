@@ -1,9 +1,10 @@
 import type { NavItem } from "@/components/dashboard/dashboard-frame";
 
-/** Grouped so 17 sections stay scannable in the sidebar. Labels are unchanged (tests click them by name). */
+/** Grouped so the sections stay scannable in the sidebar. Labels are unchanged (tests click them by name). */
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: "home" },
   { href: "/admin/students", label: "Students", icon: "students", group: "People" },
+  { href: "/admin/enrolments", label: "Enrolment requests", icon: "requests", group: "People" },
   { href: "/admin/teachers", label: "Teachers", icon: "teachers", group: "People" },
   { href: "/admin/enquiries", label: "Enquiries", icon: "enquiries", group: "People" },
   { href: "/admin/feedback", label: "Feedback", icon: "feedback", group: "People" },

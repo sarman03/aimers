@@ -17,7 +17,7 @@ export default async function CoursesAdminPage({ searchParams }: PageProps<"/adm
     <>
       <PageHeader
         title="Courses & batches"
-        description="Each course has one price; students choose an open batch when they buy."
+        description="Prices are for your records and are not shown on the website. Students enrol through WhatsApp."
         action={<ButtonLink href="/admin/courses/new"><Plus className="h-4 w-4" aria-hidden /> New course</ButtonLink>}
       />
       <Flash searchParams={searchParams} />

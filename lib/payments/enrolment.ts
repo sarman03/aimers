@@ -44,11 +44,17 @@ export async function activateEnrolment(paymentId: string): Promise<{ enrolmentI
     payment = (await Payment.findById(payment._id).lean<LeanPayment>())!;
   }
 
-  const course = await Course.findById(payment.course, { validityDays: 1, title: 1 }).lean();
-  if (!course) throw new PaymentStateError("Course not found.");
-  const enrolmentId = await upsertEnrolment(payment, course.validityDays ?? 365, now);
+  const unlocks = [{ course: payment.course, batch: payment.batch }, ...(payment.alsoUnlocks ?? []).map((x) => ({ course: x.course, batch: x.batch }))];
+  const courses = new Map((await Course.find({ _id: { $in: unlocks.map((x) => x.course) } }, { validityDays: 1, title: 1 }).lean()).map((c) => [c._id.toString(), c]));
+  if (!courses.has(payment.course.toString())) throw new PaymentStateError("Course not found.");
+  const enrolmentIds: string[] = [];
+  for (const x of unlocks) {
+    const course = courses.get(x.course.toString());
+    if (course) enrolmentIds.push(await upsertEnrolment({ ...payment, ...x }, course.validityDays ?? 365, now));
+  }
+  const enrolmentId = enrolmentIds[0];
 
-  if (firstActivation) await sendConfirmation(payment, course.title, enrolmentId).catch((err) => console.error("[payments] confirmation email failed", err));
+  if (firstActivation) await sendConfirmation(payment, unlocks, enrolmentId).catch((err) => console.error("[payments] confirmation email failed", err));
   return { enrolmentId, receiptNo: payment.receiptNo ?? "", firstActivation };
 }
 
@@ -80,19 +86,23 @@ async function upsertEnrolment(payment: LeanPayment, validityDays: number, now: 
   throw new PaymentStateError("Could not activate the enrolment. Please try again.");
 }
 
-async function sendConfirmation(payment: LeanPayment, courseTitle: string, enrolmentId: string) {
-  const [user, batch, enrolment] = await Promise.all([
+async function sendConfirmation(payment: LeanPayment, unlocks: { course: Types.ObjectId; batch: Types.ObjectId }[], enrolmentId: string) {
+  const [user, courses, batches, enrolment] = await Promise.all([
     mongoose.connection.db!.collection("users").findOne({ _id: payment.student }, { projection: { name: 1, email: 1 } }),
-    Batch.findById(payment.batch, { name: 1 }).lean(),
+    Course.find({ _id: { $in: unlocks.map((x) => x.course) } }, { title: 1 }).lean(),
+    Batch.find({ _id: { $in: unlocks.map((x) => x.batch) } }, { name: 1 }).lean(),
     Enrolment.findById(enrolmentId, { validUntil: 1 }).lean(),
   ]);
   if (!user?.email) return;
+  const title = new Map(courses.map((c) => [c._id.toString(), c.title]));
+  const batchName = new Map(batches.map((b) => [b._id.toString(), b.name]));
+  const names = (list: (string | undefined)[]) => [...new Set(list.filter(Boolean))].join(" + ");
   await sendEmail({
     to: String(user.email),
     ...paymentConfirmationEmail({
       studentName: String(user.name ?? "Student"),
-      courseTitle,
-      batchName: batch?.name ?? "",
+      courseTitle: names(unlocks.map((x) => title.get(x.course.toString()))),
+      batchName: names(unlocks.map((x) => batchName.get(x.batch.toString()))),
       amount: formatINR(payment.amount / 100),
       receiptNo: payment.receiptNo ?? "",
       validUntil: enrolment ? formatDate(enrolment.validUntil.toISOString()) : "",

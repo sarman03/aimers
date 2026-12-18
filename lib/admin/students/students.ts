@@ -6,6 +6,8 @@ import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
 import { enrolmentState, type EnrolmentState } from "@/lib/payments/student";
 import type { Actor } from "../actor";
+import { markRequestsActivated } from "@/lib/enrolments/requests";
+import { resolveBatches } from "../catalog/access";
 import { AdminRuleError, FieldError, NotFoundError } from "../errors";
 import { objectId } from "../form-data";
 import { setAccountStatus, usersCollection } from "./accounts";
@@ -112,6 +114,37 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
   };
 }
 
+/** The student's id when they are under 18 and their guardian hasn't confirmed yet, otherwise null. */
+export async function studentConsentPending(email: string): Promise<string | null> {
+  await connectDB();
+  const u = await usersCollection().findOne({ email: email.trim().toLowerCase(), role: "student" }, { projection: { dateOfBirth: 1, guardianConsentAt: 1 } });
+  const waiting = !!u && needsGuardianConsent({ role: "student", dateOfBirth: u.dateOfBirth as string | null, guardianConsentAt: u.guardianConsentAt as Date | null }, todayInIndia());
+  return waiting ? u._id.toString() : null;
+}
+
+export const grantAccessSchema = z.object({
+  studentId: objectId,
+  batchIds: z.array(objectId).min(1, "Choose at least one course").max(50),
+  validUntil: z.preprocess((v) => (v === "" || v == null ? undefined : v), futureDate.optional()),
+});
+
+/**
+ * Free access to one or several courses. Without a date, courses the student can already open are left alone,
+ * so "All courses" never shortens or replaces something they paid for.
+ */
+export async function grantAccess(input: z.infer<typeof grantAccessSchema>, actor: Actor): Promise<{ granted: number; skipped: number }> {
+  const batches = await resolveBatches(input.batchIds);
+  const active = input.validUntil
+    ? []
+    : await Enrolment.find({ student: input.studentId, batch: { $in: batches.map((b) => b._id) }, status: "active", validUntil: { $gt: new Date() } }, { batch: 1 }).lean();
+  const has = new Set(active.map((e) => e.batch.toString()));
+  const todo = batches.filter((b) => !has.has(b._id.toString()));
+  if (todo.length === 0) throw new FieldError("batchIds", "The student already has access to this. To change the end date, choose one");
+  for (const b of todo) await grantEnrolment({ studentId: input.studentId, batchId: b._id.toString(), validUntil: input.validUntil }, actor);
+  await markRequestsActivated(input.studentId, batches.map((b) => b.course.toString()));
+  return { granted: todo.length, skipped: has.size };
+}
+
 /** Other open-or-closed batches of the same course, for "move to batch". */
 export async function siblingBatchOptions(courseId: string): Promise<{ value: string; label: string }[]> {
   await connectDB();
@@ -185,14 +218,21 @@ export async function updateEnrolment(id: string, input: EnrolmentUpdate, actor:
       if (!target) throw new FieldError("batchId", "Choose a batch of the same course");
       if (await Enrolment.exists({ student: e.student, batch: target._id })) throw new FieldError("batchId", "This student is already in that batch");
       await Enrolment.updateOne({ _id: e._id }, { $set: { batch: target._id } });
-      if (e.payment) await Payment.updateOne({ _id: e.payment }, { $set: { batch: target._id } });
+      if (e.payment) {
+        // The payment may have unlocked several courses: change only the entry for this one.
+        await Payment.updateOne({ _id: e.payment, batch: e.batch }, { $set: { batch: target._id } });
+        await Payment.updateOne({ _id: e.payment, "alsoUnlocks.batch": e.batch }, { $set: { "alsoUnlocks.$.batch": target._id } });
+      }
       Object.assign(meta, { from: e.batch.toString(), to: input.batchId });
       break;
     }
     case "refund":
       if (e.status === "refunded") throw new AdminRuleError("This enrolment is already refunded.");
       await Enrolment.updateOne({ _id: e._id }, { $set: { status: "refunded" } });
-      if (e.payment) await Payment.updateOne({ _id: e.payment, status: "paid" }, { $set: { status: "refunded" } });
+      if (e.payment) {
+        await Payment.updateOne({ _id: e.payment, status: "paid" }, { $set: { status: "refunded" } });
+        await Enrolment.updateMany({ payment: e.payment, student: e.student }, { $set: { status: "refunded" } }); // every course that payment unlocked
+      }
       break;
   }
   await writeAudit({ actorId: actor.id, actorRole: actor.role, action: `enrolment.${input.op}`, targetType: "enrolment", targetId: id, meta });

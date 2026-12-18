@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { AuditLog, Batch, Course, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
 import { FieldError } from "@/lib/admin/errors";
-import { getStudentAdmin, grantEnrolment, listStudentsAdmin, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
+import { getStudentAdmin, grantAccess, grantEnrolment, listStudentsAdmin, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
 import { activateEnrolment, hasActiveEnrolment } from "@/lib/payments/enrolment";
 
 beforeAll(startTestDB);
@@ -61,6 +61,20 @@ describe("admin students", () => {
     const detail = await getStudentAdmin(s.studentId);
     expect(detail!.enrolments).toHaveLength(2);
     expect(detail).toMatchObject({ name: "Simran Kaur", needsConsent: false });
+  });
+
+  it("gives free access to the chosen courses without touching ones the student already has", async () => {
+    const s = await setup();
+    const cat = await ExamCategory.findOne().lean();
+    const c2 = await Course.create({ title: "Nursing", slug: "nursing", examCategory: cat!._id, price: 1, validityDays: 60 });
+    const b2 = await Batch.create({ course: c2._id, name: "Fateh", startDate: new Date() });
+    const p = await Payment.create({ student: s.studentId, course: s.courseId, batch: s.batchA, amount: 100, method: "cash" });
+    await activateEnrolment(p._id.toString());
+    const both = { studentId: s.studentId, batchIds: [s.batchA, b2._id.toString()] };
+    expect(await grantAccess(both, actor)).toEqual({ granted: 1, skipped: 1 });
+    expect(await Enrolment.findOne({ batch: s.batchA }).lean()).toMatchObject({ source: "offline", payment: p._id });
+    expect(await hasActiveEnrolment(s.studentId, b2._id.toString())).toBe(true);
+    await expect(grantAccess(both, actor)).rejects.toThrow(/already has access/);
   });
 
   it("refunds the enrolment and its payment and revokes access", async () => {

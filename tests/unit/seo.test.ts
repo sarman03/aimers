@@ -22,12 +22,11 @@ describe("seo", () => {
 
   it("builds Course and FAQPage structured data", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://aimers.in";
-    type CourseLd = { "@type": string; offers: { price: number; priceCurrency: string } };
+    type CourseLd = { "@type": string };
     type FaqLd = { mainEntity: { acceptedAnswer: { text: string } }[] };
-    const c = courseJsonLd({ title: "T", description: "D", slug: "t", price: 4999, isFree: false }) as CourseLd;
+    const c = courseJsonLd({ title: "T", description: "D", slug: "t" }) as CourseLd;
     expect(c["@type"]).toBe("Course");
-    expect(c.offers.price).toBe(4999);
-    expect(c.offers.priceCurrency).toBe("INR");
+    expect(JSON.stringify(c)).not.toMatch(/price/i); // prices are never published
     const f = faqJsonLd([{ question: "Q", answer: "A" }]) as FaqLd;
     expect(f.mainEntity[0]!.acceptedAnswer.text).toBe("A");
   });

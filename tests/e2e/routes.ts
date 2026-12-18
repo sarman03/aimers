@@ -5,7 +5,7 @@ export const SMOKE_ROUTES: { path: string; heading: RegExp }[] = [
   { path: "/", heading: /aim higher/i },
   { path: "/courses", heading: /all courses/i },
   { path: "/exams/pau-cet", heading: /pau cet/i },
-  { path: "/courses/pau-cet-complete-course-2027", heading: /pau cet complete course 2027/i },
+  { path: "/courses/pau-cet-complete-course-2027", heading: /pau cet & bset course 2027/i },
   { path: "/faculty/armaan-sood", heading: /armaan sood/i },
   { path: "/about", heading: /about aimers/i },
   { path: "/free-resources", heading: /free resources/i },

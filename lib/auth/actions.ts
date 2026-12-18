@@ -17,6 +17,8 @@ export type OtpFormState = {
   message?: string;
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** Set after a successful login: where the browser should go next. */
+  goTo?: string;
 };
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
@@ -41,7 +43,9 @@ export async function verifyLoginCode(_prev: OtpFormState, fd: FormData): Promis
   if (!otp.success) return { step: "code", email: email.data, error: "Enter the 6-digit code from the email." };
   const res = await verifyOtp(await getAuth(), { email: email.data, otp: otp.data }, await requestHeaders());
   if (!res.ok) return { step: "code", email: email.data, error: res.message };
-  redirect(safeNextPath(String(fd.get("next") ?? "")) ?? dashboardPathFor(res.role));
+  // Not redirect(): Next remembers that this page sent the signed-out visitor to /login and would replay it, so the
+  // student would land back on the login page. The code step does a full page load instead.
+  return { step: "done", email: email.data, goTo: safeNextPath(String(fd.get("next") ?? "")) ?? dashboardPathFor(res.role) };
 }
 
 export async function submitRegistration(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {

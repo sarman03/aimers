@@ -7,7 +7,7 @@ import { offlinePaymentSchema, recordOfflinePayment } from "@/lib/admin/payments
 
 export async function recordOfflinePaymentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await adminActor();
-  const parsed = offlinePaymentSchema.safeParse(formValues(fd));
+  const parsed = offlinePaymentSchema.safeParse(formValues(fd, ["batchIds"]));
   if (!parsed.success) return invalid(parsed.error);
   let result: Awaited<ReturnType<typeof recordOfflinePayment>>;
   try {

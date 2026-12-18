@@ -17,6 +17,7 @@ export function toFacultySummary(f: Lean<FacultyDoc>): FacultySummary {
     qualifications: f.qualifications ?? "",
     specialisation: f.specialisation ?? "",
     subjectsAtAimers: [...(f.subjectsAtAimers ?? [])],
+    bio: f.bio ?? "",
   };
 }
 
@@ -40,7 +41,6 @@ export async function getFaculty(slug: string): Promise<FacultyProfile | null> {
     ...toFacultySummary(f),
     university: f.university ?? "",
     background: f.background ?? "",
-    bio: f.bio ?? "",
     experience: f.experience ?? "",
   };
 }

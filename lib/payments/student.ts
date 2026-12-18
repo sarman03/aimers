@@ -31,7 +31,7 @@ export type ReceiptData = PaymentRow & { student: { name: string; email: string;
 export const METHOD_LABELS: Record<string, string> = {
   online: "Online payment",
   bank_transfer: "Bank transfer",
-  upi_offline: "UPI (offline)",
+  upi_offline: "UPI or QR",
   cash: "Cash",
   other: "Other",
   free: "Free enrolment",
@@ -87,8 +87,20 @@ export async function getMyEnrolment(studentId: string, enrolmentId: string): Pr
   return toEnrolment(e, await lookups([e.course], [e.batch]));
 }
 
+type Unlocks = { course: Types.ObjectId; batch: Types.ObjectId; alsoUnlocks?: { course: Types.ObjectId; batch: Types.ObjectId }[] | null };
+/** Every course and batch a payment unlocked, the main one first. */
+export const unlocksOf = (p: Unlocks) => [{ course: p.course, batch: p.batch }, ...(p.alsoUnlocks ?? [])];
+
+export function unlockLabels(p: Unlocks, title: (id: string) => string | undefined, batch: (id: string) => string | undefined): { course: string; batch: string } {
+  const all = unlocksOf(p);
+  return {
+    course: all.map((x) => title(x.course.toString()) ?? "Course removed").join(" + "),
+    batch: [...new Set(all.map((x) => batch(x.batch.toString()) ?? "Batch removed"))].join(" + "),
+  };
+}
+
 function toPaymentRow(
-  p: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; amount: number; method: string; status?: string | null; reference?: string | null; paidAt?: Date | null; receiptNo?: string | null; createdAt?: Date }>,
+  p: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; amount: number; method: string; status?: string | null; reference?: string | null; alsoUnlocks?: { course: Types.ObjectId; batch: Types.ObjectId }[] | null; paidAt?: Date | null; receiptNo?: string | null; createdAt?: Date }>,
   maps: Awaited<ReturnType<typeof lookups>>,
 ): PaymentRow {
   return {
@@ -99,8 +111,7 @@ function toPaymentRow(
     status: p.status ?? "created",
     reference: p.reference ?? "",
     date: (p.paidAt ?? p.createdAt ?? new Date()).toISOString(),
-    course: maps.course.get(p.course.toString())?.title ?? "Course removed",
-    batch: maps.batch.get(p.batch.toString())?.name ?? "Batch removed",
+    ...unlockLabels(p, (id) => maps.course.get(id)?.title, (id) => maps.batch.get(id)?.name),
   };
 }
 
@@ -108,7 +119,8 @@ function toPaymentRow(
 export async function listMyPayments(studentId: string): Promise<PaymentRow[]> {
   await connectDB();
   const rows = await Payment.find({ student: studentId, status: { $in: ["paid", "refunded"] } }).sort({ paidAt: -1, createdAt: -1 }).lean();
-  const maps = await lookups(rows.map((r) => r.course), rows.map((r) => r.batch));
+  const all = rows.flatMap(unlocksOf);
+  const maps = await lookups(all.map((x) => x.course), all.map((x) => x.batch));
   return rows.map((r) => toPaymentRow(r, maps));
 }
 
@@ -121,7 +133,7 @@ export async function getReceipt(paymentId: string, opts: { studentId?: string }
   const p = await Payment.findOne(filter).lean();
   if (!p) return null;
   const [maps, user] = await Promise.all([
-    lookups([p.course], [p.batch]),
+    lookups(unlocksOf(p).map((x) => x.course), unlocksOf(p).map((x) => x.batch)),
     mongoose.connection.db!.collection("users").findOne({ _id: p.student }, { projection: { name: 1, email: 1, mobile: 1 } }),
   ]);
   return {

@@ -76,7 +76,7 @@ export function EnrolmentCard({ e, batches, today }: { e: Row; batches: { value:
               action={updateEnrolmentAction}
               fields={{ id: e.id, op: "refund" }}
               tone="danger"
-              confirmText={`Mark ${e.course} as refunded? Access is removed for good${e.hasPayment ? " and the payment is marked refunded" : ""}. Send the money back separately.`}
+              confirmText={`Mark ${e.course} as refunded? Access is removed for good${e.hasPayment ? ", along with any other course the same payment unlocked, and the payment is marked refunded" : ""}. Send the money back separately.`}
             >
               Mark refunded
             </ActionButton>

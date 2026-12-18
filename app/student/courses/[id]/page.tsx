@@ -41,7 +41,7 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
           {e.state === "expired" ? (
             <>
               <p className="font-bold">Your access to this course has ended.</p>
-              {e.course.slug && <ButtonLink href={`/student/checkout/${e.course.slug}`} size="sm" className="mt-3">Renew access</ButtonLink>}
+              {e.course.slug && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm" className="mt-3">Renew access</ButtonLink>}
             </>
           ) : (
             <p className="font-bold">This enrolment is {e.state}. Contact us if you think this is a mistake.</p>

@@ -32,7 +32,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
     <>
       <PageHeader
         title="Payments"
-        description="Every online and offline payment. Unfinished checkouts show as “Not completed”."
+        description="Every payment recorded by your team, with its receipt."
         action={<ButtonLink href="/admin/payments/new">Record offline payment</ButtonLink>}
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

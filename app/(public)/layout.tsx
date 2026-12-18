@@ -1,4 +1,5 @@
 import { AnnouncementBar } from "@/components/brand/announcement-bar";
+import { OfferRibbon } from "@/components/brand/offer-ribbon";
 import { Header } from "@/components/brand/header";
 import { Footer } from "@/components/brand/footer";
 import { WhatsAppButton } from "@/components/brand/whatsapp-button";
@@ -20,6 +21,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <MotionProvider>
       <div className="theme-public">
+      <OfferRibbon />
       {announcement && <AnnouncementBar announcement={announcement} />}
       <Header />
       {/* overflow-x: clip (not hidden) so content sliding in from a side never makes the page scroll sideways, and sticky still works */}

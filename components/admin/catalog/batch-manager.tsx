@@ -33,7 +33,7 @@ export function BatchManager({ courseId, batches }: { courseId: string; batches:
   return (
     <section aria-labelledby="batches-heading" className="mt-10">
       <h2 id="batches-heading" className="text-xl font-bold">Batches</h2>
-      <p className="mt-1 text-sm text-slate-600">Students pick one open batch when they buy this course. Closed batches stay hidden from the course page.</p>
+      <p className="mt-1 text-sm text-slate-600">Open batches are shown on the course page. Closed batches stay hidden.</p>
       <ul className="mt-4 space-y-3">
         {batches.map((b) => (
           <li key={b.id} className="rounded-2xl border border-navy-100 bg-white">

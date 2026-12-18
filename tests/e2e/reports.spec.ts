@@ -28,14 +28,14 @@ test("teacher sees the batch report, who needs attention, and can export it", as
   await expect(page.getByRole("listitem").filter({ hasText: "Reports seed test" }).getByText("2 students · average 37.5%")).toBeVisible();
 
   await page.getByRole("link", { name: "Batch report" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /PAU CET 2027/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /PAU CET & BSET Course 2027/ })).toBeVisible();
   const attention = page.getByRole("table", { name: "Students who need attention" });
   await expect(attention.getByRole("row").filter({ hasText: "Rohan Student" })).toContainText("0%");
   await expect(attention).not.toContainText("Rhea Student");
 
   const tests = page.getByRole("table", { name: "Tests" });
   const row = tests.getByRole("row").filter({ hasText: "Reports seed test" });
-  await expect(row).toContainText("2 of 2");
+  await expect(row).toContainText(/2 of \d+/); // payments.spec.ts may enrol more students in this batch meanwhile
   await expect(row).toContainText("37.5%");
   await expect(row).toContainText("75%");
   await expect(page.getByRole("img", { name: /Score distribution for Reports seed test: 2 students/ })).toBeVisible();

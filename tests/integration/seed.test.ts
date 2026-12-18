@@ -12,11 +12,11 @@ describe("seed", () => {
   it("creates the four exam categories, courses with open batches, FAQs and site content", async () => {
     const summary = await seed();
     expect(summary.categories).toBe(4);
-    expect(summary.courses).toBe(5);
+    expect(summary.courses).toBe(2);
     expect((await ExamCategory.find().lean()).map((c) => c.slug).sort()).toEqual(
       ["agriculture-exams", "pau-cet", "ppmet", "university-entrance"],
     );
-    expect(await Batch.countDocuments({ isOpenForEnrolment: true })).toBe(5);
+    expect(await Batch.countDocuments({ isOpenForEnrolment: true })).toBe(2);
     expect(summary.faqs).toBeGreaterThanOrEqual(6);
     expect(summary.siteContent).toBe(7);
   });
@@ -29,9 +29,9 @@ describe("seed", () => {
   it("is idempotent", async () => {
     await seed();
     const again = await seed();
-    expect(again.courses).toBe(5);
-    expect(await Course.countDocuments()).toBe(5);
-    expect(await Batch.countDocuments()).toBe(5);
+    expect(again.courses).toBe(2);
+    expect(await Course.countDocuments()).toBe(2);
+    expect(await Batch.countDocuments()).toBe(2);
   });
 
   it("does not overwrite content edited after seeding", async () => {

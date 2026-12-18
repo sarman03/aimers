@@ -9,6 +9,11 @@ const schema = new Schema(
     student: { type: Schema.Types.ObjectId, required: true, index: true },
     course: { type: Schema.Types.ObjectId, ref: "Course", required: true },
     batch: { type: Schema.Types.ObjectId, ref: "Batch", required: true },
+    // Other courses the same payment unlocked (an admin chose several courses when recording it).
+    alsoUnlocks: {
+      type: [new Schema({ course: { type: Schema.Types.ObjectId, ref: "Course", required: true }, batch: { type: Schema.Types.ObjectId, ref: "Batch", required: true } }, { _id: false })],
+      default: [],
+    },
     amount: { type: Number, required: true, min: 0 }, // paise
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     status: { type: String, enum: PAYMENT_STATUSES, default: "created", index: true },

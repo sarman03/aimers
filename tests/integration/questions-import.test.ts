@@ -57,6 +57,13 @@ describe("reading files", () => {
 });
 
 describe("previewing and importing", () => {
+  it("still accepts the original exam name after the exam is renamed", async () => {
+    const s = await setup();
+    await ExamCategory.updateOne({ slug: "pau-cet" }, { $set: { name: "PAU CET & BSET", shortName: "PAU CET & BSET" } });
+    const p = await previewImport(s.admin, "q.csv", csv(row({ exam: "PAU CET" }), row({ exam: "PAU CET & BSET", question: "Another?" })), false);
+    expect(p).toMatchObject({ validCount: 2, errorCount: 0 });
+  });
+
   it("reports each row's problems and imports only the good rows", async () => {
     const s = await setup();
     const p = await previewImport(s.admin, "q.csv", csv(

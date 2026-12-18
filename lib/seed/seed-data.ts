@@ -3,13 +3,14 @@
 // Never add testimonials, results or invented faculty here.
 
 export const SEED_CATEGORIES = [
-  { slug: "pau-cet", name: "PAU CET", shortName: "PAU CET", order: 1,
-    description: "Preparation for the Punjab Agricultural University Common Entrance Test." },
-  { slug: "ppmet", name: "PPMET", shortName: "PPMET", order: 2,
-    description: "Preparation for the Punjab Pre-Medical Entrance Test and related examinations." },
-  { slug: "university-entrance", name: "Other University Entrance Examinations", shortName: "University Entrance", order: 3,
+  { slug: "pau-cet", name: "PAU CET & BSET", shortName: "PAU CET & BSET", order: 1, isPublished: true,
+    description: "Preparation for the Punjab Agricultural University Common Entrance Test and BSET." },
+  { slug: "ppmet", name: "PPMET & Nursing", shortName: "PPMET & Nursing", order: 2, isPublished: true,
+    description: "Preparation for the Punjab Pre-Medical Entrance Test and nursing entrance examinations." },
+  // Hidden until they have courses; publish them under Admin > Exam categories.
+  { slug: "university-entrance", name: "Other University Entrance Examinations", shortName: "University Entrance", order: 3, isPublished: false,
     description: "Preparation for entrance examinations of other universities and institutions." },
-  { slug: "agriculture-exams", name: "Agriculture Competitive Examinations", shortName: "Agriculture Exams", order: 4,
+  { slug: "agriculture-exams", name: "Agriculture Competitive Examinations", shortName: "Agriculture Exams", order: 4, isPublished: false,
     description: "Preparation for competitive examinations in the agriculture sector." },
 ] as const;
 

@@ -10,7 +10,7 @@ export type SeedSummary = {
 /** Inserts placeholder content that is missing. Never modifies existing documents. Assumes connectDB() was called. */
 export async function seed(options: SeedOptions = {}): Promise<SeedSummary> {
   for (const c of SEED_CATEGORIES) {
-    await ExamCategory.updateOne({ slug: c.slug }, { $setOnInsert: { ...c, isPublished: true } }, { upsert: true });
+    await ExamCategory.updateOne({ slug: c.slug }, { $setOnInsert: { ...c } }, { upsert: true });
   }
   const categories = await ExamCategory.find({ slug: { $in: SEED_CATEGORIES.map((c) => c.slug) } }).lean();
   const catId = new Map(categories.map((c) => [c.slug, c._id]));

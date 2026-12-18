@@ -79,7 +79,7 @@ export async function validateImport(actor: Actor, raw: RawRow[], opts: { create
   const scope = await subjectScope(actor);
   const [exams, subjects] = await Promise.all([ExamCategory.find({}, { name: 1, shortName: 1, slug: 1 }).lean(), Subject.find({}, { name: 1 }).lean()]);
   const examByKey = new Map<string, Types.ObjectId>();
-  for (const e of exams) for (const k of [e.name, e.shortName, e.slug]) if (k) examByKey.set(key(k), e._id);
+  for (const e of exams) for (const k of [e.name, e.shortName, e.slug, e.slug?.replaceAll("-", " ")]) if (k) examByKey.set(key(k), e._id);
   const subjectByKey = new Map(subjects.map((s) => [key(s.name), s]));
   const chapters = await Chapter.find({ subject: { $in: subjects.map((s) => s._id) } }, { name: 1, subject: 1 }).lean();
   const chapterByKey = new Map(chapters.map((c) => [`${c.subject}|${key(c.name)}`, c]));

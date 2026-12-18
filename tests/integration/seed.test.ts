@@ -16,6 +16,8 @@ describe("seed", () => {
     expect((await ExamCategory.find().lean()).map((c) => c.slug).sort()).toEqual(
       ["agriculture-exams", "pau-cet", "ppmet", "university-entrance"],
     );
+    // Only the two exams with courses are public.
+    expect((await ExamCategory.find({ isPublished: true }).sort({ order: 1 }).lean()).map((c) => c.name)).toEqual(["PAU CET & BSET", "PPMET & Nursing"]);
     expect(await Batch.countDocuments({ isOpenForEnrolment: true })).toBe(2);
     expect(summary.faqs).toBeGreaterThanOrEqual(6);
     expect(summary.siteContent).toBe(7);

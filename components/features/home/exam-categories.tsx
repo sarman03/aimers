@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/container";
 import { ExamIcon } from "@/components/features/public/exam-icon";
 import { SectionTitle } from "@/components/public-ui/heading";
 import { Stagger, StaggerItem } from "@/components/motion/motion";
+import { cn } from "@/lib/utils";
 import type { CourseSummary, ExamCategorySummary } from "@/lib/content/types";
 
 function courseCount(n: number) {
@@ -20,7 +21,7 @@ export function ExamCategories({ categories, courses }: { categories: ExamCatego
     <section className="bg-mist py-20 sm:py-28">
       <Container>
         <SectionTitle title="Courses & examinations" description="Choose your exam to see its courses, batches and free resources." />
-        <Stagger className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2">
+        <Stagger className={cn("mt-12 grid gap-4 md:grid-cols-2 lg:grid-rows-2", rest.length > 1 && "lg:grid-cols-3")}>
           <StaggerItem className="md:col-span-2 lg:col-span-1 lg:row-span-2">
           <Link
             href={`/exams/${lead.slug}`}

@@ -23,7 +23,7 @@ async function fillRegistration(page: Page, email: string, dob: string) {
   await page.getByLabel("Date of birth").fill(dob);
   await page.getByLabel("City").fill("Ludhiana");
   await page.getByLabel("Current qualification").selectOption("12th pass");
-  await page.getByLabel("Target exam").selectOption({ label: "PAU CET" });
+  await page.getByLabel("Target exam").selectOption({ label: "PAU CET & BSET" });
   await page.getByLabel(/I agree to the Terms/).check();
 }
 

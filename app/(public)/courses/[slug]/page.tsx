@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-import { CalendarDays, Check, Clock, Plus, ShieldCheck } from "lucide-react";
+import { CalendarDays, Check, Plus, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { PageHero } from "@/components/ui/page-hero";
 import { ExamIcon } from "@/components/features/public/exam-icon";
@@ -55,14 +55,6 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gold-300/15 text-gold-200"><ExamIcon slug={course.category.slug} className="h-3.5 w-3.5" /></span>
             {course.category.name}
           </li>
-          <li className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 font-medium text-white ring-1 ring-inset ring-white/10">
-            <ShieldCheck aria-hidden className="h-4 w-4 text-gold-200" />{formatValidity(course.validityDays)}
-          </li>
-          {course.durationText && (
-            <li className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3.5 py-1.5 font-medium text-white ring-1 ring-inset ring-white/10">
-              <Clock aria-hidden className="h-4 w-4 text-gold-200" />{course.durationText}
-            </li>
-          )}
         </ul>
       </PageHero>
 

@@ -1,9 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { ExamIcon } from "@/components/features/public/exam-icon";
-import { formatValidity } from "@/lib/format";
 import type { CourseSummary } from "@/lib/content/types";
 
 export function CourseCard({ course }: { course: CourseSummary }) {
@@ -31,13 +30,7 @@ export function CourseCard({ course }: { course: CourseSummary }) {
             <span className="relative">{course.title}</span>
           </Link>
         </h3>
-        <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600">{course.description}</p>
-        <ul className="mb-6 mt-4 flex flex-wrap gap-2 text-[13px] font-medium text-slate-600">
-          <li className="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1"><ShieldCheck aria-hidden className="h-3.5 w-3.5 text-navy-700" />{formatValidity(course.validityDays)}</li>
-          {course.durationText && (
-            <li className="inline-flex items-center gap-1.5 rounded-full bg-mist px-2.5 py-1"><CalendarClock aria-hidden className="h-3.5 w-3.5 text-navy-700" />{course.durationText}</li>
-          )}
-        </ul>
+        <p className="mb-6 mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600">{course.description}</p>
         <span aria-hidden className={buttonClasses({ variant: "secondary", size: "lg", className: "mt-auto w-full group-hover:bg-gold-400 group-hover:text-night" })}>
           View course details <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
         </span>

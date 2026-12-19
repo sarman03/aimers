@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { Batch, Course, ExamCategory, Faculty, Subject, TeacherAssignment, EmailQueue } from "@/lib/db/models";
 import { FieldError } from "@/lib/admin/errors";
-import { createTeacher, getTeacherAdmin, listTeachersAdmin, removeAssignment, saveAssignment, setTeacherStatus, updateTeacher } from "@/lib/admin/teachers/teachers";
+import { createTeacher, deleteTeacherProfile, getTeacherAdmin, getTeacherPerson, listTeacherPeople, listTeachersAdmin, removeAssignment, saveAssignment, saveTeacherPerson, setTeacherStatus, teacherProfileSchema, updateTeacher } from "@/lib/admin/teachers/teachers";
 
 beforeAll(startTestDB);
 afterAll(stopTestDB);
@@ -60,5 +60,38 @@ describe("admin teachers", () => {
     const id = await createTeacher({ name: "T", email: "t@x.com", facultyId: null }, actor);
     await setTeacherStatus(id, "suspended", actor);
     expect((await getTeacherAdmin(id))!.status).toBe("suspended");
+  });
+});
+
+describe("one teacher = profile + optional login", () => {
+  const input = (o: Record<string, string> = {}) => teacherProfileSchema.parse({ name: "Tara Singh", title: "Biology", isPublished: "on", ...o });
+
+  it("adds a profile without a login, then a login later", async () => {
+    const id = await saveTeacherPerson(null, input(), "/media/a", actor);
+    expect(await getTeacherPerson(id)).toMatchObject({ id, name: "Tara Singh", profile: { photo: "/media/a", slug: "tara-singh" }, login: null });
+    expect(await EmailQueue.countDocuments({ kind: "teacher_welcome" })).toBe(0);
+    expect(await saveTeacherPerson(id, input({ name: "Tara S", email: " Tara@X.com " }), "/media/a", actor)).toBe(id);
+    expect(await getTeacherPerson(id)).toMatchObject({ name: "Tara S", login: { email: "tara@x.com", name: "Tara S", faculty: { id } } });
+    expect(await EmailQueue.countDocuments({ kind: "teacher_welcome" })).toBe(1);
+    expect(await listTeacherPeople()).toHaveLength(1);
+  });
+
+  it("leaves nothing behind when the email is taken, and won't drop a login silently", async () => {
+    await users().insertOne({ email: "kid@x.com", role: "student" });
+    await expect(saveTeacherPerson(null, input({ email: "kid@x.com" }), null, actor)).rejects.toThrow("belongs to a student account");
+    expect(await Faculty.countDocuments()).toBe(0);
+    const id = await saveTeacherPerson(null, input({ email: "t@x.com" }), null, actor);
+    await expect(saveTeacherPerson(id, input(), null, actor)).rejects.toThrow("Suspend login");
+  });
+
+  it("gives a login-only teacher a profile, and keeps the login when the profile is deleted", async () => {
+    const login = await createTeacher({ name: "T", email: "t@x.com", facultyId: null }, actor);
+    expect(await getTeacherPerson(login)).toMatchObject({ id: login, profile: null });
+    const id = await saveTeacherPerson(login, input({ email: "t@x.com" }), null, actor);
+    expect(id).not.toBe(login);
+    expect(await listTeacherPeople()).toMatchObject([{ id, login: { id: login } }]);
+    expect(await getTeacherPerson(login)).toMatchObject({ id });
+    await deleteTeacherProfile(id, actor);
+    expect(await listTeacherPeople()).toMatchObject([{ id: login, profile: null, login: { email: "t@x.com", faculty: null } }]);
   });
 });

@@ -49,7 +49,7 @@ export function ImportFlow({ base, previewAction, commitAction }: { base: string
           <input type="checkbox" name="createMissing" defaultChecked={p?.createMissing} className="h-5 w-5 accent-navy-900" /> Create missing chapters and topics
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={checking}>{checking ? "Checking…" : "Check file"}</Button>
+          <Button type="submit" disabled={checking} data-busy={checking ? "" : undefined}>{checking ? "Checking…" : "Check file"}</Button>
           <a href={`${base}/export?template=1&format=csv`} download className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-navy-800 underline-offset-4 hover:underline"><Download className="h-4 w-4" aria-hidden /> CSV template</a>
           <a href={`${base}/export?template=1&format=xlsx`} download className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-navy-800 underline-offset-4 hover:underline"><Download className="h-4 w-4" aria-hidden /> Excel template</a>
         </div>
@@ -75,7 +75,7 @@ export function ImportFlow({ base, previewAction, commitAction }: { base: string
               className="flex flex-wrap items-center gap-3"
             >
               <input type="hidden" name="batchId" value={p.batchId} />
-              <Button type="submit" disabled={saving}>{saving ? "Importing…" : p.validCount === 1 ? "Import 1 question" : `Import ${p.validCount} questions`}</Button>
+              <Button type="submit" disabled={saving} data-busy={saving ? "" : undefined}>{saving ? "Importing…" : p.validCount === 1 ? "Import 1 question" : `Import ${p.validCount} questions`}</Button>
               {p.errorCount > 0 && <span className="text-sm text-slate-600">Or fix the file and check it again.</span>}
             </form>
           )}

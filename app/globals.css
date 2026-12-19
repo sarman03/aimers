@@ -201,6 +201,58 @@ html:has(#nl-badge-frame) .whatsapp-fab { bottom: 6.5rem; }
   body:has([data-mobile-cta]) main { padding-bottom: 5.5rem; }
 }
 
+/* Loading feedback (components/ui/navigation-feedback.tsx, use-admin-action.ts). A busy button or menu item swaps its
+   icon for a spinner; other clicked links fade slightly. */
+.spinner,
+button[data-busy]::before,
+a.busy-mark[data-busy]::before {
+  content: "";
+  flex: none;
+  display: inline-block;
+  width: 1.125em;
+  height: 1.125em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: busy-spin 0.7s linear infinite;
+}
+button[data-busy]:not(.inline-flex)::before { margin-right: 0.5em; vertical-align: -0.2em; }
+button[data-busy] > svg,
+a.busy-mark[data-busy] > svg,
+.spinner ~ svg { display: none; }
+a[data-busy]:not(.busy-mark) { opacity: 0.55; }
+.theme-app a.busy-mark[data-busy] { color: var(--color-gold-200); }
+.theme-app main a.busy-mark[data-busy] { color: inherit; }
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  height: 3px;
+  overflow: hidden;
+  background: rgb(214 169 43 / 0.25);
+  pointer-events: none;
+}
+.nav-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, #d6a92b, #f3d27a);
+  animation: nav-progress 1.1s ease-in-out infinite;
+}
+/* The old page dims while the next one loads, after a moment so quick pages don't flicker. */
+.theme-app #main { transition: opacity 0.2s; }
+body:has(> .nav-progress) .theme-app #main { opacity: 0.55; transition-delay: 0.15s; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::after { animation: none; width: 100%; }
+  .spinner, button[data-busy]::before, a.busy-mark[data-busy]::before { animation-duration: 2s; }
+}
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+@keyframes nav-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
 @keyframes bubble-fill {
   from { transform: scale(0); opacity: 0; }
   to { transform: scale(1); opacity: 1; }

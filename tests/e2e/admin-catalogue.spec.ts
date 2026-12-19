@@ -60,14 +60,25 @@ test("create an exam category and see it on the website", async () => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText(CATEGORY);
 });
 
-test("create a faculty profile with a photo", async () => {
-  await page.goto("/admin/faculty/new");
-  await expect(heading("New faculty profile")).toBeVisible();
+test("create a teacher with a photo, then edit them", async () => {
+  await page.goto("/admin/teachers/new");
+  await expect(heading("New teacher")).toBeVisible();
   await page.getByRole("button", { name: "Photo", exact: true }).setInputFiles(path.join(__dirname, "fixtures/photo.png"));
   await textbox("Full name").fill(FACULTY);
   await textbox("Title").fill("Quantitative Aptitude");
-  await page.getByRole("button", { name: "Create profile" }).click();
+  await page.getByRole("button", { name: "Create teacher" }).click();
+  await expect(page).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=created$/);
   await expect(page.getByText("Created.")).toBeVisible();
+
+  // No login was asked for, so the list says so; editing changes the title and keeps the photo.
+  await page.goto("/admin/teachers");
+  await expect(page.getByRole("row", { name: new RegExp(FACULTY) })).toContainText("No login");
+  await page.getByRole("link", { name: `Edit ${FACULTY}` }).click();
+  await expect(heading(FACULTY)).toBeVisible();
+  await textbox("Title").fill("Reasoning");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/admin\/teachers\?done=saved$/);
+  await expect(page.getByRole("row", { name: new RegExp(FACULTY) })).toContainText("Reasoning");
 
   await page.goto("/about#faculty");
   // Scoped to the faculty grid: the About page can also show the first profile in its founder frame.
@@ -128,4 +139,27 @@ test("a category with courses cannot be deleted", async () => {
   page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete category" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "This category has 1 course" })).toBeVisible();
+});
+
+test("clicking a menu item or saving shows that something is happening", async () => {
+  await page.goto("/admin/subjects/new");
+  await expect(heading("New subject")).toBeVisible();
+  // Hold every request back for a second, like a slow connection.
+  await page.route("**/admin/**", async (route) => { await new Promise((r) => setTimeout(r, 1000)); await route.continue(); });
+
+  const item = page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Enquiries" });
+  await item.click();
+  await expect(page.getByRole("progressbar", { name: "Loading page" })).toBeVisible({ timeout: 700 });
+  await expect(item).toHaveAttribute("data-busy", "", { timeout: 300 });
+  await expect(page).toHaveURL(/\/admin\/enquiries$/);
+  await expect(page.getByRole("progressbar", { name: "Loading page" })).toHaveCount(0);
+  await expect(item).not.toHaveAttribute("data-busy");
+
+  await page.goto("/admin/subjects/new");
+  await textbox("Subject name").fill(`Busy ${Date.now().toString(36)}`);
+  const save = page.locator("main form:visible button[type=submit]").first();
+  await save.click();
+  await expect(save).toHaveAttribute("data-busy", "", { timeout: 700 });
+  await expect(page.getByText("Created.")).toBeVisible();
+  await page.unroute("**/admin/**");
 });

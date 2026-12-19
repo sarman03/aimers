@@ -15,6 +15,11 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
   const { resetOnSuccess } = opts;
   // Set on submit, cleared when the server reports a problem.
   const submitted = useRef(false);
+  // The clicked button, marked data-busy while its action runs (globals.css turns that into a spinner).
+  const clicked = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!pending) clicked.current?.removeAttribute("data-busy");
+  }, [pending]);
   useEffect(() => {
     if (state.error) {
       submitted.current = false;
@@ -33,13 +38,17 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
     return () => {
       if (submitted.current) form?.reset();
       submitted.current = false;
+      clicked.current?.removeAttribute("data-busy");
     };
   }, []);
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     submitted.current = true;
     // The clicked button's name and value are sent too, so one form can hold several actions (op=up, op=down…).
-    const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    const button = (e.nativeEvent as SubmitEvent).submitter;
+    const fd = new FormData(e.currentTarget, button);
+    clicked.current = button;
+    button?.setAttribute("data-busy", "");
     startTransition(() => dispatch(fd));
   };
   return { state, pending, fe: state.fieldErrors ?? {}, formProps: { ref, onSubmit } };

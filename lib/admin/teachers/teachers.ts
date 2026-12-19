@@ -7,6 +7,7 @@ import { enqueueEmails } from "@/lib/email/queue";
 import { teacherWelcomeEmail } from "@/lib/email/templates";
 import { absoluteUrl } from "@/lib/seo";
 import type { Actor } from "../actor";
+import { createFaculty, deleteFaculty, facultySchema, getFacultyAdmin, listFacultyAdmin, updateFaculty, type FacultyInput, type FacultyRow } from "../catalog/faculty";
 import { FieldError, NotFoundError } from "../errors";
 import { objectId, objectIdList, requiredText } from "../form-data";
 import { createAccount, setAccountStatus, usersCollection } from "../students/accounts";
@@ -179,8 +180,66 @@ export async function assignmentOptions() {
   });
 }
 
-export async function facultyOptions(): Promise<{ value: string; label: string }[]> {
+/*
+ * Admins see one "teacher": the public profile (photo, bio) together with the optional login. They are stored apart,
+ * as a Faculty document and a user whose `faculty` points at it. A teacher's id in the admin panel is the profile's
+ * id, or the login's id for a login that has no profile.
+ */
+
+export const teacherProfileSchema = facultySchema.extend({
+  email: z.preprocess((v) => (typeof v === "string" ? v.trim().toLowerCase() : ""), z.union([z.literal(""), z.email({ error: "Enter a valid email address" })])),
+});
+export type TeacherProfileInput = z.infer<typeof teacherProfileSchema>;
+
+export type TeacherPerson = { id: string; name: string; profile: FacultyRow | null; login: TeacherRow | null };
+
+export async function listTeacherPeople(): Promise<TeacherPerson[]> {
+  const [profiles, logins] = await Promise.all([listFacultyAdmin(), listTeachersAdmin()]);
+  const byProfile = new Map(logins.filter((l) => l.faculty).map((l) => [l.faculty!.id, l]));
+  return [
+    ...profiles.map((p) => ({ id: p.id, name: p.name, profile: p, login: byProfile.get(p.id) ?? null })),
+    ...logins.filter((l) => !l.faculty).map((l) => ({ id: l.id, name: l.name, profile: null, login: l })),
+  ];
+}
+
+export async function getTeacherPerson(id: string): Promise<TeacherPerson | null> {
+  if (!/^[a-f0-9]{24}$/.test(id)) return null;
   await connectDB();
-  const rows = await Faculty.find({}, { name: 1 }).sort({ order: 1, name: 1 }).lean();
-  return rows.map((f) => ({ value: f._id.toString(), label: f.name }));
+  const login = await getTeacherAdmin(id);
+  const profile = await getFacultyAdmin(login?.faculty?.id ?? id);
+  if (login) return { id: profile?.id ?? login.id, name: profile?.name ?? login.name, profile, login };
+  if (!profile) return null;
+  const u = await usersCollection().findOne({ role: "teacher", faculty: oid(id) });
+  return { id, name: profile.name, profile, login: u ? (await toRows([u]))[0] : null };
+}
+
+/** Saves the profile and, when an email is given, the login. Returns the teacher's id in the admin panel. */
+export async function saveTeacherPerson(id: string | null, input: TeacherProfileInput, photo: string | null, actor: Actor): Promise<string> {
+  const { email, ...profile }: { email: string } & FacultyInput = input;
+  const current = id ? await getTeacherPerson(id) : null;
+  if (id && !current) throw new NotFoundError("This teacher");
+  if (current?.login && !email) throw new FieldError("email", "Enter an email. To stop this teacher logging in, use Suspend login");
+  // Checked before anything is saved, so a clash never leaves a half-made teacher.
+  await connectDB();
+  if (email) await checkEmail(email, current?.login?.id);
+
+  let profileId = current?.profile?.id ?? null;
+  const isNew = !profileId;
+  if (profileId) await updateFaculty(profileId, profile, photo, actor);
+  else profileId = await createFaculty(profile, photo, actor);
+  try {
+    const login = { name: profile.name, email, facultyId: profileId };
+    if (current?.login) await updateTeacher(current.login.id, login, actor);
+    else if (email) await createTeacher(login, actor);
+  } catch (err) {
+    if (isNew) await Faculty.deleteOne({ _id: profileId });
+    throw err;
+  }
+  return profileId;
+}
+
+/** Removes the public profile from the website and every course. A login, if there is one, stays. */
+export async function deleteTeacherProfile(profileId: string, actor: Actor): Promise<void> {
+  await deleteFaculty(profileId, actor);
+  await usersCollection().updateMany({ role: "teacher", faculty: oid(profileId) }, { $set: { faculty: null, updatedAt: new Date() } });
 }

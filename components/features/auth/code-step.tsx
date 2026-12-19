@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { FormSpinner } from "@/components/ui/form-spinner";
 import { resendCode, submitNewPassword, verifyLoginCode, type OtpFormState } from "@/lib/auth/actions";
 import { PASSWORD_MIN } from "@/lib/auth/password-rules";
 import { PasswordInput } from "./password-input";
@@ -49,7 +50,7 @@ export function CodeStep({ email, next, notice, testCode, onChangeEmail, newPass
       <div className="mt-4 flex items-center justify-between text-sm">
         <form action={resend}>
           <input type="hidden" name="email" value={email} />
-          <button type="submit" disabled={resending} className="min-h-11 font-semibold text-gold-700 hover:underline">Resend code</button>
+          <button type="submit" disabled={resending} className="inline-flex min-h-11 items-center gap-2 font-semibold text-gold-700 hover:underline"><FormSpinner />Resend code</button>
         </form>
         <button type="button" onClick={onChangeEmail} className="min-h-11 font-semibold text-slate-600 hover:underline">Use a different email</button>
       </div>

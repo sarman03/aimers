@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { FormSpinner } from "@/components/ui/form-spinner";
 import { getCurrentUser } from "@/lib/auth/session";
 import { signOut } from "@/lib/auth/actions";
 
@@ -19,7 +20,7 @@ export async function UserMenu() {
         type="submit"
         className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-slate-600 transition hover:bg-mist hover:text-navy-900"
       >
-        <LogOut className="h-4 w-4" aria-hidden /> Sign out
+        <FormSpinner /> <LogOut className="h-4 w-4" aria-hidden /> Sign out
       </button>
     </form>
   );

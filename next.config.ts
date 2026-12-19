@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
     // Faculty now lives on the About page; profile pages stay at /faculty/[slug].
     return [
       { source: "/faculty", destination: "/about#faculty", permanent: true },
+      // Faculty profiles and teacher logins are edited together under Teachers.
+      { source: "/admin/faculty/:path*", destination: "/admin/teachers/:path*", permanent: false },
       // Online checkout is off: students enrol through WhatsApp.
       { source: "/student/checkout/:slug", destination: "/student/enrol/:slug", permanent: false },
     ];

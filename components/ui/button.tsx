@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import { FormSpinner } from "./form-spinner";
 
 type Variant = "primary" | "secondary" | "outline" | "outline-light" | "ghost" | "cta" | "glass";
 type Size = "sm" | "md" | "lg";
@@ -25,7 +26,7 @@ const sizes: Record<Size, string> = {
 export function buttonClasses(opts: { variant?: Variant; size?: Size; className?: string } = {}): string {
   const { variant = "primary", size = "md", className } = opts;
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition duration-200 active:scale-[0.98]",
+    "busy-mark inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition duration-200 active:scale-[0.98]",
     "disabled:pointer-events-none disabled:opacity-60",
     variants[variant],
     sizes[size],
@@ -35,8 +36,14 @@ export function buttonClasses(opts: { variant?: Variant; size?: Size; className?
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size };
 
-export function Button({ variant, size, className, ...props }: ButtonProps) {
-  return <button className={buttonClasses({ variant, size, className })} {...props} />;
+/** Submit buttons show a spinner by themselves while their form is being sent. */
+export function Button({ variant, size, className, children, ...props }: ButtonProps) {
+  return (
+    <button className={buttonClasses({ variant, size, className })} {...props}>
+      {props.type === "submit" && <FormSpinner />}
+      {children}
+    </button>
+  );
 }
 
 type ButtonLinkProps = ComponentProps<typeof Link> & { variant?: Variant; size?: Size };

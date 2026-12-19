@@ -17,7 +17,6 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/exam-categories", label: "Exam categories", icon: "categories", group: "Catalogue" },
   { href: "/admin/subjects", label: "Subjects", icon: "subjects", group: "Catalogue" },
   { href: "/admin/courses", label: "Courses", icon: "courses", group: "Catalogue" },
-  { href: "/admin/faculty", label: "Faculty", icon: "faculty", group: "Catalogue" },
   { href: "/admin/website", label: "Website", icon: "website", group: "Website" },
   { href: "/admin/announcements", label: "Announcements", icon: "announcements", group: "Website" },
   { href: "/admin/payments", label: "Payments", icon: "payments", group: "Money" },

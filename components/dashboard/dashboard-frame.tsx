@@ -89,7 +89,7 @@ export function DashboardFrame({ area, items, userMenu, children }: Props) {
                         onClick={() => setOpen(false)}
                         aria-current={active ? "page" : undefined}
                         className={cn(
-                          "group relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition",
+                          "busy-mark group relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition",
                           active ? "bg-white/[0.09] text-white" : "text-navy-100/75 hover:bg-white/[0.05] hover:text-white",
                         )}
                       >
@@ -106,7 +106,7 @@ export function DashboardFrame({ area, items, userMenu, children }: Props) {
         </nav>
 
         <div className="border-t border-white/10 p-3">
-          <Link href="/" className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-navy-100/75 transition hover:bg-white/[0.05] hover:text-white">
+          <Link href="/" className="busy-mark flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-navy-100/75 transition hover:bg-white/[0.05] hover:text-white">
             <ExternalLink aria-hidden className="h-[18px] w-[18px] text-navy-100/50" /> View website
           </Link>
         </div>

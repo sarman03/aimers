@@ -46,9 +46,9 @@ test.afterAll(async () => {
 
 test("admin creates a teacher and assigns a batch", async () => {
   await expect(admin.getByRole("heading", { level: 1, name: "New teacher", exact: true })).toBeVisible();
-  await admin.getByLabel("Name", { exact: true }).fill(`Tara ${stamp}`);
-  await admin.getByLabel("Login email").fill(TEACHER);
-  await admin.getByRole("button", { name: "Create teacher login" }).click();
+  await admin.getByLabel("Full name", { exact: true }).fill(`Tara ${stamp}`);
+  await admin.getByLabel("Login email (optional)").fill(TEACHER);
+  await admin.getByRole("button", { name: "Create teacher" }).click();
   await expect(admin).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=created$/);
   const batch = admin.getByLabel("Batch", { exact: true });
   const label = (await batch.locator("option", { hasText: "University Entrance" }).first().textContent())!.trim();

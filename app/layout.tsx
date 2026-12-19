@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Suspense } from "react";
+import { NavigationFeedback } from "@/components/ui/navigation-feedback";
 import { OG_IMAGE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
@@ -36,6 +38,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
+        <Suspense>
+          <NavigationFeedback />
+        </Suspense>
         {children}
       </body>
     </html>

@@ -6,7 +6,7 @@ export const OTP_RESEND_GAP_SEC = 60;
 export const OTP_MAX_PER_HOUR = 10;
 const HOUR_MS = 3_600_000;
 
-function ipHourlyLimit(): number {
+export function ipHourlyLimit(): number {
   return Number(process.env.OTP_IP_HOURLY_LIMIT) || 30;
 }
 

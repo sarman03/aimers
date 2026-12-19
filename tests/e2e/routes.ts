@@ -1,6 +1,7 @@
 /** Every public route with the text its <h1> must contain. Each page task appends its routes. */
 export const SMOKE_ROUTES: { path: string; heading: RegExp }[] = [
   { path: "/login", heading: /^login$/i },
+  { path: "/forgot-password", heading: /set your password/i },
   { path: "/register", heading: /create your account/i },
   { path: "/", heading: /aim higher/i },
   { path: "/courses", heading: /all courses/i },

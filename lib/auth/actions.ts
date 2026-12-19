@@ -1,15 +1,19 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { listExamCategories } from "@/lib/content/catalog";
 import { todayInIndia } from "./age";
-import { clientIp, getAuth } from "./auth";
-import { registerStudent, requestOtp, verifyOtp } from "./flows";
+import { clientIp, getAuth, THROTTLE_MESSAGES, type Auth } from "./auth";
+import { registerStudent, requestOtp, resetPassword, verifyOtp } from "./flows";
 import { confirmGuardianConsent } from "./guardian-consent";
+import { passwordSchema } from "./password-rules";
+import { checkPassword, hashPassword } from "./passwords";
 import { registrationSchema } from "./registration-schema";
-import { dashboardPathFor, safeNextPath } from "./roles";
+import { dashboardPathFor, safeNextPath, type Role } from "./roles";
+import { codeForBrowser } from "./testing-codes";
+import { openTicket, sealTicket, TICKET_COOKIE, TICKET_SECONDS, type Ticket } from "./ticket";
 
 export type OtpFormState = {
   step: "email" | "code" | "done";
@@ -19,6 +23,8 @@ export type OtpFormState = {
   fieldErrors?: Record<string, string>;
   /** Set after a successful login: where the browser should go next. */
   goTo?: string;
+  /** Testing only, see testing-codes.ts. */
+  testCode?: string;
 };
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email());
@@ -28,24 +34,86 @@ async function requestHeaders(): Promise<Headers> {
   return new Headers(await headers());
 }
 
-export async function requestLoginCode(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
-  const email = emailSchema.safeParse(fd.get("email"));
-  if (!email.success) return { step: "email", error: "Enter a valid email address." };
-  const res = await requestOtp(await getAuth(), email.data, await requestHeaders());
-  if (!res.ok) return { step: fd.get("resend") ? "code" : "email", email: email.data, error: res.message };
-  return { step: "code", email: email.data, message: "If an account exists for this email, we've sent a 6-digit code. It is valid for 10 minutes." };
+const ALREADY_SENT = "We sent you a code less than a minute ago. Enter it below.";
+const EXPIRED = "This took too long. Please go back and start again.";
+
+async function saveTicket(auth: Auth, ticket: Omit<Ticket, "exp">): Promise<void> {
+  const value = await sealTicket(String((await auth.$context).secret), ticket);
+  (await cookies()).set(TICKET_COOKIE, value, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: TICKET_SECONDS });
 }
 
-export async function verifyLoginCode(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
+async function readTicket(auth: Auth): Promise<Ticket | null> {
+  return openTicket(String((await auth.$context).secret), (await cookies()).get(TICKET_COOKIE)?.value);
+}
+
+/** Step 1 of logging in: only a correct password gets a code sent. */
+export async function startLogin(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
   const email = emailSchema.safeParse(fd.get("email"));
-  const otp = otpSchema.safeParse(fd.get("otp"));
+  const password = String(fd.get("password") ?? "");
   if (!email.success) return { step: "email", error: "Enter a valid email address." };
-  if (!otp.success) return { step: "code", email: email.data, error: "Enter the 6-digit code from the email." };
-  const res = await verifyOtp(await getAuth(), { email: email.data, otp: otp.data }, await requestHeaders());
-  if (!res.ok) return { step: "code", email: email.data, error: res.message };
+  if (!password) return { step: "email", email: email.data, error: "Enter your password." };
+  const auth = await getAuth();
+  const h = await requestHeaders();
+  const checked = await checkPassword(auth, { email: email.data, password: password.slice(0, 128) }, clientIp(h));
+  if (!checked.ok) return { step: "email", email: email.data, error: checked.message };
+  const sent = await requestOtp(auth, email.data, h);
+  // A code sent within the last minute still works, so let them enter it.
+  if (!sent.ok && sent.message !== THROTTLE_MESSAGES.too_soon) return { step: "email", email: email.data, error: sent.message };
+  await saveTicket(auth, { email: email.data, purpose: "login" });
+  return { step: "code", email: email.data, message: sent.ok ? `We've sent a 6-digit code to ${email.data}. It is valid for 10 minutes.` : ALREADY_SENT, testCode: await codeForBrowser(auth, email.data, "login") };
+}
+
+/** "Resend code". The address comes from the first step, never from the form, so a code can't be requested without it. */
+export async function resendCode(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
+  const auth = await getAuth();
+  const ticket = await readTicket(auth);
+  if (!ticket) return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
+  const sent = await requestOtp(auth, ticket.email, await requestHeaders());
+  if (!sent.ok) return { step: "code", email: ticket.email, error: sent.message };
+  return { step: "code", email: ticket.email, message: "We've sent a new code. It is valid for 10 minutes.", testCode: await codeForBrowser(auth, ticket.email, ticket.purpose) };
+}
+
+/** Step 2 of logging in, and the last step of signing up (which saves the password chosen there). */
+export async function verifyLoginCode(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
+  const auth = await getAuth();
+  const ticket = await readTicket(auth);
+  if (!ticket || ticket.purpose === "reset") return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
+  const otp = otpSchema.safeParse(fd.get("otp"));
+  if (!otp.success) return { step: "code", email: ticket.email, error: "Enter the 6-digit code from the email." };
+  const res = await verifyOtp(auth, { email: ticket.email, otp: otp.data, passwordHash: ticket.passwordHash }, await requestHeaders());
+  if (!res.ok) return { step: "code", email: ticket.email, error: res.message };
+  return finish(ticket.email, res.role, fd);
+}
+
+/** "Forgot password", and how accounts created by an admin get their first password. */
+export async function requestPasswordReset(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
+  const email = emailSchema.safeParse(fd.get("email"));
+  if (!email.success) return { step: "email", error: "Enter a valid email address." };
+  const auth = await getAuth();
+  const sent = await requestOtp(auth, email.data, await requestHeaders());
+  if (!sent.ok && sent.message !== THROTTLE_MESSAGES.too_soon) return { step: "email", email: email.data, error: sent.message };
+  await saveTicket(auth, { email: email.data, purpose: "reset" });
+  return { step: "code", email: email.data, message: sent.ok ? "If an account exists for this email, we've sent a 6-digit code. It is valid for 10 minutes." : ALREADY_SENT, testCode: await codeForBrowser(auth, email.data, "reset") };
+}
+
+export async function submitNewPassword(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
+  const auth = await getAuth();
+  const ticket = await readTicket(auth);
+  if (ticket?.purpose !== "reset") return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
+  const otp = otpSchema.safeParse(fd.get("otp"));
+  if (!otp.success) return { step: "code", email: ticket.email, error: "Enter the 6-digit code from the email." };
+  const password = passwordSchema.safeParse(fd.get("password"));
+  if (!password.success) return { step: "code", email: ticket.email, error: password.error.issues[0].message };
+  const res = await resetPassword(auth, { email: ticket.email, otp: otp.data, password: password.data }, await requestHeaders());
+  if (!res.ok) return { step: "code", email: ticket.email, error: res.message };
+  return finish(ticket.email, res.role, fd);
+}
+
+async function finish(email: string, role: Role, fd: FormData): Promise<OtpFormState> {
+  (await cookies()).delete(TICKET_COOKIE);
   // Not redirect(): Next remembers that this page sent the signed-out visitor to /login and would replay it, so the
   // student would land back on the login page. The code step does a full page load instead.
-  return { step: "done", email: email.data, goTo: safeNextPath(String(fd.get("next") ?? "")) ?? dashboardPathFor(res.role) };
+  return { step: "done", email, goTo: safeNextPath(String(fd.get("next") ?? "")) ?? dashboardPathFor(role) };
 }
 
 export async function submitRegistration(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
@@ -61,9 +129,10 @@ export async function submitRegistration(_prev: OtpFormState, fd: FormData): Pro
   const auth = await getAuth();
   const reg = await registerStudent(auth, parsed.data);
   if (!reg.ok) return { step: "email", error: "This email is already registered. Please log in instead." };
+  await saveTicket(auth, { email: parsed.data.email, purpose: "register", passwordHash: await hashPassword(auth, parsed.data.password) });
   const sent = await requestOtp(auth, parsed.data.email, await requestHeaders());
   if (!sent.ok) return { step: "code", email: parsed.data.email, error: sent.message };
-  return { step: "code", email: parsed.data.email, message: `We've sent a 6-digit code to ${parsed.data.email}. It is valid for 10 minutes.` };
+  return { step: "code", email: parsed.data.email, message: `We've sent a 6-digit code to ${parsed.data.email}. It is valid for 10 minutes.`, testCode: await codeForBrowser(auth, parsed.data.email, "register") };
 }
 
 export async function signOut(): Promise<void> {

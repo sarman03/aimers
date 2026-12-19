@@ -109,7 +109,7 @@ export async function createTeacher(input: TeacherInput, actor: Actor): Promise<
   const id = await createAccount({ email: input.email, name: input.name, role: "teacher" }, actor);
   if (input.facultyId) await usersCollection().updateOne({ _id: oid(id) }, { $set: { faculty: oid(input.facultyId) } });
   await audit(actor, "created", id, { faculty: input.facultyId });
-  await enqueueEmails([{ kind: "teacher_welcome", to: input.email, ...teacherWelcomeEmail({ teacherName: input.name, email: input.email, link: absoluteUrl("/login") }) }]).catch((err) =>
+  await enqueueEmails([{ kind: "teacher_welcome", to: input.email, ...teacherWelcomeEmail({ teacherName: input.name, email: input.email, link: absoluteUrl("/forgot-password") }) }]).catch((err) =>
     console.error("teacher email could not be queued", err),
   );
   return id;

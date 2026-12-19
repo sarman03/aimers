@@ -8,8 +8,9 @@ import { connectDB } from "@/lib/db/connect";
 import { otpEmail } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/send";
 import { checkOtpSendAllowed } from "./otp-throttle";
+import { rememberCode } from "./testing-codes";
 
-const THROTTLE_MESSAGES = {
+export const THROTTLE_MESSAGES = {
   too_soon: "Please wait a minute before asking for another code.",
   hourly_limit: "Too many codes requested for this email. Please try again in an hour.",
   ip_limit: "Too many requests from your network. Please try again later.",
@@ -84,7 +85,10 @@ export function createAuth(opts: CreateAuthOptions) {
         allowedAttempts: 5,
         storeOTP: "hashed",
         disableSignUp: true,
-        sendVerificationOTP: async ({ email, otp }) => opts.sendOtp({ email, otp }),
+        sendVerificationOTP: async ({ email, otp }) => {
+          rememberCode(email, otp);
+          await opts.sendOtp({ email, otp });
+        },
       }),
       ...(opts.nextjs === false ? [] : [nextCookies()]),
     ],

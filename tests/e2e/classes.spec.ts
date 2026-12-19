@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { E2E_PASSWORD, setFirstPassword } from "./helpers/login";
 import { latestCode, latestEmail, runScheduler } from "./helpers/outbox";
 
 // Desktop only: shared seeded accounts. class-student@example.com is enrolled (scripts/e2e-server.ts) in the
@@ -25,7 +26,8 @@ async function login(browser: Browser, email: string, next: string): Promise<Pag
   const since = new Date(Date.now() - 1000);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await expect(page).not.toHaveURL(/\/login/);
@@ -105,7 +107,8 @@ test("cancelling tells the student and closes the join link", async () => {
 
 test("the assigned teacher sees the batch and the class, and takes attendance", async ({ browser }) => {
   test.setTimeout(90_000); // two sign-ins and several first-time page compiles
-  const page = await login(browser, TEACHER, "/teacher");
+  const page = await browser.newPage();
+  await setFirstPassword(page, TEACHER, "/teacher");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome, Tara", exact: true })).toBeVisible();
   await expect(page.getByText(/University Entrance/).first()).toBeVisible();
   await page.goto("/teacher/classes");

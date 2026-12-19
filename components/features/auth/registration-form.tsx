@@ -7,7 +7,9 @@ import { Button } from "@/components/ui/button";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
 import { isMinor, todayInIndia } from "@/lib/auth/age";
 import { QUALIFICATIONS } from "@/lib/auth/registration-schema";
+import { PASSWORD_MIN } from "@/lib/auth/password-rules";
 import { CodeStep } from "./code-step";
+import { PasswordInput } from "./password-input";
 
 const loginLinkClass = "font-semibold text-gold-700 hover:underline";
 type Option = { value: string; label: string };
@@ -43,7 +45,7 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
   if (state.step === "code" && state.email && !restart) {
     return (
       <Suspense>
-        <CodeStepWithNext email={state.email} notice={state.message} onChangeEmail={() => setRestart(true)} />
+        <CodeStepWithNext email={state.email} notice={state.message} testCode={state.testCode} onChangeEmail={() => setRestart(true)} />
       </Suspense>
     );
   }
@@ -64,6 +66,12 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
     >
       <Field label="Full name" name="name" error={fe.name}><input {...a("name")} autoComplete="name" required className={inputClass} /></Field>
       <Field label="Email address" name="email" error={fe.email}><input {...a("email")} type="email" autoComplete="email" required className={inputClass} /></Field>
+      <div className="sm:col-span-2">
+        <Field label="Password" name="password" error={fe.password}>
+          <PasswordInput {...a("password")} autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={128} className={inputClass} />
+        </Field>
+        <p className="mt-1 text-xs text-slate-600">At least {PASSWORD_MIN} characters. You&apos;ll use it with your email to log in.</p>
+      </div>
       <Field label="Mobile number" name="mobile" error={fe.mobile}><input {...a("mobile")} type="tel" inputMode="tel" autoComplete="tel-national" required className={inputClass} /></Field>
       <Field label="Date of birth" name="dateOfBirth" error={fe.dateOfBirth}>
         <input {...a("dateOfBirth")} type="date" required value={dob} onChange={(e) => setDob(e.target.value)} className={inputClass} />

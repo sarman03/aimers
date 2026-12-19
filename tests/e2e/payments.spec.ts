@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { E2E_PASSWORD } from "./helpers/login";
 import { latestCode, latestEmail } from "./helpers/outbox";
 
 // Students enrol through WhatsApp and an admin records the payment. Desktop only, because each test uses one
@@ -17,7 +18,8 @@ async function login(browser: Browser, email: string, next: string): Promise<Pag
   const since = new Date(Date.now() - 1000);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();
   return page;
@@ -39,7 +41,8 @@ test("a student enrols through WhatsApp and an admin unlocks all courses from th
   await student.getByRole("link", { name: "Enrol on WhatsApp" }).click();
   const since = new Date(Date.now() - 1000);
   await student.getByLabel("Email address").fill(BUYER);
-  await student.getByRole("button", { name: "Send code" }).click();
+  await student.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await student.getByRole("button", { name: "Continue", exact: true }).click();
   await student.getByLabel("6-digit code").fill(await latestCode(student.request, BUYER, since));
   await student.getByRole("button", { name: "Verify and continue" }).click();
   const text = await message();

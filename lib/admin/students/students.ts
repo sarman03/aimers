@@ -4,6 +4,7 @@ import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
+import { hasPassword } from "@/lib/auth/passwords";
 import { enqueueEmails } from "@/lib/email/queue";
 import { accessGrantedEmail } from "@/lib/email/templates";
 import { formatDate } from "@/lib/format";
@@ -173,6 +174,7 @@ async function emailAccessGranted(studentId: string, enrolmentIds: string[]): Pr
         validUntil: formatDate(e.validUntil.toISOString()),
       })),
       link: absoluteUrl(enrolments.length === 1 ? `/student/courses/${enrolments[0]._id.toString()}` : "/student"),
+      needsPassword: !(await hasPassword(studentId)),
     }),
   }]);
 }

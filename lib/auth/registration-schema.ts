@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ageOn } from "./age";
+import { passwordSchema } from "./password-rules";
 
 export const QUALIFICATIONS = ["Class 10", "Class 11", "Class 12", "12th pass", "Graduate", "Other"] as const;
 
@@ -12,6 +13,7 @@ export function registrationSchema(opts: { examSlugs: string[]; today: string })
     .object({
       name: z.string().trim().min(2, "Enter your full name").max(80),
       email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")),
+      password: passwordSchema,
       mobile: z
         .string()
         .transform((v) => v.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=\d{10}$)/, ""))

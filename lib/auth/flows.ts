@@ -1,9 +1,11 @@
+import mongoose from "mongoose";
 import { isAPIError } from "better-auth/api";
 import { enqueueEmails } from "@/lib/email/queue";
 import { welcomeEmail } from "@/lib/email/templates";
 import { absoluteUrl } from "@/lib/seo";
 import type { Auth } from "./auth";
 import { isMinor, todayInIndia } from "./age";
+import { hashPassword, savePasswordHash } from "./passwords";
 import { requestGuardianConsent } from "./guardian-consent";
 import { isRole, type Role } from "./roles";
 import type { RegistrationInput } from "./registration-schema";
@@ -58,18 +60,19 @@ export async function requestOtp(auth: Auth, email: string, headers: Headers): P
 
 export async function verifyOtp(
   auth: Auth,
-  input: { email: string; otp: string },
+  /** passwordHash: the password to save now that the code has proved who this is (sign-up and password reset). */
+  input: { email: string; otp: string; passwordHash?: string },
   headers: Headers,
-): Promise<{ ok: true; role: Role; headers: Headers } | { ok: false; message: string }> {
+): Promise<{ ok: true; role: Role; userId: string; token: string; headers: Headers } | { ok: false; message: string }> {
   const email = input.email.trim().toLowerCase();
   const ctx = await auth.$context;
   const found = await ctx.internalAdapter.findUserByEmail(email);
   if ((found?.user as { status?: string } | undefined)?.status === "suspended") return { ok: false, message: SUSPENDED };
 
-  let result: { headers: Headers; user: Record<string, unknown> & { id: string; name: string } };
+  let result: { headers: Headers; token: string; user: Record<string, unknown> & { id: string; name: string } };
   try {
     const res = await auth.api.signInEmailOTP({ body: { email, otp: input.otp.trim() }, headers, returnHeaders: true });
-    result = { headers: res.headers, user: res.response.user as Record<string, unknown> & { id: string; name: string } };
+    result = { headers: res.headers, token: res.response.token, user: res.response.user as Record<string, unknown> & { id: string; name: string } };
   } catch (err) {
     const code = isAPIError(err) ? String((err.body as { code?: string } | undefined)?.code ?? "") : "";
     if (!code) console.error("verifyOtp failed", err);
@@ -77,6 +80,7 @@ export async function verifyOtp(
   }
 
   const { user } = result;
+  if (input.passwordHash) await savePasswordHash(auth, user.id, input.passwordHash);
   const role = isRole(user.role) ? user.role : "student";
   // First successful sign-in of a newly registered student: send the welcome email (queued, so it never slows login).
   if (role === "student" && found && !found.user.emailVerified) {
@@ -92,5 +96,17 @@ export async function verifyOtp(
       guardianEmail: user.guardianEmail as string | null,
     });
   }
-  return { ok: true, role, headers: result.headers };
+  return { ok: true, role, userId: user.id, token: result.token, headers: result.headers };
+}
+
+/** Sets a new password with an emailed code, logs in here and signs out every other device. */
+export async function resetPassword(auth: Auth, input: { email: string; otp: string; password: string }, headers: Headers) {
+  const res = await verifyOtp(auth, { email: input.email, otp: input.otp, passwordHash: await hashPassword(auth, input.password) }, headers);
+  if (res.ok) {
+    await mongoose.connection.db!.collection("sessions").deleteMany({
+      userId: { $in: [res.userId, new mongoose.Types.ObjectId(res.userId)] } as never,
+      token: { $ne: res.token },
+    });
+  }
+  return res;
 }

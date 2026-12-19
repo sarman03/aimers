@@ -4,7 +4,7 @@ import { registrationSchema } from "@/lib/auth/registration-schema";
 
 const schema = registrationSchema({ examSlugs: ["pau-cet", "ppmet"], today: "2026-12-16" });
 const adult = {
-  name: "Asha Rani", email: "Asha@Example.com", mobile: "98765 43210", city: "Ludhiana", state: "Punjab",
+  name: "Asha Rani", email: "Asha@Example.com", password: "asha pass 1", mobile: "98765 43210", city: "Ludhiana", state: "Punjab",
   qualification: "12th pass", targetExam: "pau-cet", targetYear: "2027", coursePreference: "",
   dateOfBirth: "2005-05-05", acceptTerms: "on",
 };
@@ -23,6 +23,13 @@ describe("registrationSchema", () => {
     const res = schema.safeParse({ ...adult, acceptTerms: undefined, targetExam: "nope", mobile: "12345" });
     expect(res.success).toBe(false);
     expect(fieldsOf(res)).toEqual(expect.arrayContaining(["acceptTerms", "targetExam", "mobile"]));
+  });
+
+  it("needs a password of at least 8 characters and keeps it exactly as typed", () => {
+    expect(fieldsOf(schema.safeParse({ ...adult, password: "short12" }))).toEqual(["password"]);
+    expect(fieldsOf(schema.safeParse({ ...adult, password: undefined }))).toEqual(["password"]);
+    expect(fieldsOf(schema.safeParse({ ...adult, password: "a".repeat(129) }))).toEqual(["password"]);
+    expect(schema.parse({ ...adult, password: " Asha pass " }).password).toBe(" Asha pass ");
   });
 
   it("requires guardian details for under-18s, different from the student's email", () => {

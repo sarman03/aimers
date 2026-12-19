@@ -9,7 +9,7 @@ export default function LoginPage() {
   return (
     <AuthCard
       title="Login"
-      subtitle={<>Enter your email and we&apos;ll send you a <span className="whitespace-nowrap">6-digit</span> code. No password needed.</>}
+      subtitle={<>Enter your email and password. We&apos;ll then email you a <span className="whitespace-nowrap">6-digit</span> code to finish.</>}
     >
       <Suspense fallback={<div className="h-40" />}>
         <LoginForm />

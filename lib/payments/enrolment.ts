@@ -2,6 +2,7 @@ import mongoose, { type Types } from "mongoose";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment, type PaymentDoc } from "@/lib/db/models";
 import { paymentConfirmationEmail } from "@/lib/email/templates";
+import { hasPassword } from "@/lib/auth/passwords";
 import { sendEmail } from "@/lib/email/send";
 import { formatDate, formatINR } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
@@ -107,6 +108,7 @@ async function sendConfirmation(payment: LeanPayment, unlocks: { course: Types.O
       receiptNo: payment.receiptNo ?? "",
       validUntil: enrolment ? formatDate(enrolment.validUntil.toISOString()) : "",
       link: absoluteUrl(`/student/courses/${enrolmentId}`),
+      needsPassword: !(await hasPassword(payment.student.toString())),
     }),
   });
 }

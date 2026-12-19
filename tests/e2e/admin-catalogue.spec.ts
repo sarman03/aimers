@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { E2E_PASSWORD } from "./helpers/login";
 import { latestCode } from "./helpers/outbox";
 
 // Next keeps recently visited pages mounted but hidden (React Activity), so the DOM can hold a hidden copy of a
@@ -28,7 +29,8 @@ test.beforeAll(async ({ browser }, info) => {
   const since = new Date(Date.now() - 1000);
   await page.goto("/login?next=%2Fadmin");
   await page.getByLabel("Email address").fill(ADMIN);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, ADMIN, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await expect(page).toHaveURL(/\/admin$/);

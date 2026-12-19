@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { E2E_PASSWORD } from "./helpers/login";
 import { latestCode } from "./helpers/outbox";
 
 // Desktop only: shared seeded accounts. lectures-student@example.com is enrolled (scripts/e2e-server.ts) in the
@@ -20,7 +21,8 @@ async function login(browser: Browser, email: string, next: string): Promise<Pag
   const since = new Date(Date.now() - 1000);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
+  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();
   await expect(page).not.toHaveURL(/\/login/);
@@ -72,10 +74,11 @@ test("the enrolled student finds it, plays it and their place is saved", async (
   // Watch to the end (muted autoplay is allowed); the end saves progress as watched.
   await video.evaluate((v: HTMLVideoElement) => { v.muted = true; return v.play(); });
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.ended), { timeout: 15_000 }).toBe(true);
-  await page.waitForTimeout(500);
-  await page.goto("/student/lectures");
-  await expect(page.getByRole("heading", { level: 1, name: "Recorded lectures", exact: true })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: TITLE }).getByText("Watched")).toBeVisible();
+  // Progress is saved in the background, so reload until the list shows it.
+  await expect(async () => {
+    await page.goto("/student/lectures");
+    await expect(page.getByRole("listitem").filter({ hasText: TITLE }).getByText("Watched")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
 
   const id = lecturePath.split("/").pop();
   const play = await page.request.get(`/api/lectures/${id}/play`);

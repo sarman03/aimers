@@ -1,5 +1,8 @@
+import { absoluteUrl } from "@/lib/seo";
 import { renderEmail, type Template } from "./layout";
 
+/** For accounts an admin created: the student has never chosen a password. */
+const firstPassword = (needed?: boolean) => (needed ? [`First time logging in? Set your password here: ${absoluteUrl("/forgot-password")}`] : undefined);
 const dear = (name: string) => `Dear ${name},`;
 
 export function otpEmail(otp: string): Template {
@@ -35,6 +38,7 @@ export function paymentConfirmationEmail(args: {
   receiptNo: string;
   validUntil: string;
   link: string;
+  needsPassword?: boolean;
 }): Template {
   return renderEmail({
     subject: `You're enrolled: ${args.courseTitle}`,
@@ -44,10 +48,11 @@ export function paymentConfirmationEmail(args: {
     paragraphs: [["Your payment of ", { b: args.amount }, " was received and your course is active."]],
     details: [["Course", args.courseTitle], ["Batch", args.batchName], ["Receipt", args.receiptNo], ["Valid until", args.validUntil]],
     button: { href: args.link, label: "Open my course" },
+    after: firstPassword(args.needsPassword),
   });
 }
 
-export function accessGrantedEmail(args: { studentName: string; courses: { title: string; batchName: string; validUntil: string }[]; link: string }): Template {
+export function accessGrantedEmail(args: { studentName: string; courses: { title: string; batchName: string; validUntil: string }[]; link: string; needsPassword?: boolean }): Template {
   const one = args.courses.length === 1;
   return renderEmail({
     subject: one ? `Your course is active: ${args.courses[0].title}` : "Your Aimers courses are active",
@@ -57,6 +62,7 @@ export function accessGrantedEmail(args: { studentName: string; courses: { title
     paragraphs: [`The Aimers team has given you access to ${one ? "this course" : "these courses"}. There is nothing to pay.`],
     details: args.courses.map((c) => [c.title, `${c.batchName}\nUntil ${c.validUntil}`]),
     button: { href: args.link, label: one ? "Open my course" : "Open my dashboard" },
+    after: firstPassword(args.needsPassword),
   });
 }
 
@@ -144,14 +150,14 @@ export function classReminderEmail(args: { studentName: string; classTitle: stri
 export function teacherWelcomeEmail(args: { teacherName: string; email: string; link: string }): Template {
   return renderEmail({
     subject: "Your Aimers teacher account",
-    preview: "Your account is ready. Log in with your email, no password needed.",
+    preview: "Your account is ready. Set your password to log in.",
     heading: "Your teacher account is ready",
     greeting: dear(args.teacherName),
     paragraphs: [
       "The Aimers team has created a teacher account for you. You can see your classes and batches, upload study material, write questions and build tests.",
-      ["To log in, enter ", { b: args.email }, " and we will email you a 6-digit code. There is no password."],
+      ["First, set your password: press the button, enter ", { b: args.email }, " and use the 6-digit code we email you. After that, log in with your email and password."],
     ],
-    button: { href: args.link, label: "Log in to Aimers" },
+    button: { href: args.link, label: "Set my password" },
   });
 }
 

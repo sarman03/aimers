@@ -106,52 +106,57 @@ async function seedReports() {
   await take("reports-low@example.com", ["rw1", null, null, null]);
 }
 
+/** Same password as tests/e2e/helpers/login.ts. */
+const seedLogin = (u: Parameters<typeof seedUser>[0]) => seedUser({ ...u, password: "e2e-password-1" });
+
 async function main() {
   const mongod = await MongoMemoryServer.create();
   const uri = mongod.getUri("aimers-e2e");
   await connectDB(uri);
   await seed({ whatsappNumber: "919876543210", contactPhone: "+91 98765 43210", contactEmail: "hello@example.com" });
   await seedSharedCourse();
-  await seedUser({ email: "admin@example.com", name: "Aimers Admin", role: "admin" });
-  await seedUser({ email: "teacher@example.com", name: "Test Teacher", role: "teacher" });
-  await seedUser({ email: "teacher2@example.com", name: "Second Teacher", role: "teacher" }); // used only by the wrong-code test
-  await seedUser({ email: "catalog-admin@example.com", name: "Catalogue Admin", role: "admin" }); // used only by admin-catalogue.spec.ts
-  await seedUser({ email: "content-admin@example.com", name: "Content Admin", role: "admin" }); // used only by admin-content.spec.ts
-  await seedUser({ email: "buyer@example.com", name: "Bhavna Buyer", role: "student" }); // used only by payments.spec.ts
-  await seedUser({ email: "payments-admin@example.com", name: "Payments Admin", role: "admin" }); // used only by payments.spec.ts
-  await seedUser({ email: "enrol-admin@example.com", name: "Enrol Admin", role: "admin" }); // used only by payments.spec.ts
-  await seedUser({ email: "classes-admin@example.com", name: "Classes Admin", role: "admin" }); // used only by classes.spec.ts
-  await seedUser({ email: "class-student@example.com", name: "Charan Student", role: "student" }); // used only by classes.spec.ts
+  await seedLogin({ email: "admin@example.com", name: "Aimers Admin", role: "admin" });
+  await seedLogin({ email: "teacher@example.com", name: "Test Teacher", role: "teacher" });
+  await seedLogin({ email: "teacher2@example.com", name: "Second Teacher", role: "teacher" }); // used only by the wrong-code test
+  await seedLogin({ email: "catalog-admin@example.com", name: "Catalogue Admin", role: "admin" }); // used only by admin-catalogue.spec.ts
+  await seedLogin({ email: "content-admin@example.com", name: "Content Admin", role: "admin" }); // used only by admin-content.spec.ts
+  await seedLogin({ email: "buyer@example.com", name: "Bhavna Buyer", role: "student" }); // used only by payments.spec.ts
+  await seedLogin({ email: "payments-admin@example.com", name: "Payments Admin", role: "admin" }); // used only by payments.spec.ts
+  await seedLogin({ email: "enrol-admin@example.com", name: "Enrol Admin", role: "admin" }); // used only by payments.spec.ts
+  await seedLogin({ email: "classes-admin@example.com", name: "Classes Admin", role: "admin" }); // used only by classes.spec.ts
+  await seedLogin({ email: "class-student@example.com", name: "Charan Student", role: "student" }); // used only by classes.spec.ts
   await enrolForE2E("class-student@example.com", "university-entrance-foundation-2027");
   await seedLiveClass("university-entrance-foundation-2027");
-  await seedUser({ email: "materials-admin@example.com", name: "Materials Admin", role: "admin" }); // used only by materials.spec.ts
-  await seedUser({ email: "materials-student@example.com", name: "Meera Student", role: "student" }); // used only by materials.spec.ts
-  await seedUser({ email: "materials-outsider@example.com", name: "Om Outsider", role: "student" }); // used only by materials.spec.ts
+  await seedLogin({ email: "materials-admin@example.com", name: "Materials Admin", role: "admin" }); // used only by materials.spec.ts
+  await seedLogin({ email: "materials-student@example.com", name: "Meera Student", role: "student" }); // used only by materials.spec.ts
+  await seedLogin({ email: "materials-outsider@example.com", name: "Om Outsider", role: "student" }); // used only by materials.spec.ts
   await enrolForE2E("materials-student@example.com", "university-entrance-foundation-2027");
-  await seedUser({ email: "lectures-admin@example.com", name: "Lena Admin", role: "admin" }); // used only by lectures.spec.ts
-  await seedUser({ email: "lectures-student@example.com", name: "Lakshmi Student", role: "student" }); // used only by lectures.spec.ts
-  await seedUser({ email: "lectures-outsider@example.com", name: "Lalit Outsider", role: "student" }); // used only by lectures.spec.ts
+  await seedLogin({ email: "lectures-admin@example.com", name: "Lena Admin", role: "admin" }); // used only by lectures.spec.ts
+  await seedLogin({ email: "lectures-student@example.com", name: "Lakshmi Student", role: "student" }); // used only by lectures.spec.ts
+  await seedLogin({ email: "lectures-outsider@example.com", name: "Lalit Outsider", role: "student" }); // used only by lectures.spec.ts
   await enrolForE2E("lectures-student@example.com", "university-entrance-foundation-2027");
-  await seedUser({ email: "questions-admin@example.com", name: "Quentin Admin", role: "admin" }); // used only by questions.spec.ts
-  await seedUser({ email: "tests-admin@example.com", name: "Tara Admin", role: "admin" }); // used only by exams.spec.ts
-  await seedUser({ email: "tests-student@example.com", name: "Tanvi Student", role: "student" }); // used only by exams.spec.ts
+  await seedLogin({ email: "questions-admin@example.com", name: "Quentin Admin", role: "admin" }); // used only by questions.spec.ts
+  await seedLogin({ email: "tests-admin@example.com", name: "Tara Admin", role: "admin" }); // used only by exams.spec.ts
+  await seedLogin({ email: "tests-student@example.com", name: "Tanvi Student", role: "student" }); // used only by exams.spec.ts
   await enrolForE2E("tests-student@example.com", "university-entrance-foundation-2027");
   await seedExamQuestions("tests-admin@example.com");
-  await seedUser({ email: "reports-teacher@example.com", name: "Ritu Teacher", role: "teacher" }); // used only by reports.spec.ts
-  await seedUser({ email: "reports-student@example.com", name: "Rhea Student", role: "student" }); // used only by reports.spec.ts
-  await seedUser({ email: "reports-low@example.com", name: "Rohan Student", role: "student" }); // used only by reports.spec.ts (never logs in)
+  await seedLogin({ email: "reports-teacher@example.com", name: "Ritu Teacher", role: "teacher" }); // used only by reports.spec.ts
+  await seedLogin({ email: "reports-student@example.com", name: "Rhea Student", role: "student" }); // used only by reports.spec.ts
+  await seedLogin({ email: "reports-low@example.com", name: "Rohan Student", role: "student" }); // used only by reports.spec.ts (never logs in)
+  await seedUser({ email: "no-password@example.com", name: "Nina Teacher", role: "teacher" }); // has no password yet; used only by auth.spec.ts
   await seedReports();
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.
   // Likewise uploads go to a throwaway folder, never to R2.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { SMTP_USER, SMTP_PASS, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, ...env } = process.env;
+  // These must be empty, not missing: Next fills in anything missing from .env.local, which may hold the real ones.
+  const noRealServices = { SMTP_USER: "", SMTP_PASS: "", R2_ACCOUNT_ID: "", R2_ACCESS_KEY_ID: "", R2_SECRET_ACCESS_KEY: "", R2_BUCKET: "" };
   const storageDir = mkdtempSync(path.join(tmpdir(), "aimers-e2e-storage-"));
   const child = spawn("npx", ["next", "dev", "--port", "3100"], {
     stdio: "inherit",
     env: {
-      ...env,
+      ...process.env,
+      ...noRealServices,
       MONGODB_URI: uri,
       NEXT_PUBLIC_SITE_URL: "http://localhost:3100",
       BETTER_AUTH_SECRET: "e2e-secret-e2e-secret-e2e-secret-1234",

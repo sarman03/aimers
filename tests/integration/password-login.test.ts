@@ -3,8 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { cookieFrom, makeTestAuth } from "../helpers/auth";
 import { registerStudent, requestOtp, resetPassword, verifyOtp } from "@/lib/auth/flows";
-import { checkPassword, hashPassword, hasPassword, savePasswordHash, WRONG_LOGIN } from "@/lib/auth/passwords";
-import { openTicket, sealTicket, TICKET_COOKIE, TICKET_SECONDS } from "@/lib/auth/ticket";
+import { checkPassword, hashPassword, hasPassword, replaceTemporaryPassword, savePasswordHash, setTemporaryPassword, WRONG_LOGIN } from "@/lib/auth/passwords";
+import { openTicket, sealTicket, TICKET_SECONDS } from "@/lib/auth/ticket";
 import { SHOW_CODES_IN_BROWSER } from "@/lib/auth/testing-codes";
 import { registrationSchema } from "@/lib/auth/registration-schema";
 
@@ -20,7 +20,7 @@ vi.mock("next/headers", () => ({
   }),
 }));
 vi.mock("@/lib/auth/auth", async (original) => ({ ...(await original<typeof import("@/lib/auth/auth")>()), getAuth: async () => current.auth }));
-import { requestPasswordReset, resendCode, startLogin, submitNewPassword, verifyLoginCode } from "@/lib/auth/actions";
+import { logIn, requestPasswordReset, resendCode, submitNewPassword, verifyLoginCode } from "@/lib/auth/actions";
 
 beforeAll(startTestDB);
 afterAll(stopTestDB);
@@ -105,19 +105,26 @@ describe("passwords", () => {
 });
 
 describe("login forms", () => {
-  it("sends a code only after the right password, then logs in", async () => {
+  it("logs in with email and password alone, with no code sent", async () => {
     const { auth, sent } = setup();
     await makeUser(auth, "a@x.com", "right-pass");
-    expect(await startLogin(start, form({ email: "a@x.com", password: "wrong-pass" }))).toMatchObject({ step: "email", error: WRONG_LOGIN });
+    expect(await logIn(start, form({ email: "a@x.com", password: "wrong-pass" }))).toMatchObject({ step: "email", error: WRONG_LOGIN });
+    expect(await mongoose.connection.db!.collection("sessions").countDocuments()).toBe(0);
+    expect(await logIn(start, form({ email: "A@x.com", password: "right-pass", next: "/student/tests" }))).toMatchObject({ step: "done", goTo: "/student/tests" });
+    expect(await mongoose.connection.db!.collection("sessions").countDocuments()).toBe(1);
     expect(sent).toHaveLength(0);
-    expect(jar.has(TICKET_COOKIE)).toBe(false);
-    expect(await startLogin(start, form({ email: "A@x.com", password: "right-pass" }))).toMatchObject({ step: "code", email: "a@x.com" });
-    const res = await verifyLoginCode(start, form({ otp: sent[0].otp, next: "/student/tests" }));
-    expect(res).toMatchObject({ step: "done", goTo: "/student/tests" });
-    expect(jar.has(TICKET_COOKIE)).toBe(false);
   });
 
-  it("refuses to send or accept a code when the password step was skipped", async () => {
+  it("refuses an account without a password, and a suspended one", async () => {
+    const { auth } = setup();
+    await makeUser(auth, "bare@x.com");
+    await makeUser(auth, "s@x.com", "right-pass", { status: "suspended" });
+    expect(await logIn(start, form({ email: "bare@x.com", password: "anything-1" }))).toMatchObject({ step: "email", error: WRONG_LOGIN });
+    expect(await logIn(start, form({ email: "s@x.com", password: "right-pass" }))).toMatchObject({ step: "email", error: expect.stringContaining("suspended") });
+    expect(await mongoose.connection.db!.collection("sessions").countDocuments()).toBe(0);
+  });
+
+  it("accepts a code only to finish signing up", async () => {
     const { auth, sent } = setup();
     await makeUser(auth, "a@x.com", "right-pass");
     expect((await resendCode(start, form({ email: "a@x.com" }))).error).toBeTruthy();
@@ -125,6 +132,23 @@ describe("login forms", () => {
     await requestOtp(auth, "a@x.com", h());
     expect(await verifyLoginCode(start, form({ email: "a@x.com", otp: sent[0].otp }))).toMatchObject({ step: "code", error: expect.any(String) });
     expect(await mongoose.connection.db!.collection("sessions").countDocuments()).toBe(0);
+  });
+
+  it("logs in with a temporary password, which must then be replaced by a different one", async () => {
+    const { auth } = setup();
+    const id = await makeUser(auth, "t@x.com", "old-pass-1", { role: "teacher" });
+    const temp = await setTemporaryPassword(auth, id);
+    expect(await logIn(start, form({ email: "t@x.com", password: "old-pass-1" }))).toMatchObject({ error: WRONG_LOGIN });
+    expect(await logIn(start, form({ email: "t@x.com", password: temp }))).toMatchObject({ step: "done", goTo: "/teacher" });
+    const users = mongoose.connection.db!.collection("users");
+    expect(await users.findOne({ email: "t@x.com" })).toMatchObject({ mustChangePassword: true });
+    const session = await mongoose.connection.db!.collection("sessions").findOne();
+    expect(await replaceTemporaryPassword(auth, id, temp, session!.token)).toMatchObject({ ok: false });
+    await logIn(start, form({ email: "t@x.com", password: temp })); // a second device
+    expect(await replaceTemporaryPassword(auth, id, "my-own-pass", session!.token)).toEqual({ ok: true });
+    expect(await users.findOne({ email: "t@x.com" })).toMatchObject({ mustChangePassword: false });
+    expect(await mongoose.connection.db!.collection("sessions").find().map((x) => x.token).toArray()).toEqual([session!.token]);
+    expect(await checkPassword(auth, { email: "t@x.com", password: "my-own-pass" }, "ip")).toEqual({ ok: true });
   });
 
   it("does not let a forgot-password code log in without a new password", async () => {
@@ -147,24 +171,25 @@ describe("login forms", () => {
 });
 
 describe.runIf(SHOW_CODES_IN_BROWSER)("codes in the browser console (testing only)", () => {
-  it("shows the code after a correct password, but never for an admin's password reset", async () => {
+  it("shows a reset code, but never for an admin's password reset", async () => {
     const { auth, sent } = setup();
     await makeUser(auth, "boss@x.com", "right-pass", { role: "admin" });
-    expect((await startLogin(start, form({ email: "boss@x.com", password: "wrong-pass" }))).testCode).toBeUndefined();
-    expect((await startLogin(start, form({ email: "boss@x.com", password: "right-pass" }))).testCode).toBe(sent[0].otp);
+    await makeUser(auth, "kid@x.com", "right-pass");
+    expect((await requestPasswordReset(start, form({ email: "kid@x.com" }))).testCode).toBe(sent[0].otp);
+    jar.clear();
     expect((await requestPasswordReset(start, form({ email: "boss@x.com" }))).testCode).toBeUndefined();
     await forgetThrottle();
     expect((await requestPasswordReset(start, form({ email: "boss@x.com" }))).testCode).toBeUndefined();
     await forgetThrottle();
     expect((await resendCode(start, form({}))).testCode).toBeUndefined();
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(4);
   });
 });
 
 describe("login step cookie", () => {
   it("opens only with the same secret, unchanged and in time", async () => {
-    const value = await sealTicket(SECRET, { email: "a@x.com", purpose: "login" }, 0);
-    expect(await openTicket(SECRET, value, 1000)).toMatchObject({ email: "a@x.com", purpose: "login" });
+    const value = await sealTicket(SECRET, { email: "a@x.com", purpose: "register" }, 0);
+    expect(await openTicket(SECRET, value, 1000)).toMatchObject({ email: "a@x.com", purpose: "register" });
     expect(await openTicket(SECRET, value, TICKET_SECONDS * 1000)).toBeNull();
     expect(await openTicket("another-secret-another-secret-123456", value, 1000)).toBeNull();
     expect(await openTicket(SECRET, value.slice(0, -2) + (value.endsWith("00") ? "11" : "00"), 1000)).toBeNull();

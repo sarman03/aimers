@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "./auth";
 import { dashboardPathFor, isRole, type Role } from "./roles";
 
-export type SessionUser = { id: string; name: string; email: string; role: Role; dateOfBirth: string | null; guardianConsentAt: Date | null };
+export type SessionUser = { id: string; name: string; email: string; role: Role; dateOfBirth: string | null; guardianConsentAt: Date | null; mustChangePassword: boolean };
 
 /** Reads the session cookie and returns a narrow user, or null. Suspended users count as signed out. Call it only inside <Suspense>. */
 export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
@@ -20,6 +20,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     role: u.role,
     dateOfBirth: (u.dateOfBirth as string | null) ?? null,
     guardianConsentAt: u.guardianConsentAt ? new Date(u.guardianConsentAt as Date | string) : null,
+    mustChangePassword: u.mustChangePassword === true,
   };
 });
 

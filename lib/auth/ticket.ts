@@ -11,7 +11,7 @@ const ticketSchema = z.object({
    * "login": the password was correct. "register": the form was accepted. "reset": only an email was entered, so the
    * code may set a new password but never logs in by itself.
    */
-  purpose: z.enum(["login", "register", "reset"]),
+  purpose: z.enum(["register", "reset"]),
   /** The password chosen at sign-up, saved only once the code proves the email belongs to this person. */
   passwordHash: z.string().optional(),
   exp: z.number(),

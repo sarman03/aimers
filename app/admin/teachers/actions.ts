@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import {
-  assignmentSchema, deleteTeacherProfile, getTeacherPerson, removeAssignment, saveAssignment, saveTeacherPerson, setTeacherStatus, teacherProfileSchema,
+  assignmentSchema, deleteTeacherProfile, getTeacherPerson, removeAssignment, resendTemporaryPassword, saveAssignment, saveTeacherPerson, setTeacherStatus, teacherProfileSchema,
 } from "@/lib/admin/teachers/teachers";
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
 import { deleteImageByUrl, ImageError, imageFromForm } from "@/lib/media/images";
@@ -25,7 +25,7 @@ export async function saveTeacherAction(_prev: AdminFormState, fd: FormData): Pr
     throw err;
   }
 
-  let saved: string;
+  let saved: { id: string; emailed?: boolean };
   try {
     saved = await saveTeacherPerson(id, parsed.data, image.url, actor);
   } catch (err) {
@@ -35,7 +35,8 @@ export async function saveTeacherAction(_prev: AdminFormState, fd: FormData): Pr
   await deleteImageByUrl(image.replaced);
   updateTag(CACHE_TAGS.people);
   // A new teacher opens on their own page, ready for batches to be assigned.
-  redirect(id ? "/admin/teachers?done=saved" : `/admin/teachers/${saved}?done=created`);
+  if (id) redirect(saved.emailed === undefined ? "/admin/teachers?done=saved" : `/admin/teachers?done=${saved.emailed ? "teacher_login_sent" : "teacher_login_unsent"}`);
+  redirect(`/admin/teachers/${saved.id}?done=${saved.emailed === undefined ? "created" : saved.emailed ? "teacher_created" : "teacher_login_unsent"}`);
 }
 
 export async function deleteTeacherProfileAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -71,6 +72,19 @@ export async function removeAssignmentAction(_prev: AdminFormState, fd: FormData
   }
   refresh();
   return { ok: true, at: Date.now() };
+}
+
+export async function resendTemporaryPasswordAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  let emailed: boolean;
+  try {
+    emailed = await resendTemporaryPassword(String(fd.get("id")), actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  return emailed
+    ? { ok: true, at: Date.now(), message: "Sent. Their old password no longer works." }
+    : { error: "The email couldn't be sent, so their old password no longer works either. Please try again in a minute." };
 }
 
 export async function setTeacherStatusAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

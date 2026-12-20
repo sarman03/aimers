@@ -1,10 +1,11 @@
+import { randomInt } from "node:crypto";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db/connect";
 import { checkRateLimit } from "@/lib/rate-limit";
 import type { Auth } from "./auth";
 import { ipHourlyLimit } from "./otp-throttle";
 
-export const WRONG_LOGIN = "That email or password is not correct. If you forgot your password or never set one, use the link below.";
+export const WRONG_LOGIN = "That email or password is not correct.";
 const TOO_MANY = "Too many login attempts. Please wait 15 minutes, or reset your password.";
 const SUSPENDED = "This account is suspended. Please contact Aimers support.";
 const CREDENTIAL = "credential";
@@ -20,6 +21,41 @@ export async function savePasswordHash(auth: Auth, userId: string, hash: string)
   const accounts = await internalAdapter.findAccounts(userId);
   if (accounts.some((a) => a.providerId === CREDENTIAL)) await internalAdapter.updatePassword(userId, hash);
   else await internalAdapter.linkAccount({ userId, providerId: CREDENTIAL, accountId: userId, password: hash });
+}
+
+// No look-alike characters (0/O, 1/l/I), so it can be read out or typed from a phone.
+const TEMP_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+
+/** A random 12-character password in three groups, e.g. "Kp7m-x3Qd-9tRw". */
+export function temporaryPassword(): string {
+  const pick = () => Array.from({ length: 4 }, () => TEMP_CHARS[randomInt(TEMP_CHARS.length)]).join("");
+  return [pick(), pick(), pick()].join("-");
+}
+
+/**
+ * Gives an account a new temporary password and returns it, to be emailed straight away and never stored. The
+ * dashboard then asks for a new password before anything else. Any earlier password stops working and every
+ * device is signed out.
+ */
+export async function setTemporaryPassword(auth: Auth, userId: string): Promise<string> {
+  const password = temporaryPassword();
+  await savePasswordHash(auth, userId, await hashPassword(auth, password));
+  const _id = new mongoose.Types.ObjectId(userId);
+  await mongoose.connection.db!.collection("users").updateOne({ _id }, { $set: { mustChangePassword: true, updatedAt: new Date() } });
+  await mongoose.connection.db!.collection("sessions").deleteMany({ userId: { $in: [_id, userId] } as never });
+  return password;
+}
+
+/** Replaces the temporary password with the person's own and signs out every other device. */
+export async function replaceTemporaryPassword(auth: Auth, userId: string, password: string, keepSessionToken: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const ctx = await auth.$context;
+  const hash = (await ctx.internalAdapter.findAccounts(userId)).find((a) => a.providerId === CREDENTIAL)?.password;
+  if (hash && (await ctx.password.verify({ hash, password }))) return { ok: false, message: "Choose a new password, not the temporary one." };
+  await savePasswordHash(auth, userId, await hashPassword(auth, password));
+  const _id = new mongoose.Types.ObjectId(userId);
+  await mongoose.connection.db!.collection("users").updateOne({ _id }, { $set: { mustChangePassword: false, updatedAt: new Date() } });
+  await mongoose.connection.db!.collection("sessions").deleteMany({ userId: { $in: [_id, userId] } as never, token: { $ne: keepSessionToken } });
+  return { ok: true };
 }
 
 /** True when the account can log in with a password. Accounts created by an admin have none until the owner sets it. */

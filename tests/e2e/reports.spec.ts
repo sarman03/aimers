@@ -1,6 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { E2E_PASSWORD } from "./helpers/login";
-import { latestCode } from "./helpers/outbox";
 
 // Desktop only: shared seeded accounts. scripts/e2e-server.ts seeds the PAU CET batch with "Reports seed test":
 // Rhea Student scored 3/4 (75%), Rohan Student 0/4 (0%). Ritu Teacher is assigned to that batch.
@@ -9,13 +8,10 @@ test.describe.configure({ mode: "serial" });
 
 async function login(browser: Browser, email: string, next: string): Promise<Page> {
   const page = await browser.newPage();
-  const since = new Date(Date.now() - 1000);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
   return page;
 }

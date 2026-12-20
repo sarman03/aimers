@@ -8,7 +8,7 @@ import { AssignmentForm } from "@/components/admin/teachers/assignment-form";
 import { TeacherForm } from "@/components/admin/teachers/teacher-form";
 import { assignmentOptions, getTeacherPerson } from "@/lib/admin/teachers/teachers";
 import { requireRole } from "@/lib/auth/session";
-import { deleteTeacherProfileAction, removeAssignmentAction, setTeacherStatusAction } from "../actions";
+import { deleteTeacherProfileAction, removeAssignmentAction, resendTemporaryPasswordAction, setTeacherStatusAction } from "../actions";
 
 export const instant = false;
 
@@ -32,14 +32,23 @@ export default async function TeacherPage({ params, searchParams }: PageProps<"/
           {profile && <StatusPill on={profile.isPublished} onLabel="On the website" offLabel="Hidden from website" />}
           {t ? <StatusPill on={!suspended} onLabel="Active login" offLabel="Login suspended" /> : <StatusPill on={false} offLabel="No login" />}
         </div>
-        {t && <ActionButton
+        {t && <div className="flex flex-wrap items-start gap-2">
+        {!suspended && <ActionButton
+          action={resendTemporaryPasswordAction}
+          fields={{ id: t.id }}
+          confirmText={`Email ${t.name} a new temporary password? Their current password stops working and they are signed out.`}
+        >
+          Email a new temporary password
+        </ActionButton>}
+        <ActionButton
           action={setTeacherStatusAction}
           fields={{ id: t.id, status: suspended ? "active" : "suspended" }}
           tone={suspended ? "default" : "danger"}
           confirmText={suspended ? undefined : `Suspend ${t.name}'s login? They are signed out and can't log in until you reactivate it.`}
         >
           {suspended ? "Reactivate login" : "Suspend login"}
-        </ActionButton>}
+        </ActionButton>
+        </div>}
       </div>
       <TeacherForm initial={person} />
 

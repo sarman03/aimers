@@ -40,7 +40,7 @@ export function TeacherForm({ initial }: { initial?: TeacherPerson }) {
           defaultValue={login?.email}
           required={!!login}
           error={fe.email}
-          hint={login ? "They log in with this email and their password." : "Add an email to let them log in to the teacher dashboard. We email them a link to set their password."}
+          hint={login ? "They log in with this email and their password." : "Add an email to let them log in to the teacher dashboard. We email them a temporary password; after logging in they choose their own."}
         />
       </div>
       <div className="sm:col-span-2"><SubmitButton pending={pending}>{initial ? "Save changes" : "Create teacher"}</SubmitButton></div>

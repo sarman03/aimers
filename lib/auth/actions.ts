@@ -6,12 +6,13 @@ import { z } from "zod";
 import { listExamCategories } from "@/lib/content/catalog";
 import { todayInIndia } from "./age";
 import { clientIp, getAuth, THROTTLE_MESSAGES, type Auth } from "./auth";
-import { registerStudent, requestOtp, resetPassword, verifyOtp } from "./flows";
+import { registerStudent, requestOtp, resetPassword, signInWithPassword, verifyOtp } from "./flows";
 import { confirmGuardianConsent } from "./guardian-consent";
 import { passwordSchema } from "./password-rules";
-import { checkPassword, hashPassword } from "./passwords";
+import { checkPassword, hashPassword, replaceTemporaryPassword } from "./passwords";
 import { registrationSchema } from "./registration-schema";
 import { dashboardPathFor, safeNextPath, type Role } from "./roles";
+import { getCurrentUser } from "./session";
 import { codeForBrowser } from "./testing-codes";
 import { openTicket, sealTicket, TICKET_COOKIE, TICKET_SECONDS, type Ticket } from "./ticket";
 
@@ -46,21 +47,37 @@ async function readTicket(auth: Auth): Promise<Ticket | null> {
   return openTicket(String((await auth.$context).secret), (await cookies()).get(TICKET_COOKIE)?.value);
 }
 
-/** Step 1 of logging in: only a correct password gets a code sent. */
-export async function startLogin(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
+/** Logging in: email and password, nothing else. Codes are only for signing up and for a forgotten password. */
+export async function logIn(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
   const email = emailSchema.safeParse(fd.get("email"));
   const password = String(fd.get("password") ?? "");
   if (!email.success) return { step: "email", error: "Enter a valid email address." };
   if (!password) return { step: "email", email: email.data, error: "Enter your password." };
   const auth = await getAuth();
   const h = await requestHeaders();
-  const checked = await checkPassword(auth, { email: email.data, password: password.slice(0, 128) }, clientIp(h));
+  const input = { email: email.data, password: password.slice(0, 128) };
+  const checked = await checkPassword(auth, input, clientIp(h));
   if (!checked.ok) return { step: "email", email: email.data, error: checked.message };
-  const sent = await requestOtp(auth, email.data, h);
-  // A code sent within the last minute still works, so let them enter it.
-  if (!sent.ok && sent.message !== THROTTLE_MESSAGES.too_soon) return { step: "email", email: email.data, error: sent.message };
-  await saveTicket(auth, { email: email.data, purpose: "login" });
-  return { step: "code", email: email.data, message: sent.ok ? `We've sent a 6-digit code to ${email.data}. It is valid for 10 minutes.` : ALREADY_SENT, testCode: await codeForBrowser(auth, email.data, "login") };
+  const res = await signInWithPassword(auth, input, h);
+  if (!res.ok) return { step: "email", email: email.data, error: res.message };
+  return finish(email.data, res.role, fd);
+}
+
+export type ChangePasswordState = { error?: string; done?: boolean };
+
+/** The pop-up after logging in with a temporary password: the person chooses their own. */
+export async function changeTemporaryPassword(_prev: ChangePasswordState, fd: FormData): Promise<ChangePasswordState> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Your session has ended. Please log in again." };
+  if (!user.mustChangePassword) return { done: true };
+  const password = passwordSchema.safeParse(fd.get("password"));
+  if (!password.success) return { error: password.error.issues[0].message };
+  if (password.data !== fd.get("confirm")) return { error: "The two passwords don't match." };
+  const auth = await getAuth();
+  const session = await auth.api.getSession({ headers: await requestHeaders() });
+  if (!session) return { error: "Your session has ended. Please log in again." };
+  const res = await replaceTemporaryPassword(auth, user.id, password.data, session.session.token);
+  return res.ok ? { done: true } : { error: res.message };
 }
 
 /** "Resend code". The address comes from the first step, never from the form, so a code can't be requested without it. */
@@ -73,11 +90,11 @@ export async function resendCode(_prev: OtpFormState, fd: FormData): Promise<Otp
   return { step: "code", email: ticket.email, message: "We've sent a new code. It is valid for 10 minutes.", testCode: await codeForBrowser(auth, ticket.email, ticket.purpose) };
 }
 
-/** Step 2 of logging in, and the last step of signing up (which saves the password chosen there). */
+/** The last step of signing up: the emailed code proves the address, then the password chosen there is saved. */
 export async function verifyLoginCode(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
   const auth = await getAuth();
   const ticket = await readTicket(auth);
-  if (!ticket || ticket.purpose === "reset") return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
+  if (ticket?.purpose !== "register") return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
   const otp = otpSchema.safeParse(fd.get("otp"));
   if (!otp.success) return { step: "code", email: ticket.email, error: "Enter the 6-digit code from the email." };
   const res = await verifyOtp(auth, { email: ticket.email, otp: otp.data, passwordHash: ticket.passwordHash }, await requestHeaders());
@@ -85,7 +102,7 @@ export async function verifyLoginCode(_prev: OtpFormState, fd: FormData): Promis
   return finish(ticket.email, res.role, fd);
 }
 
-/** "Forgot password", and how accounts created by an admin get their first password. */
+/** "Forgot password": an emailed code, then a new password. */
 export async function requestPasswordReset(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
   const email = emailSchema.safeParse(fd.get("email"));
   if (!email.success) return { step: "email", error: "Enter a valid email address." };

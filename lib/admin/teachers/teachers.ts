@@ -3,14 +3,15 @@ import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Faculty, Subject, TeacherAssignment } from "@/lib/db/models";
-import { enqueueEmails } from "@/lib/email/queue";
+import { setTemporaryPassword } from "@/lib/auth/passwords";
+import { sendEmail } from "@/lib/email/send";
 import { teacherWelcomeEmail } from "@/lib/email/templates";
 import { absoluteUrl } from "@/lib/seo";
 import type { Actor } from "../actor";
 import { createFaculty, deleteFaculty, facultySchema, getFacultyAdmin, listFacultyAdmin, updateFaculty, type FacultyInput, type FacultyRow } from "../catalog/faculty";
 import { FieldError, NotFoundError } from "../errors";
 import { objectId, objectIdList, requiredText } from "../form-data";
-import { createAccount, setAccountStatus, usersCollection } from "../students/accounts";
+import { adminAuth, createAccount, setAccountStatus, usersCollection } from "../students/accounts";
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const optionalId = z.preprocess((v) => (v === "" || v == null ? null : v), objectId.nullable());
@@ -103,17 +104,39 @@ async function checkFaculty(facultyId: string | null, selfId?: string) {
   if (other && other._id.toString() !== selfId) throw new FieldError("facultyId", `This profile is already linked to ${other.name}`);
 }
 
-export async function createTeacher(input: TeacherInput, actor: Actor): Promise<string> {
+/** Creates the login and emails a temporary password. emailed is false when that email couldn't be sent. */
+export async function createTeacher(input: TeacherInput, actor: Actor): Promise<{ id: string; emailed: boolean }> {
   await connectDB();
   await checkEmail(input.email);
   await checkFaculty(input.facultyId);
   const id = await createAccount({ email: input.email, name: input.name, role: "teacher" }, actor);
   if (input.facultyId) await usersCollection().updateOne({ _id: oid(id) }, { $set: { faculty: oid(input.facultyId) } });
   await audit(actor, "created", id, { faculty: input.facultyId });
-  await enqueueEmails([{ kind: "teacher_welcome", to: input.email, ...teacherWelcomeEmail({ teacherName: input.name, email: input.email, link: absoluteUrl("/forgot-password") }) }]).catch((err) =>
-    console.error("teacher email could not be queued", err),
-  );
-  return id;
+  return { id, emailed: await emailTemporaryPassword(id, { name: input.name, email: input.email }, false) };
+}
+
+/**
+ * Sets a temporary password and emails it at once (not through the queue, which keeps sent emails for 30 days).
+ * The teacher logs in with it and is then asked for their own.
+ */
+async function emailTemporaryPassword(id: string, to: { name: string; email: string }, again: boolean): Promise<boolean> {
+  const password = await setTemporaryPassword(adminAuth(), id);
+  try {
+    await sendEmail({ to: to.email, ...teacherWelcomeEmail({ teacherName: to.name, email: to.email, password, link: absoluteUrl("/login"), again }) });
+    return true;
+  } catch (err) {
+    console.error("temporary password email could not be sent", err);
+    return false;
+  }
+}
+
+/** "Email a new temporary password": for a teacher who never got the first email, or who is locked out. */
+export async function resendTemporaryPassword(id: string, actor: Actor): Promise<boolean> {
+  await connectDB();
+  const u = await usersCollection().findOne({ _id: oid(id), role: "teacher" }, { projection: { name: 1, email: 1 } });
+  if (!u) throw new NotFoundError("This teacher");
+  await audit(actor, "temporary_password_sent", id);
+  return emailTemporaryPassword(id, { name: String(u.name), email: String(u.email) }, true);
 }
 
 export async function updateTeacher(id: string, input: TeacherInput, actor: Actor): Promise<void> {
@@ -213,8 +236,11 @@ export async function getTeacherPerson(id: string): Promise<TeacherPerson | null
   return { id, name: profile.name, profile, login: u ? (await toRows([u]))[0] : null };
 }
 
-/** Saves the profile and, when an email is given, the login. Returns the teacher's id in the admin panel. */
-export async function saveTeacherPerson(id: string | null, input: TeacherProfileInput, photo: string | null, actor: Actor): Promise<string> {
+/**
+ * Saves the profile and, when an email is given, the login. Returns the teacher's id in the admin panel, and for a new
+ * login whether its temporary password was emailed.
+ */
+export async function saveTeacherPerson(id: string | null, input: TeacherProfileInput, photo: string | null, actor: Actor): Promise<{ id: string; emailed?: boolean }> {
   const { email, ...profile }: { email: string } & FacultyInput = input;
   const current = id ? await getTeacherPerson(id) : null;
   if (id && !current) throw new NotFoundError("This teacher");
@@ -227,15 +253,16 @@ export async function saveTeacherPerson(id: string | null, input: TeacherProfile
   const isNew = !profileId;
   if (profileId) await updateFaculty(profileId, profile, photo, actor);
   else profileId = await createFaculty(profile, photo, actor);
+  let emailed: boolean | undefined;
   try {
     const login = { name: profile.name, email, facultyId: profileId };
     if (current?.login) await updateTeacher(current.login.id, login, actor);
-    else if (email) await createTeacher(login, actor);
+    else if (email) emailed = (await createTeacher(login, actor)).emailed;
   } catch (err) {
     if (isNew) await Faculty.deleteOne({ _id: profileId });
     throw err;
   }
-  return profileId;
+  return { id: profileId, emailed };
 }
 
 /** Removes the public profile from the website and every course. A login, if there is one, stays. */

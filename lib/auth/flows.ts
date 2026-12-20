@@ -81,13 +81,21 @@ export async function verifyOtp(
 
   const { user } = result;
   if (input.passwordHash) await savePasswordHash(auth, user.id, input.passwordHash);
-  const role = isRole(user.role) ? user.role : "student";
+  const role = await afterSignIn(user);
   // First successful sign-in of a newly registered student: send the welcome email (queued, so it never slows login).
   if (role === "student" && found && !found.user.emailVerified) {
     await enqueueEmails([{ kind: "welcome", to: email, ...welcomeEmail({ studentName: user.name, link: absoluteUrl("/student") }) }]).catch((err) =>
       console.error("welcome email could not be queued", err),
     );
   }
+  return { ok: true, role, userId: user.id, token: result.token, headers: result.headers };
+}
+
+type SignedInUser = Record<string, unknown> & { id: string; name: string };
+
+/** After any sign-in: a student under 18 without a guardian's consent gets the consent email sent (again). */
+async function afterSignIn(user: SignedInUser): Promise<Role> {
+  const role = isRole(user.role) ? user.role : "student";
   if (role === "student" && isMinor(user.dateOfBirth as string | undefined, todayInIndia()) && !user.guardianConsentAt) {
     await requestGuardianConsent({
       id: user.id,
@@ -96,7 +104,18 @@ export async function verifyOtp(
       guardianEmail: user.guardianEmail as string | null,
     });
   }
-  return { ok: true, role, userId: user.id, token: result.token, headers: result.headers };
+  return role;
+}
+
+/** Logs in with email and password; checkPassword has already checked both. Sets the session cookie. */
+export async function signInWithPassword(auth: Auth, input: { email: string; password: string }, headers: Headers): Promise<{ ok: true; role: Role } | { ok: false; message: string }> {
+  try {
+    const res = await auth.api.signInEmail({ body: { email: input.email, password: input.password }, headers });
+    return { ok: true, role: await afterSignIn(res.user as SignedInUser) };
+  } catch (err) {
+    console.error("signInWithPassword failed", err);
+    return { ok: false, message: GENERIC };
+  }
 }
 
 /** Sets a new password with an emailed code, logs in here and signs out every other device. */

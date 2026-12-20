@@ -7,14 +7,10 @@ test.describe.configure({ mode: "serial" });
 const unique = (p: string, project: string) => `${p}-${project}-${Date.now()}@example.com`.toLowerCase();
 
 async function login(page: Page, email: string, next?: string) {
-  const since = new Date(Date.now() - 1000);
   await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByLabel("6-digit code")).toBeVisible();
-  await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
 }
 
 async function fillRegistration(page: Page, email: string, dob: string) {
@@ -51,11 +47,14 @@ test("an adult registers with an email code and lands on the student dashboard",
   await page.goto("/student");
   await expect(page).toHaveURL(/\/login\?next=%2Fstudent$/);
 
-  // The password from sign-up works. The first code was sent under a minute ago, so no second one goes out yet.
+  // From now on the sign-up password alone logs in: no code is sent.
+  const lastSent = async () => (await (await page.request.get(`/api/dev/outbox?to=${encodeURIComponent(email)}`)).json()).sentAt;
+  const before = await lastSent();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByLabel("6-digit code")).toBeVisible();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page).toHaveURL(/\/student$/);
+  expect(await lastSent()).toBe(before);
 });
 
 test("a minor needs guardian details and the guardian can confirm by email", async ({ page }, info) => {
@@ -87,15 +86,10 @@ test("a minor needs guardian details and the guardian can confirm by email", asy
   await expect(page.getByText("Waiting for your parent or guardian's confirmation")).toHaveCount(0);
 });
 
-test("a wrong code shows a helpful error", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "teacher2@ is shared; the 60-second resend gap applies per email");
-  const since = new Date(Date.now() - 1000);
-  await page.goto("/login");
-  await page.getByLabel("Email address").fill("teacher2@example.com");
-  await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  const real = await latestCode(page.request, "teacher2@example.com", since);
-  await page.getByLabel("6-digit code").fill(real === "123456" ? "654321" : "123456");
+test("a wrong sign-up code shows a helpful error", async ({ page }, info) => {
+  await fillRegistration(page, unique("wrongcode", info.project.name), "2004-04-04");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByLabel("6-digit code").fill("000000");
   await page.getByRole("button", { name: "Verify and continue" }).click();
   // Filter by text: Next's route announcer is also role="alert"
   await expect(page.getByRole("alert").filter({ hasText: "That code" })).toHaveText("That code is not correct. Check the latest email and try again.");
@@ -120,20 +114,20 @@ test("signed-out visitors are sent to login with next", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Login");
 });
 
-test("a wrong password never reaches the code step", async ({ page }, info) => {
+test("a wrong password is refused", async ({ page }, info) => {
   await page.goto("/login");
   await page.getByLabel("Email address").fill(unique("nobody", info.project.name));
   await page.getByLabel("Password", { exact: true }).fill("not-the-password");
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "password is not correct" })).toBeVisible();
-  await expect(page.getByLabel("6-digit code")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/login$/);
 });
 
-test("an account without a password sets one by email and is logged in", async ({ page }, info) => {
+test("a forgotten password is replaced with an emailed code, and the person is logged in", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "one shared account");
   const email = "no-password@example.com";
   await page.goto("/login?next=%2Fteacher%2Fclasses");
-  await page.getByRole("link", { name: "Forgot your password, or never set one?" }).click();
+  await page.getByRole("link", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/\/forgot-password\?next=%2Fteacher%2Fclasses$/);
   const since = new Date(Date.now() - 1000);
   await page.locator("form:visible").getByLabel("Email address").fill(email);

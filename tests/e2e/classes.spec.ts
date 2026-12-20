@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { E2E_PASSWORD, setFirstPassword } from "./helpers/login";
-import { latestCode, latestEmail, runScheduler } from "./helpers/outbox";
+import { E2E_PASSWORD, firstLogin } from "./helpers/login";
+import { latestEmail, runScheduler } from "./helpers/outbox";
 
 // Desktop only: shared seeded accounts. class-student@example.com is enrolled (scripts/e2e-server.ts) in the
 // University Entrance Foundation course's first batch. Role queries use exact names and wait for each page's h1,
@@ -23,13 +23,10 @@ const ist = (ms: number) => new Date(Date.now() + ms + 330 * 60_000).toISOString
 
 async function login(browser: Browser, email: string, next: string): Promise<Page> {
   const page = await browser.newPage();
-  const since = new Date(Date.now() - 1000);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
   return page;
 }
@@ -49,7 +46,8 @@ test("admin creates a teacher and assigns a batch", async () => {
   await admin.getByLabel("Full name", { exact: true }).fill(`Tara ${stamp}`);
   await admin.getByLabel("Login email (optional)").fill(TEACHER);
   await admin.getByRole("button", { name: "Create teacher" }).click();
-  await expect(admin).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=created$/);
+  await expect(admin).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=teacher_created$/);
+  await expect(admin.getByText("We've emailed them a temporary password to log in.")).toBeVisible();
   const batch = admin.getByLabel("Batch", { exact: true });
   const label = (await batch.locator("option", { hasText: "University Entrance" }).first().textContent())!.trim();
   await batch.selectOption({ label });
@@ -108,7 +106,7 @@ test("cancelling tells the student and closes the join link", async () => {
 test("the assigned teacher sees the batch and the class, and takes attendance", async ({ browser }) => {
   test.setTimeout(90_000); // two sign-ins and several first-time page compiles
   const page = await browser.newPage();
-  await setFirstPassword(page, TEACHER, "/teacher");
+  await firstLogin(page, TEACHER, "/teacher");
   await expect(page.getByRole("heading", { level: 1, name: "Welcome, Tara", exact: true })).toBeVisible();
   await expect(page.getByText(/University Entrance/).first()).toBeVisible();
   await page.goto("/teacher/classes");

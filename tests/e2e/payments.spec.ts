@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { E2E_PASSWORD } from "./helpers/login";
-import { latestCode, latestEmail } from "./helpers/outbox";
+import { latestEmail } from "./helpers/outbox";
 
 // Students enrol through WhatsApp and an admin records the payment. Desktop only, because each test uses one
 // shared account that can only be enrolled once. Role queries use exact names and wait for each page's h1,
@@ -15,13 +15,10 @@ test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "deskto
 
 async function login(browser: Browser, email: string, next: string): Promise<Page> {
   const page = await browser.newPage();
-  const since = new Date(Date.now() - 1000);
   await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
-  await page.getByRole("button", { name: "Verify and continue" }).click();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
   return page;
 }
 
@@ -39,12 +36,9 @@ test("a student enrols through WhatsApp and an admin unlocks all courses from th
   const message = await catchWhatsApp(student);
   await student.goto(`/courses/${COURSE}`);
   await student.getByRole("link", { name: "Enrol on WhatsApp" }).click();
-  const since = new Date(Date.now() - 1000);
   await student.getByLabel("Email address").fill(BUYER);
   await student.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-  await student.getByRole("button", { name: "Continue", exact: true }).click();
-  await student.getByLabel("6-digit code").fill(await latestCode(student.request, BUYER, since));
-  await student.getByRole("button", { name: "Verify and continue" }).click();
+  await student.getByRole("button", { name: "Log in", exact: true }).click();
   const text = await message();
   expect(text).toContain("I want to enrol in PPMET & Nursing Course 2027 (Fateh Batch 2027)");
   expect(text).toContain("Name: Bhavna Buyer");

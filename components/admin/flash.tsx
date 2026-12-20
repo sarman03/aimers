@@ -17,6 +17,9 @@ const MESSAGES: Record<string, string> = {
   reopened: "Test reopened.",
   answers_released: "Answers released. Students can now see correct answers and explanations.",
   cancelled: "Class cancelled. Students in its batches see a notice and are being emailed.",
+  teacher_created: "Teacher created. We've emailed them a temporary password to log in.",
+  teacher_login_sent: "Saved. We've emailed the teacher a temporary password to log in.",
+  teacher_login_unsent: "Saved, but the email with the teacher's temporary password couldn't be sent. Use \"Email a new temporary password\" on their page.",
 };
 
 /** Shows a one-line confirmation after a redirect such as ?done=saved. */

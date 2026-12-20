@@ -51,8 +51,12 @@ export function createAuth(opts: CreateAuthOptions) {
         guardianEmail: { type: "string", required: false, input: false },
         guardianConsentAt: { type: "date", required: false, input: false },
         termsAcceptedAt: { type: "date", required: false, input: false },
+        /** Set when an admin gives the account a temporary password; the dashboard then asks for a new one. */
+        mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
       },
     },
+    // Logging in is email and password (lib/auth/actions.ts). Accounts are made only by the site's own forms.
+    emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 8, maxPasswordLength: 128 },
     session: { modelName: "sessions", expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
     verification: { modelName: "verifications" },
     account: { modelName: "accounts" },

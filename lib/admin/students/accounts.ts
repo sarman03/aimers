@@ -23,15 +23,19 @@ export async function findOrCreateStudent(input: { email: string; name: string }
   return { id, created: true };
 }
 
-/** Creates a verified account with the given role. The caller checks the email is free. */
-export async function createAccount(input: { email: string; name: string; role: Role }, actor: Actor): Promise<string> {
-  const auth = createAuth({
+/** Better Auth for admin work outside a request: making accounts and setting passwords. It never sends codes. */
+export function adminAuth() {
+  return createAuth({
     db: mongoose.connection.db!,
     sendOtp: async () => {},
     nextjs: false,
     secret: process.env.BETTER_AUTH_SECRET ?? "admin-create-only-secret-admin-create-1",
   });
-  const ctx = await auth.$context;
+}
+
+/** Creates a verified account with the given role. The caller checks the email is free. */
+export async function createAccount(input: { email: string; name: string; role: Role }, actor: Actor): Promise<string> {
+  const ctx = await adminAuth().$context;
   const user = await ctx.internalAdapter.createUser(
     { email: input.email.trim().toLowerCase(), name: input.name.trim(), emailVerified: true, role: input.role, status: "active" },
     { method: "admin" },

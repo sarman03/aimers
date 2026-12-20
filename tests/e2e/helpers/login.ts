@@ -1,17 +1,24 @@
 import { expect, type Page } from "@playwright/test";
-import { latestCode } from "./outbox";
+import { latestEmail } from "./outbox";
 
 /** The password of every seeded account (scripts/e2e-server.ts). */
 export const E2E_PASSWORD = "e2e-password-1";
 
-/** How someone whose account was made in the admin panel gets in the first time: sets a password with an emailed code. */
-export async function setFirstPassword(page: Page, email: string, next: string): Promise<void> {
-  const since = new Date(Date.now() - 1000);
-  await page.goto(`/forgot-password?next=${encodeURIComponent(next)}`);
+/**
+ * How someone whose account was made in the admin panel gets in the first time: the temporary password from their
+ * email, then the dashboard's pop-up for their own password (set to E2E_PASSWORD).
+ */
+export async function firstLogin(page: Page, email: string, next: string): Promise<void> {
+  const mail = await latestEmail(page.request, email, new Date(0));
+  const temporary = mail.text.match(/Temporary password: (\S+)/)![1];
+  await page.goto(`/login?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send code" }).click();
-  await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
-  await page.getByLabel("New password", { exact: true }).fill(E2E_PASSWORD);
-  await page.getByRole("button", { name: "Save password and log in" }).click();
-  await expect(page).not.toHaveURL(/\/forgot-password/);
+  await page.getByLabel("Password", { exact: true }).fill(temporary);
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Choose your own password" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel("New password", { exact: true }).fill(E2E_PASSWORD);
+  await dialog.getByLabel("Type it again").fill(E2E_PASSWORD);
+  await dialog.getByRole("button", { name: "Save new password" }).click();
+  await expect(dialog).toHaveCount(0);
 }

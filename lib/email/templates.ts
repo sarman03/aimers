@@ -8,9 +8,9 @@ const dear = (name: string) => `Dear ${name},`;
 export function otpEmail(otp: string): Template {
   return renderEmail({
     subject: "Your Aimers verification code",
-    preview: "Use this code to log in. It is valid for 10 minutes.",
+    preview: "Use this code on the Aimers website. It is valid for 10 minutes.",
     heading: "Your verification code",
-    paragraphs: ["Enter this code on the Aimers website to log in:"],
+    paragraphs: ["Enter this code on the Aimers website:"],
     code: otp,
     after: ["It is valid for 10 minutes. Do not share it with anyone."],
   });
@@ -147,17 +147,22 @@ export function classReminderEmail(args: { studentName: string; classTitle: stri
   });
 }
 
-export function teacherWelcomeEmail(args: { teacherName: string; email: string; link: string }): Template {
+/** Sent straight away, never queued, so the temporary password is not stored anywhere. */
+export function teacherWelcomeEmail(args: { teacherName: string; email: string; password: string; link: string; again?: boolean }): Template {
   return renderEmail({
-    subject: "Your Aimers teacher account",
-    preview: "Your account is ready. Set your password to log in.",
-    heading: "Your teacher account is ready",
+    subject: args.again ? "Your new Aimers password" : "Your Aimers teacher account",
+    preview: "Log in with your email and this temporary password.",
+    heading: args.again ? "Your new temporary password" : "Your teacher account is ready",
     greeting: dear(args.teacherName),
     paragraphs: [
-      "The Aimers team has created a teacher account for you. You can see your classes and batches, upload study material, write questions and build tests.",
-      ["First, set your password: press the button, enter ", { b: args.email }, " and use the 6-digit code we email you. After that, log in with your email and password."],
+      args.again
+        ? "The Aimers team has given you a new temporary password. Your old password no longer works."
+        : "The Aimers team has created a teacher account for you. You can see your classes and batches, upload study material, write questions and build tests.",
+      "Log in with these details. After logging in, you'll be asked to choose your own password.",
     ],
-    button: { href: args.link, label: "Set my password" },
+    details: [["Email", args.email], ["Temporary password", args.password]],
+    button: { href: args.link, label: "Log in" },
+    after: ["Don't share this password with anyone."],
   });
 }
 

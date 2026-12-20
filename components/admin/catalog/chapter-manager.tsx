@@ -6,7 +6,7 @@ import { DeleteButton } from "@/components/admin/delete-button";
 import { inputClass } from "@/components/admin/fields";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
-import type { ChapterTree } from "@/lib/admin/catalog/chapters";
+import type { AddedBy, ChapterTree } from "@/lib/admin/catalog/chapters";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,20 @@ function OutlineRow({ kind, parentId, id, name, order, label, save }: { kind: Ki
   );
 }
 
-export function ChapterManager({ subjectId, tree, actions = ADMIN }: { subjectId: string; tree: ChapterTree; actions?: Actions }) {
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+/** "Added by Tara Kaur · 20 Dec 2026", or "Added by you". */
+function Added({ added, viewerId }: { added: AddedBy; viewerId?: string }) {
+  const who = viewerId && added.by === viewerId ? "you" : added.byName;
+  return <p className="mt-1 text-xs text-slate-600">Added by {who}{added.at.getTime() > 0 && ` · ${dateFmt.format(added.at)}`}</p>;
+}
+
+/**
+ * The chapters and topics of a subject. For a teacher (`viewerId` set), Delete shows only on what they added
+ * themselves, and on a chapter only when its topics are theirs too; the server checks the same.
+ */
+export function ChapterManager({ subjectId, tree, actions = ADMIN, viewerId }: { subjectId: string; tree: ChapterTree; actions?: Actions; viewerId?: string }) {
+  const mine = (a: AddedBy) => !viewerId || a.by === viewerId;
   return (
     <section aria-labelledby="chapters-heading" className="mt-10">
       <h2 id="chapters-heading" className="text-xl font-bold">Chapters and topics</h2>
@@ -48,16 +61,22 @@ export function ChapterManager({ subjectId, tree, actions = ADMIN }: { subjectId
         {tree.map((c) => (
           <li key={c.id} className="rounded-2xl border border-navy-100 bg-white p-4">
             <div className="flex flex-wrap items-start gap-2">
-              <div className="flex-1"><OutlineRow kind="chapter" parentId={subjectId} id={c.id} name={c.name} order={c.order} label={`Chapter name`} save={actions.save} /></div>
-              <DeleteButton action={actions.remove} id={c.id} fields={{ kind: "chapter" }} confirmText={`Delete chapter "${c.name}" and its ${c.topics.length} topic(s)?`} />
+              <div className="flex-1">
+                <OutlineRow kind="chapter" parentId={subjectId} id={c.id} name={c.name} order={c.order} label={`Chapter name`} save={actions.save} />
+                <Added added={c.added} viewerId={viewerId} />
+              </div>
+              {mine(c.added) && c.topics.every((t) => mine(t.added)) && <DeleteButton action={actions.remove} id={c.id} fields={{ kind: "chapter" }} confirmText={`Delete chapter "${c.name}" and its ${c.topics.length} topic(s)?`} />}
             </div>
             <details className="mt-3 rounded-xl bg-navy-50/60 p-3" open={c.topics.length > 0}>
               <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-navy-900">Topics ({c.topics.length})</summary>
               <ul className="mt-2 space-y-2">
                 {c.topics.map((t) => (
                   <li key={t.id} className="flex flex-wrap items-start gap-2">
-                    <div className="flex-1"><OutlineRow kind="topic" parentId={c.id} id={t.id} name={t.name} order={t.order} label="Topic name" save={actions.save} /></div>
-                    <DeleteButton action={actions.remove} id={t.id} fields={{ kind: "topic" }} confirmText={`Delete topic "${t.name}"?`} />
+                    <div className="flex-1">
+                      <OutlineRow kind="topic" parentId={c.id} id={t.id} name={t.name} order={t.order} label="Topic name" save={actions.save} />
+                      <Added added={t.added} viewerId={viewerId} />
+                    </div>
+                    {mine(t.added) && <DeleteButton action={actions.remove} id={t.id} fields={{ kind: "topic" }} confirmText={`Delete topic "${t.name}"?`} />}
                   </li>
                 ))}
                 <li><OutlineRow kind="topic" parentId={c.id} label="New topic name" save={actions.save} /></li>

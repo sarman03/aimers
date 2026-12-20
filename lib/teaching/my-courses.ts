@@ -1,5 +1,6 @@
 import mongoose, { type Types } from "mongoose";
 import type { Actor } from "@/lib/admin/actor";
+import { addedById, topicAdders } from "@/lib/admin/catalog/chapters";
 import { parseSyllabus } from "@/lib/admin/catalog/syllabus";
 import { FieldError, NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
@@ -106,4 +107,28 @@ export async function saveCourseSyllabus(actor: Actor, courseId: string, text: s
   const res = await Course.updateOne({ _id: courseId }, { $set: { syllabus: parsed.sections } });
   if (res.matchedCount === 0) throw new NotFoundError("This course");
   await writeAudit({ actorId: actor.id, actorRole: actor.role, action: "course.syllabus_updated", targetType: "course", targetId: courseId, meta: { sections: parsed.sections.length } });
+}
+
+/** The other teachers of a subject (in any batch), by name: they share its chapters and topics. */
+export async function coTeachers(actor: Actor, subjectId: string): Promise<string[]> {
+  if (!mongoose.isValidObjectId(subjectId)) return [];
+  await connectDB();
+  const ids = (await TeacherAssignment.distinct("teacher", { subjects: oid(subjectId) })).map(String).filter((id) => id !== actor.id);
+  if (ids.length === 0) return [];
+  const users = await mongoose.connection.db!
+    .collection("users")
+    .find({ _id: { $in: ids.map(oid) }, status: { $ne: "suspended" } }, { projection: { name: 1 } })
+    .toArray();
+  return users.map((u) => String(u.name ?? "")).filter(Boolean).sort();
+}
+
+/**
+ * Shared subjects: a teacher deletes only what they added, so nobody loses another teacher's work. A chapter goes
+ * only if its topics are theirs too. Returns why not, or null when they may.
+ */
+export async function whyTeacherCannotDelete(actor: Actor, kind: "chapter" | "topic", id: string): Promise<string | null> {
+  if (actor.role === "admin") return null;
+  if ((await addedById(kind, id)) !== actor.id) return `You can delete only ${kind}s you added. Ask the admin to remove this one.`;
+  if (kind === "chapter" && (await topicAdders(id)).some((by) => by !== actor.id)) return "Someone else added topics to this chapter, so only the admin can delete it.";
+  return null;
 }

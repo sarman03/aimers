@@ -5,6 +5,7 @@ const schema = new Schema(
     subject: { type: Schema.Types.ObjectId, ref: "Subject", required: true },
     name: { type: String, required: true, trim: true },
     order: { type: Number, default: 0 },
+    createdBy: { type: Schema.Types.ObjectId, default: null }, // users._id; older ones are found in the audit log
   },
   { timestamps: true },
 );

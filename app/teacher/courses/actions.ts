@@ -5,7 +5,7 @@ import { chapterSchema, createChapter, createTopic, deleteChapter, deleteTopic, 
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { requireRole } from "@/lib/auth/session";
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
-import { outlineSubject, saveCourseSyllabus, teachesSubject } from "@/lib/teaching/my-courses";
+import { outlineSubject, saveCourseSyllabus, teachesSubject, whyTeacherCannotDelete } from "@/lib/teaching/my-courses";
 
 async function teacher() {
   const user = await requireRole(["teacher"], "/teacher/courses");
@@ -45,6 +45,8 @@ export async function removeOutlineItemTeacher(_prev: AdminFormState, fd: FormDa
   const id = String(fd.get("id") ?? "");
   const subject = await outlineSubject(kind, { id });
   if (!subject || !(await teachesSubject(actor, subject))) return NOT_YOURS;
+  const refused = await whyTeacherCannotDelete(actor, kind, id);
+  if (refused) return { error: refused };
   try {
     if (kind === "topic") await deleteTopic(id, actor);
     else await deleteChapter(id, actor);

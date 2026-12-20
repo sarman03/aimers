@@ -5,17 +5,19 @@ import { listChapterTree } from "@/lib/admin/catalog/chapters";
 import { requireRole } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db/connect";
 import { Subject } from "@/lib/db/models";
-import { teachesSubject } from "@/lib/teaching/my-courses";
+import { coTeachers, teachesSubject } from "@/lib/teaching/my-courses";
 import { removeOutlineItemTeacher, saveOutlineItemTeacher } from "../../actions";
 
 export const instant = false;
+
+const listNames = (n: string[]) => (n.length <= 1 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`);
 
 export default async function TeacherSubjectPage({ params }: PageProps<"/teacher/courses/subjects/[id]">) {
   const { id } = await params;
   const user = await requireRole(["teacher"], `/teacher/courses/subjects/${id}`);
   if (!/^[a-f0-9]{24}$/.test(id) || !(await teachesSubject({ id: user.id, role: user.role }, id))) notFound();
   await connectDB();
-  const [subject, tree] = await Promise.all([Subject.findById(id, { name: 1 }).lean(), listChapterTree(id)]);
+  const [subject, tree, others] = await Promise.all([Subject.findById(id, { name: 1 }).lean(), listChapterTree(id), coTeachers({ id: user.id, role: user.role }, id)]);
   if (!subject) notFound();
   return (
     <>
@@ -26,7 +28,13 @@ export default async function TeacherSubjectPage({ params }: PageProps<"/teacher
       <p className="mt-2 max-w-3xl text-slate-600">
         Add, rename and order the chapters and topics you teach. Every course with {subject.name} uses them, and your questions, lectures and materials are filed under them.
       </p>
-      <ChapterManager subjectId={id} tree={tree} actions={{ save: saveOutlineItemTeacher, remove: removeOutlineItemTeacher }} />
+      {others.length > 0 && (
+        <p role="note" className="mt-4 max-w-3xl rounded-xl border border-navy-100 bg-white p-4 text-sm text-navy-900">
+          <span className="font-semibold">You share {subject.name} with {listNames(others)}.</span>{" "}
+          Changes here show for {others.length === 1 ? "both of you" : "all of you"}. You can delete only the chapters and topics you added.
+        </p>
+      )}
+      <ChapterManager subjectId={id} tree={tree} viewerId={user.id} actions={{ save: saveOutlineItemTeacher, remove: removeOutlineItemTeacher }} />
     </>
   );
 }

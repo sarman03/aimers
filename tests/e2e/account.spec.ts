@@ -99,6 +99,7 @@ test("a teacher sees their courses and runs their subject's chapters and the syl
   await page.getByRole("button", { name: "Add", exact: true }).last().click();
   await expect(page.getByText("Added.")).toBeVisible();
   const row = page.getByRole("listitem").filter({ has: page.locator(`input[value="${chapter}"]`) });
+  await expect(row.getByText(/^Added by you/)).toBeVisible();
   await row.getByRole("button", { name: "Delete" }).first().click();
   await confirmDialog(page, "Delete");
   await expect(page.locator(`input[value="${chapter}"]`)).toHaveCount(0);

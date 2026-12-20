@@ -13,22 +13,31 @@ export async function saveTestimonial(_prev: AdminFormState, fd: FormData): Prom
   const parsed = testimonialSchema.safeParse(formValues(fd));
   if (!parsed.success) return invalid(parsed.error);
   const id = String(fd.get("id") ?? "");
-  const current = id ? ((await getTestimonialAdmin(id))?.photo ?? null) : null;
-  let image;
+  const current = id ? await getTestimonialAdmin(id) : null;
+  const uploaded: (string | null)[] = [];
+  const replaced: (string | null)[] = [];
+  const images = { photo: null as string | null, screenshot: null as string | null };
   try {
-    image = await imageFromForm(fd, "photo", current, { maxEdge: 400, actorId: actor.id });
+    for (const name of ["photo", "screenshot"] as const) {
+      try {
+        // Private: a message waiting for the student's consent must not have a guessable address.
+        const image = await imageFromForm(fd, name, current?.[name] ?? null, { maxEdge: name === "photo" ? 400 : 1200, actorId: actor.id, private: true });
+        images[name] = image.url;
+        uploaded.push(image.uploaded);
+        replaced.push(image.replaced);
+      } catch (err) {
+        if (!(err instanceof ImageError)) throw err;
+        await Promise.all(uploaded.map(deleteImageByUrl));
+        return { error: "Please correct the highlighted fields.", fieldErrors: { [name]: err.message } };
+      }
+    }
+    if (id) await updateTestimonial(id, parsed.data, images, actor);
+    else await createTestimonial(parsed.data, images, actor);
   } catch (err) {
-    if (err instanceof ImageError) return { error: "Please correct the highlighted fields.", fieldErrors: { photo: err.message } };
-    throw err;
-  }
-  try {
-    if (id) await updateTestimonial(id, parsed.data, image.url, actor);
-    else await createTestimonial(parsed.data, image.url, actor);
-  } catch (err) {
-    await deleteImageByUrl(image.uploaded);
+    await Promise.all(uploaded.map(deleteImageByUrl));
     return toFormError(err);
   }
-  await deleteImageByUrl(image.replaced);
+  await Promise.all(replaced.map(deleteImageByUrl));
   updateTag(CACHE_TAGS.people);
   redirect(`/admin/website/testimonials?done=${id ? "saved" : "created"}`);
 }

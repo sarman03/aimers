@@ -60,6 +60,11 @@ export async function listTestimonials(opts: { limit?: number } = {}): Promise<T
     exam: t.exam,
     year: t.year,
     achievement: t.achievement ?? "",
-    quote: t.quote,
+    rank: t.rank ?? null,
+    previousRank: t.previousRank ?? null,
+    previousExam: t.previousExam ?? "",
+    quote: t.quote ?? "",
+    quoteEnglish: t.quoteEnglish ?? "",
+    screenshot: t.screenshot ?? null,
   }));
 }

@@ -8,10 +8,11 @@ import { FreeResourcesPreview } from "@/components/features/home/free-resources-
 import { EnquirySection } from "@/components/features/home/enquiry-section";
 import { ExamStrip } from "@/components/features/home/exam-strip";
 import { FaqPreview } from "@/components/features/home/faq-preview";
+import { StudentReviews } from "@/components/features/home/student-reviews";
 import { HowItWorks } from "@/components/features/home/how-it-works";
 import { JsonLd } from "@/components/seo/json-ld";
 import { listCourses, listExamCategories } from "@/lib/content/catalog";
-import { listFaculty } from "@/lib/content/people";
+import { listFaculty, listTestimonials } from "@/lib/content/people";
 import { listFaqs, listFreeResources } from "@/lib/content/resources";
 import { getSiteContent } from "@/lib/content/site-content";
 import { buildMetadata, organizationJsonLd } from "@/lib/seo";
@@ -19,7 +20,7 @@ import { buildMetadata, organizationJsonLd } from "@/lib/seo";
 export const metadata = buildMetadata({ path: "/" });
 
 export default async function HomePage() {
-  const [hero, about, visionMission, whyChoose, contact, categories, courses, faculty, resources, faqs] = await Promise.all([
+  const [hero, about, visionMission, whyChoose, contact, categories, courses, faculty, resources, faqs, reviews] = await Promise.all([
     getSiteContent("hero"),
     getSiteContent("about"),
     getSiteContent("visionMission"),
@@ -30,6 +31,7 @@ export default async function HomePage() {
     listFaculty(),
     listFreeResources(),
     listFaqs(),
+    listTestimonials(),
   ]);
   const [founder = null, ...team] = faculty;
   const counts = [
@@ -45,6 +47,7 @@ export default async function HomePage() {
       <ExamStrip categories={categories} highlights={hero.highlights} />
       <FeaturedCourses courses={courses.slice(0, 6)} />
       <HowItWorks />
+      <StudentReviews reviews={reviews} />
       <ExamCategories categories={categories} courses={courses} />
       <WhyChoose content={whyChoose} />
       <AboutPreview about={about} visionMission={visionMission} founder={founder} counts={counts} />

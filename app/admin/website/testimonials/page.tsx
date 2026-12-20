@@ -17,7 +17,7 @@ export default async function TestimonialsAdminPage({ searchParams }: PageProps<
     <>
       <PageHeader
         title="Testimonials"
-        description="Student results and quotes. Not shown on the website yet; results stay admin-only for now."
+        description="Student ranks and messages for the homepage and the Results page. Each one stays hidden until the student has agreed."
         action={<ButtonLink href="/admin/website/testimonials/new"><Plus className="h-4 w-4" aria-hidden /> Add testimonial</ButtonLink>}
       />
       <Flash searchParams={searchParams} />
@@ -31,9 +31,9 @@ export default async function TestimonialsAdminPage({ searchParams }: PageProps<
               </span>
             </Td>
             <Td>{t.exam} {t.year}</Td>
-            <Td className="text-slate-600">{t.achievement}</Td>
+            <Td className="text-slate-600">{[t.rank !== null && `Rank ${t.rank}`, t.achievement].filter(Boolean).join(" · ") || "Message"}</Td>
             <Td><StatusPill on={t.consentRecorded} onLabel="Recorded" offLabel="Missing" /></Td>
-            <Td><StatusPill on={t.isPublished} onLabel="Ready" offLabel="Draft" /></Td>
+            <Td><StatusPill on={t.isPublished} onLabel="On the website" offLabel="Hidden" /></Td>
           </tr>
         ))}
       </Table>

@@ -45,8 +45,14 @@ export type TestimonialItem = {
   photo: string | null;
   exam: string;
   year: number;
+  /** A short note, e.g. "SC category". */
   achievement: string;
+  rank: number | null;
+  previousRank: number | null;
+  previousExam: string;
   quote: string;
+  quoteEnglish: string;
+  screenshot: string | null;
 };
 
 export type FreeResourceType = "demo_lecture" | "sample_test" | "notes" | "article";

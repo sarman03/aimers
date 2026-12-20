@@ -11,6 +11,8 @@ type Props = {
   categories: ExamCategorySummary[];
   contact: SiteContentMap["contact"];
   social: SiteContentMap["social"];
+  /** The Results page is linked only once it has something on it. */
+  hasReviews: boolean;
 };
 
 const QUICK_LINKS = [
@@ -28,7 +30,7 @@ const LEGAL_LINKS = [
   { href: "/refund-policy", label: "Refund Policy" },
 ];
 
-export function Footer({ categories, contact, social }: Props) {
+export function Footer({ categories, contact, social, hasReviews }: Props) {
   const socials = (
     [
       ["Instagram", social.instagram],
@@ -72,7 +74,7 @@ export function Footer({ categories, contact, social }: Props) {
           <div>
             <h2 className="font-display text-base font-semibold text-white">Quick links</h2>
             <ul className="mt-3 text-[15px]">
-              {QUICK_LINKS.map((l) => (
+              {[...QUICK_LINKS.slice(0, 2), ...(hasReviews ? [{ href: "/results", label: "Student Results" }] : []), ...QUICK_LINKS.slice(2)].map((l) => (
                 <li key={l.href}><Link href={l.href} className={linkClass}>{l.label}</Link></li>
               ))}
             </ul>

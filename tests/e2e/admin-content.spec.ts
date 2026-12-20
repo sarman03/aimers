@@ -1,3 +1,4 @@
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_PASSWORD } from "./helpers/login";
 import { latestCode } from "./helpers/outbox";
@@ -93,12 +94,24 @@ test("a testimonial cannot be published without consent", async () => {
   await textbox("Exam").fill("PAU CET");
   await page.getByRole("spinbutton", { name: "Year", exact: true }).fill("2026");
   await textbox("Quote").fill("The mock tests made the real exam feel familiar.");
-  await page.getByRole("checkbox", { name: "Ready to publish" }).check();
+  await page.getByRole("checkbox", { name: "Show on the website" }).check();
   await page.getByRole("button", { name: "Add testimonial" }).click();
   await expect(page.getByText("Record the student's (or guardian's) consent before publishing")).toBeVisible();
   await page.getByRole("checkbox", { name: "Consent to publish is recorded" }).check();
+  await page.getByRole("spinbutton", { name: "Rank (optional)", exact: true }).fill("35");
+  await page.getByRole("button", { name: "Screenshot of the message (optional)" }).setInputFiles(path.join(__dirname, "fixtures/photo.png"));
   await page.getByRole("button", { name: "Add testimonial" }).click();
   await expect(page.getByText("Created.")).toBeVisible();
+
+  // Published with consent: now on the Results page and the homepage, with the original one click away.
+  await page.goto("/results");
+  const card = page.getByRole("figure").filter({ hasText: `Harpreet ${stamp}` });
+  await expect(card).toContainText("The mock tests made the real exam feel familiar.");
+  await expect(card).toContainText("35");
+  await card.getByRole("button", { name: /original message/ }).click();
+  await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("figure").filter({ hasText: `Harpreet ${stamp}` })).toBeVisible();
 });
 
 test("a website announcement shows in the notice bar until deleted", async () => {

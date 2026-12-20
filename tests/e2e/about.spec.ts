@@ -11,8 +11,3 @@ test("/faculty redirects to the faculty section of About", async ({ page }) => {
   await page.goto("/faculty");
   await expect(page).toHaveURL(/\/about#faculty$/);
 });
-
-test("results are not public yet", async ({ page }) => {
-  const res = await page.goto("/results");
-  expect(res?.status()).toBe(404);
-});

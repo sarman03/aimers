@@ -9,7 +9,7 @@ export const instant = false;
 const LISTS = [
   { href: "/admin/website/faqs", label: "FAQs", description: "Questions and answers on the FAQ page." },
   { href: "/admin/website/free-resources", label: "Free resources", description: "Demo lectures, sample tests, notes and articles." },
-  { href: "/admin/website/testimonials", label: "Testimonials", description: "Student results and quotes, with consent. Not shown publicly yet." },
+  { href: "/admin/website/testimonials", label: "Testimonials", description: "Student ranks and messages, shown once the student agrees." },
 ];
 
 function Card({ href, label, description }: { href: string; label: string; description: string }) {

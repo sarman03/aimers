@@ -73,7 +73,7 @@ export async function imageFromForm(
   fd: FormData,
   name: string,
   current: string | null,
-  opts: { maxEdge: number; actorId: string },
+  opts: { maxEdge: number; actorId: string; private?: boolean },
 ): Promise<{ url: string | null; uploaded: string | null; replaced: string | null }> {
   const file = fd.get(name);
   if (file instanceof File && file.size > 0) {

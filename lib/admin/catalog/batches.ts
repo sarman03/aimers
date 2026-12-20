@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Batch, Course } from "@/lib/db/models";
+import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
 import type { Actor } from "../actor";
 import { istDate, toDateInput } from "../dates";
-import { NotFoundError } from "../errors";
+import { AdminRuleError, NotFoundError } from "../errors";
 import { checkbox, optionalInt, requiredText } from "../form-data";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
@@ -61,9 +61,27 @@ export async function updateBatch(id: string, input: BatchInput, actor: Actor): 
   await audit(actor, "updated", id, { name: input.name, isOpenForEnrolment: input.isOpenForEnrolment });
 }
 
-/** Step 4 must refuse this while the batch has enrolments. */
+const CLOSE_INSTEAD = 'Untick "Open for enrolment" to close it instead.';
+
+/**
+ * Refused while any student is (or was) enrolled in the batch, or a payment names it:
+ * their courses, receipts and results would lose their batch.
+ */
 export async function deleteBatch(id: string, actor: Actor): Promise<void> {
   await connectDB();
+  if (!(await Batch.exists({ _id: id }))) throw new NotFoundError("This batch");
+  const [students, payments] = await Promise.all([
+    Enrolment.countDocuments({ batch: id }),
+    Payment.countDocuments({ $or: [{ batch: id }, { "alsoUnlocks.batch": id }] }),
+  ]);
+  if (students > 0) {
+    throw new AdminRuleError(
+      `${students} student${students === 1 ? " is" : "s are"} enrolled in this batch (including past enrolments), so it can't be deleted. ${CLOSE_INSTEAD}`,
+    );
+  }
+  if (payments > 0) {
+    throw new AdminRuleError(`${payments} payment${payments === 1 ? " names" : "s name"} this batch on its receipt, so it can't be deleted. ${CLOSE_INSTEAD}`);
+  }
   const doc = await Batch.findByIdAndDelete(id).lean();
   if (!doc) throw new NotFoundError("This batch");
   await audit(actor, "deleted", id, { course: doc.course.toString(), name: doc.name });

@@ -47,6 +47,11 @@ Set `BETTER_AUTH_SECRET` (any long random string, e.g. `openssl rand -base64 32`
 3. Set `SMTP_USER` (the Gmail address), `SMTP_PASS` (the 16-character App Password) and `EMAIL_FROM` (e.g. `Aimers <aimers@gmail.com>`).
 Gmail allows about 500 emails a day on a personal account, which is ample for login codes at launch.
 
+**Sending through Resend instead (recommended).** Gmail-sent emails that link to the site often land in spam. Resend sends from the site's own domain:
+1. Make a free account at resend.com, add the domain, and add the DNS records it shows (DKIM, plus an MX and SPF record on the `send` subdomain) where the domain is managed. Leave the domain's existing records alone.
+2. Create an API key with sending access.
+3. Set `SMTP_HOST=smtp.resend.com`, `SMTP_USER=resend`, `SMTP_PASS` (the API key), `EMAIL_FROM` (e.g. `Aimers <noreply@aimersbyarmaansood.com>`), `EMAIL_REPLY_TO` (an inbox that is read) and `EMAIL_DAILY_CAP=60`, because the free plan allows 100 emails a day.
+
 **The first admin.** Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`, then run `npm run seed`. It creates that account as an admin (or promotes it if it already exists). The admin then sets a password at `/forgot-password` and logs in like everyone else. Teacher accounts are created from the admin panel, which arrives in step 4.
 
 **Students under 18.** Registration asks for the date of birth. If the student is under 18, a parent or guardian's name and email are required, and after the student verifies their email the guardian receives a one-time confirmation link (valid 7 days). Until the guardian confirms, the student dashboard shows a notice, and purchases will be blocked when payments arrive (step 4). Each confirmation is recorded with its time in the audit log. The consent wording on the page and in the email still needs a legal check before launch.

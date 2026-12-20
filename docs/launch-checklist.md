@@ -4,7 +4,7 @@ Work through this before real students sign up and pay. Each item says who does 
 Netlify, MongoDB Atlas, Google, Cloudflare and Razorpay; only Razorpay also needs code (item 6).
 
 ## 1. Netlify environment (owner)
-- [ ] Every variable is set with **All scopes**: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `CRON_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Optional: `SENTRY_DSN` and `EMAIL_DAILY_CAP`.
+- [ ] Every variable is set with **All scopes**: `MONGODB_URI`, `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `CRON_SECRET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` and `R2_BUCKET`. Optional: `SENTRY_DSN` and `EMAIL_DAILY_CAP`. With Resend also `SMTP_HOST`, `EMAIL_REPLY_TO`, and `EMAIL_DAILY_CAP=60` (see README).
 - [ ] `NEXT_PUBLIC_SITE_URL` and `BETTER_AUTH_URL` are the final domain (`https://…`, no trailing slash). Change both and redeploy when the domain changes.
 - [ ] **Before real students join:** set `SHOW_CODES_IN_BROWSER` to `false` in `lib/auth/testing-codes.ts` (login codes are shown in the browser console until then) and change the admin password.
 - [ ] After a deploy: log in as admin and as a student, open the dashboards, and check that Netlify → Functions → `scheduler` shows a successful run every 5 minutes.

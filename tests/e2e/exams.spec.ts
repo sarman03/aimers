@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { confirmDialog } from "./helpers/confirm";
 import { E2E_PASSWORD } from "./helpers/login";
 
 // Desktop only: shared seeded accounts. scripts/e2e-server.ts seeds six Biology questions ("E2E exam question N"),
@@ -33,7 +34,6 @@ async function choose(page: Page, kind: "right" | "wrong") {
 test.beforeAll(async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "desktop only: shared accounts");
   admin = await login(browser, "tests-admin@example.com", "/admin/tests/new");
-  admin.on("dialog", (d) => d.accept());
 });
 test.afterAll(async () => {
   await admin?.close();
@@ -49,7 +49,7 @@ test("admin builds a test from the bank and publishes it", async () => {
   await page.getByLabel("Shuffle questions within sections").uncheck();
   await page.getByLabel("Show correct answers and explanations").selectOption("manual");
   await page.getByRole("button", { name: "Create test" }).click();
-  await expect(page).toHaveURL(/\/admin\/tests\/[a-f0-9]{24}\?done=created$/);
+  await expect(page).toHaveURL(/\/admin\/tests\/[a-f0-9]{24}(\?done=created)?$/);
   testUrl = page.url().replace(/\?.*$/, "");
 
   // Marking for the default section.
@@ -63,6 +63,7 @@ test("admin builds a test from the bank and publishes it", async () => {
 
   // Publishing an empty test is refused.
   await page.getByRole("button", { name: "Publish" }).click();
+  await confirmDialog(page, "Publish");
   await expect(page.getByText("Add questions before publishing.")).toBeVisible();
 
   await page.getByRole("link", { name: "Choose from question bank" }).click();
@@ -86,6 +87,7 @@ test("admin builds a test from the bank and publishes it", async () => {
   await expect(firstRow).toContainText("E2E exam question 5");
 
   await page.getByRole("button", { name: "Publish" }).click();
+  await confirmDialog(page, "Publish");
   await expect(page.getByText("Published. Students in its batches can see it now.")).toBeVisible();
   await expect(page.getByText("Published", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Move question 2 up" })).toHaveCount(0);
@@ -171,6 +173,7 @@ test("admin sees the result and releases answers", async () => {
   await page.goto(testUrl);
   await expect(page.getByRole("button", { name: "Move back to draft" })).toHaveCount(0); // attempted: questions are fixed
   await page.getByRole("button", { name: "Release answers" }).click();
+  await confirmDialog(page, "Release answers");
   await expect(page.getByText("Answers released.")).toBeVisible();
 
   await student.goto(`/student/attempts/${attemptId}`);

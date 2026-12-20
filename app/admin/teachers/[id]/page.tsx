@@ -1,28 +1,30 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flash } from "@/components/admin/flash";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { StatusPill } from "@/components/admin/table";
 import { ActionButton } from "@/components/admin/students/action-button";
 import { AssignmentForm } from "@/components/admin/teachers/assignment-form";
+import { ProfileApprovalForms } from "@/components/admin/teachers/profile-approval";
 import { TeacherForm } from "@/components/admin/teachers/teacher-form";
+import { ProfileChanges } from "@/components/account/profile-changes";
+import { pendingProfileChange } from "@/lib/account/teacher-profile";
+import { formatDateTime } from "@/lib/format";
 import { assignmentOptions, getTeacherPerson } from "@/lib/admin/teachers/teachers";
 import { requireRole } from "@/lib/auth/session";
 import { deleteTeacherProfileAction, removeAssignmentAction, resendTemporaryPasswordAction, setTeacherStatusAction } from "../actions";
 
 export const instant = false;
 
-export default async function TeacherPage({ params, searchParams }: PageProps<"/admin/teachers/[id]">) {
+export default async function TeacherPage({ params }: PageProps<"/admin/teachers/[id]">) {
   const { id } = await params;
   await requireRole(["admin"], `/admin/teachers/${id}`);
   const person = await getTeacherPerson(id);
   if (!person) notFound();
   const { profile, login: t } = person;
-  const options = t ? await assignmentOptions() : [];
+  const [options, pending] = t ? await Promise.all([assignmentOptions(), pendingProfileChange(t.id)]) : [[], null];
   const suspended = t?.status === "suspended";
   return (
     <>
-      <Flash searchParams={searchParams} />
       <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
         <Link href="/admin/teachers" className="font-semibold text-navy-800 underline-offset-4 hover:underline">Teachers</Link> / {person.name}
       </nav>
@@ -50,7 +52,16 @@ export default async function TeacherPage({ params, searchParams }: PageProps<"/
         </ActionButton>
         </div>}
       </div>
-      <TeacherForm initial={person} />
+      {pending && t && (
+        <section aria-labelledby="profile-changes" className="mb-8 max-w-3xl rounded-2xl border border-gold-300 bg-gold-50 p-5">
+          <h2 id="profile-changes" className="text-xl font-bold">Profile changes waiting for your approval</h2>
+          <p className="mt-1 text-sm text-slate-700">{t.name} sent these from their Settings page on {formatDateTime(pending.at.toISOString())}.</p>
+          <div className="mt-4"><ProfileChanges changes={pending.changes} /></div>
+          <div className="mt-4"><ProfileApprovalForms id={pending.id} teacher={t.name} page={`/admin/teachers/${id}`} /></div>
+        </section>
+      )}
+      {/* Keyed on its values: after an approved change it starts again from the new ones. */}
+      <TeacherForm key={JSON.stringify(person.profile)} initial={person} />
 
       {t && <section aria-labelledby="batches" className="mt-10 max-w-3xl">
         <h2 id="batches" className="text-xl font-bold">Batches and subjects</h2>

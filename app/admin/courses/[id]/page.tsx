@@ -5,7 +5,6 @@ import { removeCourse } from "../actions";
 import { BatchManager } from "@/components/admin/catalog/batch-manager";
 import { CourseForm } from "@/components/admin/catalog/course-form";
 import { DeleteButton } from "@/components/admin/delete-button";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { listBatchesAdmin } from "@/lib/admin/catalog/batches";
 import { getCourseAdmin } from "@/lib/admin/catalog/courses";
@@ -16,7 +15,7 @@ import { requireRole } from "@/lib/auth/session";
 
 export const instant = false;
 
-export default async function EditCoursePage({ params, searchParams }: PageProps<"/admin/courses/[id]">) {
+export default async function EditCoursePage({ params }: PageProps<"/admin/courses/[id]">) {
   const { id } = await params;
   await requireRole(["admin"], `/admin/courses/${id}`);
   const course = /^[a-f0-9]{24}$/.test(id) ? await getCourseAdmin(id) : null;
@@ -33,7 +32,6 @@ export default async function EditCoursePage({ params, searchParams }: PageProps
           </Link>
         ) : undefined}
       />
-      <Flash searchParams={searchParams} />
       <CourseForm initial={course} categories={categories} subjects={subjects} faculty={faculty} />
       <BatchManager courseId={course.id} batches={batches} />
       <div className="mt-10 border-t border-navy-100 pt-6">

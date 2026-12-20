@@ -1,4 +1,5 @@
 import path from "node:path";
+import { confirmDialog } from "./helpers/confirm";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_PASSWORD } from "./helpers/login";
 
@@ -63,7 +64,7 @@ test("create a teacher with a photo, then edit them", async () => {
   await textbox("Full name").fill(FACULTY);
   await textbox("Title").fill("Quantitative Aptitude");
   await page.getByRole("button", { name: "Create teacher" }).click();
-  await expect(page).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=created$/);
+  await expect(page).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}(\?done=created)?$/);
   await expect(page.getByText("Created.")).toBeVisible();
 
   // No login was asked for, so the list says so; editing changes the title and keeps the photo.
@@ -73,7 +74,7 @@ test("create a teacher with a photo, then edit them", async () => {
   await expect(heading(FACULTY)).toBeVisible();
   await textbox("Title").fill("Reasoning");
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page).toHaveURL(/\/admin\/teachers\?done=saved$/);
+  await expect(page).toHaveURL(/\/admin\/teachers(\?done=saved)?$/);
   await expect(page.getByRole("row", { name: new RegExp(FACULTY) })).toContainText("Reasoning");
 
   await page.goto("/about#faculty");
@@ -132,8 +133,8 @@ test("a category with courses cannot be deleted", async () => {
   await expect(heading("Exam categories")).toBeVisible();
   await page.getByRole("link", { name: CATEGORY, exact: true }).click();
   await expect(heading(CATEGORY)).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete category" }).click();
+  await confirmDialog(page, "Delete category");
   await expect(page.getByRole("alert").filter({ hasText: "This category has 1 course" })).toBeVisible();
 });
 

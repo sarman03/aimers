@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, m, useMotionValueEvent, useScroll } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "./logo";
-import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { cn } from "@/lib/utils";
 
@@ -28,8 +27,9 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 /**
  * Every public page opens on a dark section, so at the top the header is part of it (night background, light logo).
  * Once the page scrolls it becomes a frosted white bar. On phones the menu slides in from the right.
+ * `account` and `mobileAccount` come from the server: the signed-in person's menu, or Login and Register.
  */
-export function Header() {
+export function Header({ account, mobileAccount }: { account: ReactNode; mobileAccount: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -53,7 +53,7 @@ export function Header() {
     <header
       data-surface={light ? "light" : "dark"}
       className={cn(
-        "sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300",
+        "group/header sticky top-0 z-40 transition-[background-color,box-shadow,border-color] duration-300",
         light ? "border-b border-navy-100/70 bg-white/85 shadow-[0_8px_30px_-12px_rgb(11_31_58/0.18)] backdrop-blur-xl" : "border-b border-white/[0.06] bg-night",
       )}
     >
@@ -79,15 +79,7 @@ export function Header() {
             );
           })}
         </nav>
-        <div className="hidden items-center gap-2 lg:flex">
-          <Link
-            href="/login"
-            className={cn("rounded-full px-4 py-2 text-[15px] font-semibold transition-colors", light ? "text-navy-900 hover:bg-navy-50" : "text-white hover:bg-white/[0.08]")}
-          >
-            Login
-          </Link>
-          <ButtonLink href="/register" variant="cta" size="sm" className="whitespace-nowrap">Register Now</ButtonLink>
-        </div>
+        <div className="hidden min-h-11 items-center gap-2 lg:flex">{account}</div>
         <button
           type="button"
           className={cn("inline-flex h-11 w-11 items-center justify-center rounded-xl transition-colors lg:hidden", light ? "text-navy-900 hover:bg-navy-50" : "text-white hover:bg-white/10")}
@@ -115,6 +107,7 @@ export function Header() {
             <m.div
               key="panel"
               id="mobile-nav"
+              onClickCapture={(e) => { if ((e.target as HTMLElement).closest("a")) close(); }}
               role="dialog"
               aria-modal="true"
               aria-label="Menu"
@@ -149,10 +142,7 @@ export function Header() {
                   );
                 })}
               </nav>
-              <div className="grid grid-cols-2 gap-3 border-t border-white/10 p-5">
-                <ButtonLink href="/login" variant="glass" onClick={close}>Login</ButtonLink>
-                <ButtonLink href="/register" variant="cta" onClick={close}>Register Now</ButtonLink>
-              </div>
+              <div className="border-t border-white/10 p-5">{mobileAccount}</div>
             </m.div>
           </>
         )}

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flash } from "@/components/admin/flash";
 import { ActionButton } from "@/components/admin/students/action-button";
 import { QuestionForm } from "@/components/questions/question-form";
 import { QuestionPreview } from "@/components/questions/question-preview";
@@ -11,7 +10,7 @@ import { archiveQuestionAction, deleteQuestionAction, saveQuestionAction } from 
 
 export const instant = false;
 
-export default async function QuestionPage({ params, searchParams }: PageProps<"/admin/questions/[id]">) {
+export default async function QuestionPage({ params }: PageProps<"/admin/questions/[id]">) {
   const { id } = await params;
   const user = await requireRole(["admin"], `/admin/questions/${id}`);
   const actor = { id: user.id, role: user.role };
@@ -21,7 +20,6 @@ export default async function QuestionPage({ params, searchParams }: PageProps<"
   const classification = [q.labels.exam, q.labels.subject, q.labels.chapter, q.labels.topic].filter(Boolean).join(" › ");
   return (
     <>
-      <Flash searchParams={searchParams} />
       <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
         <Link href="/admin/questions" className="font-semibold text-navy-800 underline-offset-4 hover:underline">Question bank</Link> / Question
       </nav>

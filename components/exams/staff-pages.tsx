@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { Pager } from "@/components/materials/staff-materials";
 import { QuestionFiltersForm } from "@/components/questions/questions-list";
@@ -33,7 +32,6 @@ export async function TestsListPage({ role, base, searchParams }: { role: Role; 
   const rows = await listTestsForStaff(actor, status);
   return (
     <>
-      <Flash searchParams={searchParams} />
       <PageHeader
         title="Tests"
         description={role === "admin" ? "Build tests from the question bank and publish them to batches." : "Tests for your batches. You can change the tests you made."}
@@ -61,7 +59,7 @@ export async function NewTestPage({ role, base, action }: { role: Role; base: st
   );
 }
 
-export async function TestPage({ role, base, actions, params, searchParams }: { role: Role; base: string; actions: TestActions; params: Promise<{ id: string }>; searchParams: SP }) {
+export async function TestPage({ role, base, actions, params }: { role: Role; base: string; actions: TestActions; params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
   const actor = await staff(role, `${base}/${id}`);
   const t = await getTestForStaff(actor, id);
@@ -74,7 +72,6 @@ export async function TestPage({ role, base, actions, params, searchParams }: { 
   const problems = t.sections.flatMap((s) => s.questions).filter((q) => q.problem).length;
   return (
     <>
-      <Flash searchParams={searchParams} />
       <Breadcrumb base={base} current="Test" />
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-3xl">{t.form.title}</h1>

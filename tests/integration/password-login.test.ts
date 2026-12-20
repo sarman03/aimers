@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { cookieFrom, makeTestAuth } from "../helpers/auth";
 import { registerStudent, requestOtp, resetPassword, verifyOtp } from "@/lib/auth/flows";
-import { checkPassword, hashPassword, hasPassword, replaceTemporaryPassword, savePasswordHash, setTemporaryPassword, WRONG_LOGIN } from "@/lib/auth/passwords";
+import { changeOwnPassword, checkPassword, hashPassword, hasPassword, replaceTemporaryPassword, savePasswordHash, setTemporaryPassword, WRONG_LOGIN } from "@/lib/auth/passwords";
 import { openTicket, sealTicket, TICKET_SECONDS } from "@/lib/auth/ticket";
 import { SHOW_CODES_IN_BROWSER } from "@/lib/auth/testing-codes";
 import { registrationSchema } from "@/lib/auth/registration-schema";
@@ -149,6 +149,22 @@ describe("login forms", () => {
     expect(await users.findOne({ email: "t@x.com" })).toMatchObject({ mustChangePassword: false });
     expect(await mongoose.connection.db!.collection("sessions").find().map((x) => x.token).toArray()).toEqual([session!.token]);
     expect(await checkPassword(auth, { email: "t@x.com", password: "my-own-pass" }, "ip")).toEqual({ ok: true });
+  });
+
+  it("Settings changes the password after checking the current one, and signs out other devices", async () => {
+    const { auth } = setup();
+    const id = await makeUser(auth, "s@x.com", "old-pass-1");
+    await logIn(start, form({ email: "s@x.com", password: "old-pass-1" }));
+    await logIn(start, form({ email: "s@x.com", password: "old-pass-1" })); // a second device
+    const sessions = mongoose.connection.db!.collection("sessions");
+    const keep = (await sessions.findOne())!.token;
+    const me = { id, email: "s@x.com" };
+    expect(await changeOwnPassword(auth, me, { current: "wrong-pass", password: "new-pass-1" }, "ip", keep)).toEqual({ ok: false, field: "current", message: "That isn't your current password." });
+    expect(await changeOwnPassword(auth, me, { current: "old-pass-1", password: "old-pass-1" }, "ip", keep)).toMatchObject({ ok: false, field: "password" });
+    expect(await changeOwnPassword(auth, me, { current: "old-pass-1", password: "new-pass-1" }, "ip", keep)).toEqual({ ok: true });
+    expect(await sessions.find().map((x) => x.token).toArray()).toEqual([keep]);
+    expect(await checkPassword(auth, { email: "s@x.com", password: "new-pass-1" }, "ip")).toEqual({ ok: true });
+    expect(await checkPassword(auth, { email: "s@x.com", password: "old-pass-1" }, "ip")).toEqual({ ok: false, message: WRONG_LOGIN });
   });
 
   it("does not let a forgot-password code log in without a new password", async () => {

@@ -17,7 +17,12 @@ const iconButton = "inline-flex h-11 w-11 items-center justify-center rounded-lg
 
 /** Name and marking for one section, or a blank form to add one. */
 export function SectionForm({ action, testId, section, canRemove }: { action: Action; testId: string; section?: Section; canRemove?: boolean }) {
-  const { state, pending, fe, formProps } = useAdminAction(action, { resetOnSuccess: !section });
+  const { state, pending, fe, formProps } = useAdminAction(action, {
+    resetOnSuccess: !section,
+    confirm: (button) => section && button?.getAttribute("value") === "remove"
+      ? { title: `Remove section "${section.name}"?`, body: "Its questions are taken out of this test too.", confirmLabel: "Remove section", tone: "danger" }
+      : null,
+  });
   return (
     <form {...formProps} className="grid gap-3">
       <input type="hidden" name="id" value={testId} />
@@ -38,7 +43,6 @@ export function SectionForm({ action, testId, section, canRemove }: { action: Ac
             name="op"
             value="remove"
             disabled={pending}
-            onClick={(e) => { if (!window.confirm(`Remove section "${section.name}" and its questions from this test?`)) e.preventDefault(); }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
           >
             <Trash2 className="h-4 w-4" aria-hidden /> Remove section

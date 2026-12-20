@@ -24,6 +24,12 @@ export async function listTeacherClasses(userId: string, when: "upcoming" | "pas
   return views.filter((v) => (when === "upcoming" ? new Date(v.endAt) > now : new Date(v.endAt) <= now || v.status === "cancelled"));
 }
 
+/** Ids of the classes this teacher asked for; they can reschedule or cancel these. */
+export async function ownClassIds(userId: string): Promise<string[]> {
+  await connectDB();
+  return (await LiveClass.distinct("_id", { createdBy: userId })).map(String);
+}
+
 export type TeacherBatch = { id: string; label: string; subjects: string[]; activeStudents: number };
 
 export async function teacherBatches(userId: string, now = new Date()): Promise<TeacherBatch[]> {

@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CancelForm, RescheduleForm } from "@/components/admin/classes/change-forms";
+import { ApprovalForms, CancelForm, RescheduleForm } from "@/components/admin/classes/change-forms";
 import { ClassForm } from "@/components/admin/classes/class-form";
 import { DeleteButton } from "@/components/admin/delete-button";
-import { Flash } from "@/components/admin/flash";
-import { ClassStatus } from "@/components/features/classes/class-status";
+import { ApprovalChip, ClassStatus } from "@/components/features/classes/class-status";
 import { ButtonLink } from "@/components/ui/button";
 import { classFormOptions, getClassAdmin, PLATFORM_LABELS } from "@/lib/admin/classes/classes";
 import { requireRole } from "@/lib/auth/session";
@@ -13,7 +12,7 @@ import { deleteClassAction } from "../actions";
 
 export const instant = false;
 
-export default async function ClassPage({ params, searchParams }: PageProps<"/admin/classes/[id]">) {
+export default async function ClassPage({ params }: PageProps<"/admin/classes/[id]">) {
   const { id } = await params;
   await requireRole(["admin"], `/admin/classes/${id}`);
   const c = await getClassAdmin(id);
@@ -23,19 +22,27 @@ export default async function ClassPage({ params, searchParams }: PageProps<"/ad
   const over = c.displayStatus === "completed";
   return (
     <>
-      <Flash searchParams={searchParams} />
       <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
         <Link href="/admin/classes" className="font-semibold text-navy-800 underline-offset-4 hover:underline">Live classes</Link> / {c.title}
       </nav>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <h1 className="text-3xl font-extrabold">{c.title}</h1>
-        <ClassStatus status={c.displayStatus} />
+        {c.approval === "approved" || cancelled ? <ClassStatus status={c.displayStatus} /> : <ApprovalChip approval={c.approval} />}
       </div>
+      {c.requestedBy && <p className="mt-1 text-sm text-slate-600">Scheduled by {c.requestedBy} (teacher)</p>}
       <p className="mt-2 text-slate-700">
         {formatDateTime(c.startAt)} · {c.durationMin} min · {PLATFORM_LABELS[c.platform]}
         {c.previousStartAt.length > 0 && <span className="block text-sm text-slate-600">Originally {c.previousStartAt.map((d) => formatDateTime(d)).join(", then ")}</span>}
         {cancelled && c.cancelReason && <span className="block text-sm text-red-800">Cancelled: {c.cancelReason}</span>}
+        {c.approval === "declined" && <span className="block text-sm text-red-800">Declined{c.declineReason ? `: ${c.declineReason}` : "."} Students never saw it.</span>}
       </p>
+      {c.approval === "pending" && !cancelled && (
+        <section aria-labelledby="approval" className="mt-8 max-w-3xl">
+          <h2 id="approval" className="text-xl font-bold">Waiting for your approval</h2>
+          <p className="mb-3 mt-1 text-sm text-slate-600">Students can&rsquo;t see this class until you approve it.</p>
+          <ApprovalForms id={c.id} teacher={c.requestedBy ?? "The teacher"} />
+        </section>
+      )}
       {!cancelled && (
         <p className="mt-2 text-sm">
           <a href={c.meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-navy-800 underline underline-offset-4 [overflow-wrap:anywhere]">

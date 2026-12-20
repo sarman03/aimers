@@ -5,6 +5,7 @@ import { AuditLog, Batch, Chapter, Course, ExamCategory, Question, QuestionHisto
 import {
   createQuestion, deleteQuestion, getQuestion, listQuestions, questionFormOptions, questionHistory, setQuestionArchived, updateQuestion,
 } from "@/lib/questions/questions";
+import { saveNewQuestionsForm } from "@/lib/questions/form-action";
 import { questionFromForm, questionSchema, type QuestionInput } from "@/lib/questions/schema";
 
 beforeAll(startTestDB);
@@ -64,7 +65,7 @@ describe("question form", () => {
   it("rejects bad questions", () => {
     const bad = (over: Record<string, unknown>) => questionSchema.safeParse(questionFromForm({ ...base, ...over })).success;
     expect(bad({ optionId: ["aaaa1111"], optionText: ["x"], optionImage: [""] })).toBe(false);
-    expect(bad({ optionText: ["Yes", ""], optionImage: ["", ""] })).toBe(false); // option 2 empty
+    expect(bad({ optionText: ["Yes", ""], optionImage: ["", ""] })).toBe(false); // option 2 empty: left out, leaving one
     expect(bad({ correctOptionId: "zzzz9999" })).toBe(false);
     expect(bad({ optionId: ["aaaa1111", "aaaa1111"] })).toBe(false);
     expect(bad({ optionImage: ["", "javascript:alert(1)"] })).toBe(false);
@@ -151,5 +152,62 @@ describe("question bank", () => {
     expect(await t({ from: "2099-01-01" })).toEqual([]);
     const row = (await listQuestions(s.admin, { subject: s.chem._id.toString() })).rows[0];
     expect(row).toMatchObject({ subject: "Chemistry", chapter: "Acids", exam: "PAU CET", difficultyLabel: "Medium", author: "Asha Admin", version: 1 });
+  });
+});
+
+describe("adding several questions at once", () => {
+  /** The New question page's form: shared fields once, each question's fields ending in _<key>. */
+  function form(s: Awaited<ReturnType<typeof setup>>, cards: Record<string, { text: string; correct?: string; options?: string[] }>, shared: Record<string, string> = {}) {
+    const fd = new FormData();
+    const fields = { subjectId: s.bio._id.toString(), examCategoryId: "", chapterId: s.cell._id.toString(), topicId: "", difficulty: "hard", defaultMarks: "4", defaultNegative: "1", ...shared };
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v);
+    for (const [key, c] of Object.entries(cards)) {
+      fd.append("q", key);
+      fd.append(`text_${key}`, c.text);
+      fd.append(`image_${key}`, "");
+      (c.options ?? ["Yes", "No"]).forEach((o, i) => {
+        fd.append(`optionId_${key}`, `opt${key}x${i}aa`.slice(0, 8));
+        fd.append(`optionText_${key}`, o);
+        fd.append(`optionImage_${key}`, "");
+      });
+      if (c.correct !== "") fd.append(`correctOptionId_${key}`, c.correct ?? `opt${key}x0aa`.slice(0, 8));
+      fd.append(`explanation_${key}`, "");
+    }
+    return fd;
+  }
+
+  it("saves them all with the shared subject, chapter and marks", async () => {
+    const s = await setup();
+    const r = await saveNewQuestionsForm(s.teacher, form(s, { 1: { text: "First question?" }, 2: { text: "Second question?" }, 5: { text: "Third question?" } }), "/teacher/questions");
+    expect(r).toEqual({ redirectTo: "/teacher/questions?done=questions_created&n=3" });
+    const saved = await Question.find().sort({ _id: 1 }).lean();
+    expect(saved.map((q) => q.text)).toEqual(["First question?", "Second question?", "Third question?"]);
+    expect(saved.every((q) => q.subject.equals(s.bio._id) && q.chapter!.equals(s.cell._id) && q.difficulty === "hard" && q.defaultMarks === 4)).toBe(true);
+    expect(await AuditLog.countDocuments({ action: "question.created" })).toBe(3);
+  });
+
+  it("one question goes to its own page", async () => {
+    const s = await setup();
+    const r = await saveNewQuestionsForm(s.admin, form(s, { 1: { text: "Only one?" } }), "/admin/questions");
+    const id = (await Question.findOne().lean())!._id.toString();
+    expect(r).toEqual({ redirectTo: `/admin/questions/${id}?done=questions_created&n=1` });
+  });
+
+  it("saves none if one has a problem, and says which", async () => {
+    const s = await setup();
+    const r = await saveNewQuestionsForm(s.teacher, form(s, { 1: { text: "Fine?" }, 2: { text: "", correct: "" }, 3: { text: "Fine too?", options: ["Only one"] } }), "/t");
+    expect("state" in r && r.state.error).toBe("Nothing was saved yet. Please correct the highlighted fields. Questions 2, 3 need fixing.");
+    const fe = "state" in r ? r.state.fieldErrors! : {};
+    expect(Object.keys(fe).sort()).toEqual(["correctOptionId_2", "options_3", "text_2"]);
+    expect(await Question.countDocuments()).toBe(0);
+  });
+
+  it("checks the shared subject once: a teacher can't add to a subject they don't teach", async () => {
+    const s = await setup();
+    const r = await saveNewQuestionsForm(s.teacher, form(s, { 1: { text: "A?" }, 2: { text: "B?" } }, { subjectId: s.chem._id.toString(), chapterId: "" }), "/t");
+    expect("state" in r && r.state.fieldErrors).toEqual({ subjectId: "You can only add questions to subjects you teach" });
+    const noSubject = await saveNewQuestionsForm(s.teacher, form(s, { 1: { text: "A?" } }, { subjectId: "" }), "/t");
+    expect("state" in noSubject && noSubject.state.error).toBe("Nothing was saved yet. Please correct the highlighted fields.");
+    expect(await Question.countDocuments()).toBe(0);
   });
 });

@@ -2,10 +2,11 @@
 
 import type { ReactNode } from "react";
 import { useAdminAction } from "@/components/admin/use-admin-action";
+import { splitConfirmText } from "@/components/ui/confirm-dialog";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import { cn } from "@/lib/utils";
 
-/** A one-button form with hidden fields and an optional confirm step. Shows the server's message beside it. */
+/** A one-button form with hidden fields and an optional confirm step (a dialog). Problems show beside it; success as a toast. */
 export function ActionButton({ action, fields, confirmText, children, tone = "default" }: {
   action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
   fields: Record<string, string>;
@@ -13,14 +14,13 @@ export function ActionButton({ action, fields, confirmText, children, tone = "de
   children: ReactNode;
   tone?: "default" | "danger";
 }) {
-  const { state, pending, formProps } = useAdminAction(action);
+  const confirm = confirmText
+    ? { ...splitConfirmText(confirmText), confirmLabel: typeof children === "string" ? children : "Continue", tone }
+    : undefined;
+  const { state, pending, formProps } = useAdminAction(action, { confirm });
   return (
     <form
       {...formProps}
-      onSubmit={(e) => {
-        if (confirmText && !window.confirm(confirmText)) return e.preventDefault();
-        formProps.onSubmit(e);
-      }}
       className="inline-flex flex-col items-start gap-1"
     >
       {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
@@ -35,7 +35,6 @@ export function ActionButton({ action, fields, confirmText, children, tone = "de
         {pending ? "Working…" : children}
       </button>
       {state.error && <p role="alert" className="max-w-xs text-sm text-red-700">{state.error}</p>}
-      {state.message && <p role="status" className="max-w-xs text-sm text-emerald-800">{state.message}</p>}
     </form>
   );
 }

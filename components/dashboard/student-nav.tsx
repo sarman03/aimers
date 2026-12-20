@@ -11,4 +11,5 @@ export const STUDENT_NAV: NavItem[] = [
   { href: "/student/announcements", label: "Announcements", icon: "announcements" },
   { href: "/student/payments", label: "Payments", icon: "payments" },
   { href: "/student/support", label: "Support", icon: "support" },
+  { href: "/student/settings", label: "Settings", icon: "settings" },
 ];

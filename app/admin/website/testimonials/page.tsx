@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusPill, Table, Td, Th } from "@/components/admin/table";
 import { Avatar } from "@/components/ui/avatar";
@@ -10,7 +9,7 @@ import { requireRole } from "@/lib/auth/session";
 
 export const instant = false;
 
-export default async function TestimonialsAdminPage({ searchParams }: PageProps<"/admin/website/testimonials">) {
+export default async function TestimonialsAdminPage() {
   await requireRole(["admin"], "/admin/website/testimonials");
   const rows = await listTestimonialsAdmin();
   return (
@@ -20,7 +19,6 @@ export default async function TestimonialsAdminPage({ searchParams }: PageProps<
         description="Student ranks and messages for the homepage and the Results page. Each one stays hidden until the student has agreed."
         action={<ButtonLink href="/admin/website/testimonials/new"><Plus className="h-4 w-4" aria-hidden /> Add testimonial</ButtonLink>}
       />
-      <Flash searchParams={searchParams} />
       <Table caption="Testimonials" head={<><Th>Student</Th><Th>Exam</Th><Th>Result</Th><Th>Consent</Th><Th>Status</Th></>}>
         {rows.map((t) => (
           <tr key={t.id}>

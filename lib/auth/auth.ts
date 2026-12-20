@@ -50,6 +50,8 @@ export function createAuth(opts: CreateAuthOptions) {
         guardianName: { type: "string", required: false, input: false },
         guardianEmail: { type: "string", required: false, input: false },
         guardianConsentAt: { type: "date", required: false, input: false },
+        address: { type: "string", required: false, input: false },
+        pincode: { type: "string", required: false, input: false },
         termsAcceptedAt: { type: "date", required: false, input: false },
         /** Set when an admin gives the account a temporary password; the dashboard then asks for a new one. */
         mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },

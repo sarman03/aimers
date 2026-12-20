@@ -61,6 +61,21 @@ export async function createQuestion(input: QuestionInput, actor: Actor): Promis
   return doc._id.toString();
 }
 
+/** Saves several questions with the same subject and settings: all of them, or none if a check fails. Returns their ids. */
+export async function createQuestions(inputs: QuestionInput[], actor: Actor): Promise<string[]> {
+  if (inputs.length === 0) return [];
+  await connectDB();
+  const scope = await subjectScope(actor);
+  for (const input of inputs) if (!inScope(scope, input.subjectId)) throw new FieldError("subjectId", "You can only add questions to subjects you teach");
+  // Subject, exam, chapter and topic are shared, so checking one question checks them all.
+  const shared = new Set(inputs.map((i) => JSON.stringify([i.subjectId, i.examCategoryId, i.chapterId, i.topicId])));
+  for (const key of shared) await checkQuestionRefs(inputs.find((i) => JSON.stringify([i.subjectId, i.examCategoryId, i.chapterId, i.topicId]) === key)!);
+  const docs = await Question.insertMany(inputs.map((input) => ({ ...toDoc(input), createdBy: oid(actor.id) })));
+  const ids = docs.map((d) => d._id.toString());
+  await Promise.all(ids.map((id) => audit(actor, "created", id)));
+  return ids;
+}
+
 /**
  * Saves an edit. A real change keeps the old content in QuestionHistory and bumps the version; saving without changes
  * does nothing. Two people saving at once can't silently overwrite each other: the second is told to reload.

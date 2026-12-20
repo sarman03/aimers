@@ -1,4 +1,3 @@
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { MaterialFiltersForm, Pager, StaffMaterialsTable, filtersHref, readMaterialFilters } from "@/components/materials/staff-materials";
 import { ButtonLink } from "@/components/ui/button";
@@ -23,7 +22,6 @@ export default async function MaterialsPage({ searchParams }: PageProps<"/admin/
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <>
-      <Flash searchParams={searchParams} />
       {notice && <p role="status" className="mb-4 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-semibold text-navy-900">{notice}</p>}
       <PageHeader title="Study materials" description="PDF notes, practice papers and previous years’ papers. Students in a material’s batches can download it while their enrolment is active." action={<ButtonLink href={`${BASE}/new`}>Upload material</ButtonLink>} />
       <MaterialFiltersForm base={BASE} filters={filters} subjects={options.subjects} batches={options.batches} />

@@ -36,3 +36,4 @@ export * from "./attendance";
 export * from "./lecture";
 export * from "./lecture-progress";
 export * from "./enrolment-request";
+export * from "./profile-request";

@@ -2,6 +2,10 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 
 export const CLASS_PLATFORMS = ["google_meet", "youtube_live", "zoom", "other"] as const;
 export const CLASS_STATUSES = ["scheduled", "rescheduled", "cancelled", "completed"] as const;
+/** A teacher's class waits for the admin; the admin's own classes are approved. Older classes have no value: approved. */
+export const CLASS_APPROVALS = ["pending", "approved", "declined"] as const;
+/** Add to any query for classes students may see, be reminded of or join. */
+export const APPROVED_CLASS = { approval: { $nin: ["pending", "declined"] as ("pending" | "declined")[] } };
 
 const schema = new Schema(
   {
@@ -22,7 +26,9 @@ const schema = new Schema(
     attendanceTakenAt: { type: Date, default: null }, // when the attendance sheet was last saved
     attendanceTakenBy: { type: Schema.Types.ObjectId, default: null }, // users._id
     reminderSentFor: { type: Date, default: null }, // the startAt the reminder email was queued for; a new time earns a new one
-    createdBy: { type: Schema.Types.ObjectId, default: null },
+    createdBy: { type: Schema.Types.ObjectId, default: null }, // users._id
+    approval: { type: String, enum: CLASS_APPROVALS, default: "approved" },
+    declineReason: { type: String, default: "" },
   },
   { timestamps: true },
 );

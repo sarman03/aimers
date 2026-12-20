@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import { Batch, Course, Enrolment, ExamCategory, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
+import { Batch, Course, Enrolment, ExamCategory, Faculty, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
 import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
 import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
@@ -64,6 +64,17 @@ async function seedExamQuestions(authorEmail: string) {
       createdBy: author!._id,
     });
   }
+}
+
+/** For account.spec.ts: a teacher with a website profile, teaching Chemistry in the shared course's batch. */
+async function seedSettingsTeacher() {
+  const users = mongoose.connection.db!.collection("users");
+  const profile = await Faculty.create({ name: "Satnam Teacher", slug: "satnam-e2e", title: "Chemistry Faculty", bio: "Teaches chemistry.", isPublished: false });
+  const user = await users.findOneAndUpdate({ email: "settings-teacher@example.com" }, { $set: { faculty: profile._id } });
+  const course = await Course.findOne({ slug: "university-entrance-foundation-2027" }).lean();
+  const batch = await Batch.findOne({ course: course!._id }).sort({ startDate: 1 }).lean();
+  const chemistry = await Subject.findOne({ name: "Chemistry" }).lean();
+  await TeacherAssignment.create({ teacher: user!._id.toString(), batch: batch!._id, subjects: [chemistry!._id] });
 }
 
 /**
@@ -145,6 +156,10 @@ async function main() {
   await seedLogin({ email: "reports-low@example.com", name: "Rohan Student", role: "student" }); // used only by reports.spec.ts (never logs in)
   await seedUser({ email: "no-password@example.com", name: "Nina Teacher", role: "teacher" }); // has no password yet; used only by auth.spec.ts
   await seedReports();
+  await seedLogin({ email: "settings-admin@example.com", name: "Sana Admin", role: "admin" }); // used only by account.spec.ts
+  await seedLogin({ email: "settings-student@example.com", name: "Simran Student", role: "student" }); // used only by account.spec.ts
+  await seedLogin({ email: "settings-teacher@example.com", name: "Satnam Teacher", role: "teacher" }); // used only by account.spec.ts
+  await seedSettingsTeacher();
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openAccountMenu, signOutFromMenu } from "./helpers/account";
 import { E2E_PASSWORD } from "./helpers/login";
 import { latestCode, latestEmail } from "./helpers/outbox";
 
@@ -41,8 +42,17 @@ test("an adult registers with an email code and lands on the student dashboard",
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/student$/);
 
+  // On the public website they still show as signed in, with a menu back to the dashboard.
+  await page.goto("/courses");
+  // Phones: the account sits at the foot of the slide-in menu.
+  if (info.project.name === "desktop") await openAccountMenu(page, /^Account menu for Asha/);
+  else await page.getByRole("button", { name: "Open menu" }).click();
+  const dashboard = page.getByRole(info.project.name === "desktop" ? "menuitem" : "link", { name: "My dashboard" });
+  await dashboard.click();
+  await expect(page).toHaveURL(/\/student$/);
+
   // Sign out, then the dashboard needs login again
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/student");
   await expect(page).toHaveURL(/\/login\?next=%2Fstudent$/);
@@ -100,7 +110,7 @@ test("admins and teachers land on their own dashboards and next= is honoured", a
   await login(page, "admin@example.com", "/admin");
   await expect(page).toHaveURL(/\/admin$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, Aimers");
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await signOutFromMenu(page);
   await expect(page).toHaveURL(/\/$/);
 
   await login(page, "teacher@example.com");

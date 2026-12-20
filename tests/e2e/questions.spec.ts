@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { confirmDialog } from "./helpers/confirm";
 import { E2E_PASSWORD } from "./helpers/login";
 
 // Desktop only: one seeded admin. Subjects (Physics, Chemistry, Biology…) and exams come from the seed.
@@ -22,7 +23,6 @@ async function login(browser: Browser, email: string, next: string): Promise<Pag
 test.beforeAll(async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "desktop only: shared accounts");
   admin = await login(browser, "questions-admin@example.com", "/admin/questions/new");
-  admin.on("dialog", (d) => d.accept());
 });
 test.afterAll(async () => {
   await admin?.close();
@@ -30,7 +30,7 @@ test.afterAll(async () => {
 
 test("admin writes a question; it must have a correct answer", async () => {
   const page = admin;
-  await expect(page.getByRole("heading", { level: 1, name: "New question", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Add questions", exact: true })).toBeVisible();
   await page.getByLabel("Question", { exact: true }).fill(TEXT);
   for (const [i, t] of ["Nucleus", "Mitochondria", "Ribosome", "Golgi body"].entries()) await page.getByLabel(`Option ${"ABCD"[i]} text`).fill(t);
   await page.getByLabel("Subject", { exact: true }).selectOption({ label: "Biology" });
@@ -38,7 +38,8 @@ test("admin writes a question; it must have a correct answer", async () => {
   await expect(page.getByText("Choose the correct option")).toBeVisible();
   await page.getByLabel("Option B is correct").check();
   await page.getByRole("button", { name: "Save question" }).click();
-  await expect(page).toHaveURL(/\/admin\/questions\/[a-f0-9]{24}\?done=created$/);
+  await expect(page).toHaveURL(/\/admin\/questions\/[a-f0-9]{24}(\?done=questions_created&n=1)?$/);
+  await expect(page.getByText("Question saved.")).toBeVisible();
   await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
 });
 
@@ -94,4 +95,45 @@ test("the list filters and exports what it shows", async () => {
   expect(body).not.toContain("SI unit of force");
   const xlsx = await page.request.get(href.replace("format=csv", "format=xlsx"));
   expect((await xlsx.body()).subarray(0, 2).toString()).toBe("PK");
+});
+
+test("several questions are added in one go; deleting asks in a dialog first", async () => {
+  const page = admin;
+  const tag = `bulk${Math.random().toString(36).slice(2, 8)}`;
+  await page.goto("/admin/questions/new");
+  await expect(page.getByRole("heading", { level: 1, name: "Add questions", exact: true })).toBeVisible();
+  await page.getByLabel("Subject", { exact: true }).selectOption({ label: "Biology" });
+  await page.getByRole("button", { name: "Add another question" }).click();
+  await page.getByRole("button", { name: "Add another question" }).click();
+  await expect(page.getByRole("button", { name: "Save 3 questions" })).toBeVisible();
+
+  const card = (n: number) => page.getByRole("region", { name: `Question ${n}`, exact: true });
+  for (const n of [1, 2, 3]) {
+    await card(n).getByLabel("Question", { exact: true }).fill(`${tag} question ${n}`);
+    await card(n).getByLabel("Option A text").fill("Yes");
+    await card(n).getByLabel("Option B text").fill("No");
+  }
+  await card(1).getByLabel("Option A is correct").check();
+  await card(3).getByLabel("Option B is correct").check();
+  // Question 2 has no correct answer: nothing is saved, and it is named.
+  await page.getByRole("button", { name: "Save 3 questions" }).click();
+  await expect(page.getByText(/Nothing was saved yet.*Question 2 needs fixing\./)).toBeVisible();
+  await expect(card(2).getByText("Choose the correct option")).toBeVisible();
+  // Removing it leaves two to save.
+  await card(2).getByRole("button", { name: "Remove question 2" }).click();
+  await page.getByRole("button", { name: "Save 2 questions" }).click();
+  await expect(page).toHaveURL(/\/admin\/questions$/);
+  await expect(page.getByText("2 questions saved.")).toBeVisible();
+
+  await page.goto(`/admin/questions?q=${tag}`);
+  await expect(page.getByText("2 questions", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: new RegExp(`${tag} question 1`) }).first().click();
+  await page.getByRole("button", { name: "Delete question" }).click();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Delete this question and its earlier versions for good?" })).toBeVisible();
+  // Cancel keeps it.
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Delete question" }).click();
+  await confirmDialog(page, "Delete question");
+  await expect(page.getByText("Deleted.")).toBeVisible();
 });

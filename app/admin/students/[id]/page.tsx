@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Flash } from "@/components/admin/flash";
 import { PaymentsTable } from "@/components/admin/payments/payments-table";
 import { StatusPill } from "@/components/admin/table";
 import { ActionButton } from "@/components/admin/students/action-button";
@@ -20,7 +19,7 @@ import { recordConsentAction, setStudentStatusAction } from "../actions";
 
 export const instant = false;
 
-export default async function StudentPage({ params, searchParams }: PageProps<"/admin/students/[id]">) {
+export default async function StudentPage({ params }: PageProps<"/admin/students/[id]">) {
   const { id } = await params;
   await requireRole(["admin"], `/admin/students/${id}`);
   const s = await getStudentAdmin(id);
@@ -46,7 +45,6 @@ export default async function StudentPage({ params, searchParams }: PageProps<"/
   ];
   return (
     <>
-      <Flash searchParams={searchParams} />
       <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
         <Link href="/admin/students" className="font-semibold text-navy-800 underline-offset-4 hover:underline">Students</Link> / {s.name || s.email}
       </nav>

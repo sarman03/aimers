@@ -4,7 +4,7 @@ import { batchLabels } from "@/lib/admin/classes/classes";
 import { AdminRuleError, NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Attendance, Enrolment, LiveClass, Subject, type AttendanceMark, type LiveClassDoc } from "@/lib/db/models";
+import { APPROVED_CLASS, Attendance, Enrolment, LiveClass, Subject, type AttendanceMark, type LiveClassDoc } from "@/lib/db/models";
 import { teachesClass } from "./access";
 import { classEnd } from "./status";
 
@@ -66,6 +66,8 @@ async function classForStaff(actor: Actor, classId: string): Promise<LeanClass |
 
 function closedReason(cls: LeanClass, now: Date): string | null {
   if (cls.status === "cancelled") return "This class was cancelled, so it has no attendance.";
+  if (cls.approval === "pending") return "This class is waiting for the admin's approval.";
+  if (cls.approval === "declined") return "This class was declined, so it has no attendance.";
   if (now < cls.startAt) return "You can take attendance once the class has started.";
   return null;
 }
@@ -202,7 +204,7 @@ export type BatchAttendance = { classes: number; byStudent: Map<string, Attendan
 /** Attendance for a batch's students over the batch's classes that have a saved sheet (cancelled ones excluded). */
 export async function batchAttendance(batchId: Types.ObjectId, studentIds: Types.ObjectId[]): Promise<BatchAttendance> {
   await connectDB();
-  const classes = await LiveClass.find({ batches: batchId, status: { $ne: "cancelled" }, attendanceTakenAt: { $ne: null } }, { _id: 1 }).lean();
+  const classes = await LiveClass.find({ ...APPROVED_CLASS, batches: batchId, status: { $ne: "cancelled" }, attendanceTakenAt: { $ne: null } }, { _id: 1 }).lean();
   const rows = classes.length
     ? await Attendance.aggregate<{ _id: { student: Types.ObjectId; mark: AttendanceMark }; n: number }>([
         { $match: { liveClass: { $in: classes.map((c) => c._id) }, student: { $in: studentIds }, mark: { $ne: null } } },

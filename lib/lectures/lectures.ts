@@ -7,7 +7,7 @@ import { checkbox, objectId, optionalText, requiredText } from "@/lib/admin/form
 import { writeAudit } from "@/lib/audit/write-audit";
 import { facultyIdFor, teachesClass } from "@/lib/classes/access";
 import { connectDB } from "@/lib/db/connect";
-import { Batch, Chapter, Lecture, LectureProgress, LiveClass, Subject, TeacherAssignment, Topic, type LectureDoc } from "@/lib/db/models";
+import { APPROVED_CLASS, Batch, Chapter, Lecture, LectureProgress, LiveClass, Subject, TeacherAssignment, Topic, type LectureDoc } from "@/lib/db/models";
 import { storage } from "@/lib/storage";
 import { UploadError, claimUpload } from "@/lib/storage/uploads";
 
@@ -136,8 +136,8 @@ async function checkRefs(actor: Actor, input: LectureInput) {
     if (!(await Topic.exists({ _id: input.topicId, chapter: input.chapterId }))) throw new FieldError("topicId", "Choose a topic of this chapter");
   }
   if (input.liveClassId) {
-    const cls = await LiveClass.findById(input.liveClassId, { teacher: 1, batches: 1, status: 1 }).lean();
-    if (!cls || cls.status === "cancelled") throw new FieldError("liveClassId", "Choose a class that took place");
+    const cls = await LiveClass.findById(input.liveClassId, { teacher: 1, batches: 1, status: 1, approval: 1 }).lean();
+    if (!cls || cls.status === "cancelled" || cls.approval === "pending" || cls.approval === "declined") throw new FieldError("liveClassId", "Choose a class that took place");
     if (actor.role === "teacher" && !(await teachesClass(actor.id, cls))) throw new FieldError("liveClassId", "Choose one of your own classes");
   }
 }
@@ -252,7 +252,7 @@ export async function lectureFormOptions(actor: Actor, now = new Date()) {
   const [labels, subjects, classes] = await Promise.all([
     batchLabels(batchIds),
     Subject.find(subjectFilter, { name: 1 }).sort({ name: 1 }).lean(),
-    LiveClass.find(classFilter, { title: 1, startAt: 1 }).sort({ startAt: -1 }).limit(100).lean(),
+    LiveClass.find({ ...classFilter, ...APPROVED_CLASS }, { title: 1, startAt: 1 }).sort({ startAt: -1 }).limit(100).lean(),
   ]);
   const subjectIds = subjects.map((s) => s._id);
   const [chapters, topics] = await Promise.all([

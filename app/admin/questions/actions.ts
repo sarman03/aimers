@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import {
-  archiveQuestionForm, commitImportForm, deleteQuestionForm, previewImportForm, saveQuestionForm, type ActionResult, type ImportState,
+  archiveQuestionForm, commitImportForm, deleteQuestionForm, previewImportForm, saveNewQuestionsForm, saveQuestionForm, type ActionResult, type ImportState,
 } from "@/lib/questions/form-action";
 
 const BASE = "/admin/questions";
@@ -14,6 +14,10 @@ function finish(r: ActionResult): AdminFormState {
   if ("redirectTo" in r) redirect(r.redirectTo);
   if (r.state.ok) refresh();
   return r.state;
+}
+
+export async function saveNewQuestionsAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  return finish(await saveNewQuestionsForm(await adminActor(), fd, BASE));
 }
 
 export async function saveQuestionAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

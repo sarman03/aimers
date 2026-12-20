@@ -6,6 +6,8 @@ import { adminActor } from "@/lib/admin/actor";
 import { cancelClass, cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleClass, rescheduleSchema, updateClass } from "@/lib/admin/classes/classes";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
+import { approveClass, declineClass, declineSchema } from "@/lib/classes/requests";
+import { checkbox } from "@/lib/admin/form-data";
 
 const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 1 ? "An email to 1 student is on its way." : `Emails to ${n} students are on their way.`);
 
@@ -68,6 +70,30 @@ export async function deleteClassAction(_prev: AdminFormState, fd: FormData): Pr
     return toFormError(err);
   }
   redirect("/admin/classes?done=deleted");
+}
+
+export async function approveClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const id = String(fd.get("id"));
+  try {
+    await approveClass(id, { allowClash: checkbox.parse(fd.get("allowClash") ?? undefined) }, actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  redirect(`/admin/classes/${id}?done=class_approved`);
+}
+
+export async function declineClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  const parsed = declineSchema.safeParse(formValues(fd));
+  if (!parsed.success) return invalid(parsed.error);
+  const id = String(fd.get("id"));
+  try {
+    await declineClass(id, parsed.data, actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  redirect(`/admin/classes/${id}?done=class_declined`);
 }
 
 export async function saveAttendanceAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

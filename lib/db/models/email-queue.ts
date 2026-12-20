@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-export const EMAIL_KINDS = ["welcome", "class_change", "test_published", "expiry_reminder", "class_reminder", "access_granted", "teacher_welcome", "team_enrolment", "team_enquiry"] as const;
+export const EMAIL_KINDS = ["welcome", "class_change", "test_published", "expiry_reminder", "class_reminder", "access_granted", "teacher_welcome", "team_enrolment", "team_enquiry", "team_class", "class_decision", "team_profile", "profile_decision"] as const;
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
 /**

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import type { Role } from "@/lib/auth/roles";
 import { connectDB } from "@/lib/db/connect";
 import { Enrolment, LiveClass, TeacherAssignment } from "@/lib/db/models";
+import { isApproved } from "./approval";
 import { joinOpensAt, joinWindow } from "./status";
 
 export type JoinDecision =
@@ -32,6 +33,8 @@ export async function canJoin(user: { id: string; role: Role }, classId: string,
   await connectDB();
   const cls = await LiveClass.findById(classId).lean();
   if (!cls) return { ok: false, reason: "not_found" };
+  // Waiting for approval or declined: not a class yet, except for the admin.
+  if (!isApproved(cls) && user.role !== "admin") return { ok: false, reason: "not_found" };
 
   if (user.role === "student") {
     const enrolled = await Enrolment.exists({ student: user.id, batch: { $in: cls.batches }, status: "active", validUntil: { $gt: now } });

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db/connect";
-import { Enrolment, LiveClass, Subject } from "@/lib/db/models";
+import { APPROVED_CLASS, Enrolment, LiveClass, Subject } from "@/lib/db/models";
 import { enqueueEmails, withdrawEmails } from "@/lib/email/queue";
 import { classReminderEmail } from "@/lib/email/templates";
 import { formatTime } from "@/lib/format";
@@ -21,6 +21,7 @@ export const classRef = (id: string) => `class:${id}`;
 export async function queueClassReminders(now = new Date()): Promise<number> {
   await connectDB();
   const due = await LiveClass.find({
+    ...APPROVED_CLASS,
     status: { $in: ["scheduled", "rescheduled"] },
     startAt: { $gt: now, $lte: new Date(now.getTime() + REMINDER_LEAD_MIN * MIN) },
     $expr: { $ne: ["$reminderSentFor", "$startAt"] },
@@ -28,7 +29,7 @@ export async function queueClassReminders(now = new Date()): Promise<number> {
   let queued = 0;
   for (const cls of due) {
     const claimed = await LiveClass.updateOne(
-      { _id: cls._id, startAt: cls.startAt, status: { $in: ["scheduled", "rescheduled"] }, reminderSentFor: { $ne: cls.startAt } },
+      { _id: cls._id, ...APPROVED_CLASS, startAt: cls.startAt, status: { $in: ["scheduled", "rescheduled"] }, reminderSentFor: { $ne: cls.startAt } },
       { $set: { reminderSentFor: cls.startAt } },
     );
     if (claimed.modifiedCount !== 1) continue;

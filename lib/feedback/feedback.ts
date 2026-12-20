@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { z } from "zod";
 import { connectDB } from "@/lib/db/connect";
-import { Course, Enrolment, Feedback, LiveClass } from "@/lib/db/models";
+import { APPROVED_CLASS, Course, Enrolment, Feedback, LiveClass } from "@/lib/db/models";
 import { FieldError } from "@/lib/admin/errors";
 import { intField, objectId, optionalText } from "@/lib/admin/form-data";
 import { formatDateTime } from "@/lib/format";
@@ -28,7 +28,7 @@ export async function feedbackOptions(studentId: string, now = new Date()) {
   const [courses, classes] = await Promise.all([
     Course.find({ _id: { $in: enrolments.map((e) => e.course) } }, { title: 1 }).sort({ title: 1 }).lean(),
     LiveClass.find(
-      { batches: { $in: enrolments.map((e) => e.batch) }, status: { $ne: "cancelled" }, startAt: { $lte: now, $gte: new Date(now.getTime() - 30 * DAY) } },
+      { ...APPROVED_CLASS, batches: { $in: enrolments.map((e) => e.batch) }, status: { $ne: "cancelled" }, startAt: { $lte: now, $gte: new Date(now.getTime() - 30 * DAY) } },
       { title: 1, startAt: 1 },
     ).sort({ startAt: -1 }).limit(20).lean(),
   ]);
@@ -45,7 +45,7 @@ export async function submitFeedback(studentId: string, input: FeedbackInput, no
   const enrolments = await Enrolment.find({ student: studentId }, { course: 1, batch: 1 }).lean();
   if (input.courseId && !enrolments.some((e) => e.course.toString() === input.courseId)) throw new FieldError("courseId", "Choose one of your courses");
   if (input.classId) {
-    const ok = await LiveClass.exists({ _id: input.classId, batches: { $in: enrolments.map((e) => e.batch) }, startAt: { $lte: now } });
+    const ok = await LiveClass.exists({ _id: input.classId, ...APPROVED_CLASS, batches: { $in: enrolments.map((e) => e.batch) }, startAt: { $lte: now } });
     if (!ok) throw new FieldError("classId", "Choose one of your recent classes");
   }
   await Feedback.create({

@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { pendingProfileUsers } from "@/lib/account/teacher-profile";
 import { Plus } from "lucide-react";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusPill, Table, Td, Th } from "@/components/admin/table";
 import { Avatar } from "@/components/ui/avatar";
@@ -13,9 +13,9 @@ export const instant = false;
 
 const none = (text: string) => <span className="text-slate-500">{text}</span>;
 
-export default async function TeachersPage({ searchParams }: PageProps<"/admin/teachers">) {
+export default async function TeachersPage() {
   await requireRole(["admin"], "/admin/teachers");
-  const teachers = await listTeacherPeople();
+  const [teachers, waiting] = await Promise.all([listTeacherPeople(), pendingProfileUsers()]);
   return (
     <>
       <PageHeader
@@ -23,7 +23,11 @@ export default async function TeachersPage({ searchParams }: PageProps<"/admin/t
         description="Photos and profiles shown on the website, teacher logins and the batches they teach."
         action={<ButtonLink href="/admin/teachers/new"><Plus className="h-4 w-4" aria-hidden /> New teacher</ButtonLink>}
       />
-      <Flash searchParams={searchParams} />
+      {waiting.size > 0 && (
+        <p role="status" className="mb-4 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-medium text-navy-900">
+          {waiting.size === 1 ? "1 teacher has" : `${waiting.size} teachers have`} sent profile changes for your approval. Look for &ldquo;Changes to approve&rdquo; below.
+        </p>
+      )}
       {teachers.length === 0 ? (
         <EmptyState title="No teachers yet" description="Add a teacher with their photo and details. You can give them a login at the same time or later." />
       ) : (
@@ -36,6 +40,7 @@ export default async function TeachersPage({ searchParams }: PageProps<"/admin/t
                   <span>
                     <Link href={`/admin/teachers/${id}`} className="font-semibold text-navy-900 underline-offset-4 hover:underline">{name}</Link>
                     <span className="block text-xs text-slate-600 [overflow-wrap:anywhere]">{profile?.title || login?.email}</span>
+                    {login && waiting.has(login.id) && <span className="mt-1 inline-block rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-700">Changes to approve</span>}
                   </span>
                 </span>
               </Td>

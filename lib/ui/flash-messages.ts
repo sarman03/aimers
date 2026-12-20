@@ -1,3 +1,4 @@
+/** Messages shown as a toast after a redirect such as ?done=saved (components/ui/toast.tsx). */
 const MESSAGES: Record<string, string> = {
   saved: "Saved.",
   created: "Created.",
@@ -17,15 +18,22 @@ const MESSAGES: Record<string, string> = {
   reopened: "Test reopened.",
   answers_released: "Answers released. Students can now see correct answers and explanations.",
   cancelled: "Class cancelled. Students in its batches see a notice and are being emailed.",
+  class_approved: "Approved. Students in its batches can see it now, and the teacher has been told.",
+  class_declined: "Declined. The teacher has been told, and the time is free again.",
+  class_requested: "Sent to the admin for approval. Students will see it once it's approved.",
+  class_withdrawn: "Done. The class is cancelled.",
+  profile_approved: "Approved. Their profile shows the changes now, and they've been told.",
+  profile_declined: "Declined. The teacher has been told, and their profile stays as it was.",
+  profile_withdrawn: "Withdrawn. Your profile stays as it is.",
   teacher_created: "Teacher created. We've emailed them a temporary password to log in.",
   teacher_login_sent: "Saved. We've emailed the teacher a temporary password to log in.",
   teacher_login_unsent: "Saved, but the email with the teacher's temporary password couldn't be sent. Use \"Email a new temporary password\" on their page.",
 };
 
-/** Shows a one-line confirmation after a redirect such as ?done=saved. */
-export async function Flash({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const done = (await searchParams).done;
-  const text = typeof done === "string" ? MESSAGES[done] : undefined;
-  if (!text) return null;
-  return <p role="status" className="mb-4 rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{text}</p>;
+export function flashMessage(done: string, n?: string | null): string | undefined {
+  if (done === "questions_created") {
+    const count = Number(n);
+    return count > 1 ? `${count} questions saved.` : "Question saved.";
+  }
+  return Object.hasOwn(MESSAGES, done) ? MESSAGES[done] : undefined;
 }

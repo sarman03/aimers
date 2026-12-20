@@ -67,7 +67,8 @@ export function questionFromForm(v: Record<string, unknown>): Record<string, unk
   const images = arr("optionImage");
   return {
     ...v,
-    options: ids.map((id, i) => ({ id, text: texts[i] ?? "", image: images[i] ?? "" })),
+    // An option left completely empty is left out, so four blank boxes don't stop a two-option question.
+    options: ids.map((id, i) => ({ id, text: texts[i] ?? "", image: images[i] ?? "" })).filter((o) => o.text.trim() !== "" || o.image !== ""),
     correctOptionId: v.correctOptionId ?? "",
   };
 }

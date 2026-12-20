@@ -194,3 +194,70 @@ export function enquiryAlert(args: { name: string; mobile: string; email: string
     button: { href: args.link, label: "Open enquiries" },
   });
 }
+
+type ClassSummary = { teacherName: string; classTitle: string; subject: string; batches: string; time: string; durationMin: number };
+
+/** To the team: a teacher asked for a class, or changed one of their approved classes. */
+export function classRequestAlert(args: ClassSummary & { kind: "requested" | "rescheduled" | "cancelled"; reason?: string; link: string }): Template {
+  const what = { requested: "asked to schedule", rescheduled: "rescheduled", cancelled: "cancelled" }[args.kind];
+  return renderEmail({
+    subject: args.kind === "requested" ? `Class request from ${args.teacherName}: ${args.classTitle}` : `${args.teacherName} ${what} ${args.classTitle}`,
+    preview: args.kind === "requested" ? "Approve it so students can see it." : `Students have been told.`,
+    heading: args.kind === "requested" ? "New class request" : args.kind === "rescheduled" ? "A class was rescheduled" : "A class was cancelled",
+    audience: "team",
+    paragraphs: [
+      [{ b: args.teacherName }, ` ${what} a live class.`],
+      args.kind === "requested"
+        ? "Students can't see it until you approve it. If you decline it, the teacher is told."
+        : "Students in its batches have a dashboard notice and an email.",
+    ],
+    details: [["Class", args.classTitle], ["Subject", args.subject], ["Batches", args.batches], [args.kind === "cancelled" ? "Was at" : "When", `${args.time}, ${args.durationMin} min`], ["Reason", args.reason]],
+    button: { href: args.link, label: args.kind === "requested" ? "Review the request" : "Open the class" },
+  });
+}
+
+/** To the teacher: the admin approved or declined their class. */
+export function classDecisionEmail(args: ClassSummary & { approved: boolean; reason?: string; link: string }): Template {
+  return renderEmail({
+    subject: args.approved ? `Approved: ${args.classTitle}` : `Not approved: ${args.classTitle}`,
+    preview: args.approved ? "Your class is on the students' timetable." : "The admin didn't approve your class.",
+    heading: args.approved ? "Your class is approved" : "Your class wasn't approved",
+    greeting: dear(args.teacherName),
+    paragraphs: [
+      args.approved
+        ? "Students in its batches can now see it, and they get a reminder before it starts."
+        : "The admin didn't approve this class, so students won't see it. You can ask for another time.",
+    ],
+    details: [["Class", args.classTitle], ["Subject", args.subject], ["Batches", args.batches], ["When", `${args.time}, ${args.durationMin} min`], ["Reason", args.reason]],
+    button: { href: args.link, label: "See my classes" },
+  });
+}
+
+type ProfileChangeLine = { label: string; before: string | null; after: string | null };
+const shown = (field: string, v: string | null) => (field === "Photo" ? (v ? "New photo" : "No photo") : v ? (v.length > 120 ? `${v.slice(0, 117)}…` : v) : "(empty)");
+
+/** To the team: a teacher asked to change their profile. */
+export function profileRequestAlert(args: { teacherName: string; changes: ProfileChangeLine[]; link: string }): Template {
+  return renderEmail({
+    subject: `Profile changes from ${args.teacherName}`,
+    preview: "Approve them to update their profile.",
+    heading: "A teacher updated their profile",
+    audience: "team",
+    paragraphs: [[{ b: args.teacherName }, " asked to change their profile. Nothing changes until you approve it."]],
+    details: args.changes.map((c): [string, string] => [c.label, shown(c.label, c.after)]),
+    button: { href: args.link, label: "Review the changes" },
+  });
+}
+
+/** To the teacher: their profile changes were approved or declined. */
+export function profileDecisionEmail(args: { teacherName: string; approved: boolean; reason?: string; link: string }): Template {
+  return renderEmail({
+    subject: args.approved ? "Your profile changes are approved" : "Your profile changes weren't approved",
+    preview: args.approved ? "Your profile now shows them." : "The admin didn't approve your changes.",
+    heading: args.approved ? "Profile updated" : "Changes not approved",
+    greeting: dear(args.teacherName),
+    paragraphs: [args.approved ? "The admin approved your changes, and your profile now shows them." : "The admin didn't approve your profile changes, so your profile stays as it was."],
+    details: [["Reason", args.reason || undefined]],
+    button: { href: args.link, label: "Open my settings" },
+  });
+}

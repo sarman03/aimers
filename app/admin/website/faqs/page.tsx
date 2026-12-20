@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusPill, Table, Td, Th } from "@/components/admin/table";
 import { ButtonLink } from "@/components/ui/button";
@@ -9,7 +8,7 @@ import { requireRole } from "@/lib/auth/session";
 
 export const instant = false;
 
-export default async function FaqsAdminPage({ searchParams }: PageProps<"/admin/website/faqs">) {
+export default async function FaqsAdminPage() {
   await requireRole(["admin"], "/admin/website/faqs");
   const rows = await listFaqsAdmin();
   return (
@@ -19,7 +18,6 @@ export default async function FaqsAdminPage({ searchParams }: PageProps<"/admin/
         description="Shown on the FAQ page, grouped by category."
         action={<ButtonLink href="/admin/website/faqs/new"><Plus className="h-4 w-4" aria-hidden /> Add FAQ</ButtonLink>}
       />
-      <Flash searchParams={searchParams} />
       <Table caption="FAQs" head={<><Th>Question</Th><Th>Category</Th><Th>Order</Th><Th>Status</Th></>}>
         {rows.map((f) => (
           <tr key={f.id}>

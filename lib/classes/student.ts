@@ -1,7 +1,7 @@
 import type { Types } from "mongoose";
 import { batchLabels } from "@/lib/admin/classes/classes";
 import { connectDB } from "@/lib/db/connect";
-import { Chapter, Enrolment, Faculty, Lecture, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
+import { APPROVED_CLASS, Chapter, Enrolment, Faculty, Lecture, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
 import { studentMarks, type StudentClassMark } from "./attendance";
 import { classEnd, displayStatus, joinOpensAt, joinWindow, type DisplayStatus, type JoinWindow } from "./status";
 
@@ -12,6 +12,8 @@ export type ClassView = {
   id: string; title: string; subject: string; chapter: string; topic: string; teacher: string; batches: string[];
   startAt: string; endAt: string; opensAt: string; durationMin: number; status: DisplayStatus; join: JoinWindow;
   notes: string; cancelReason: string; previousStartAt: string[];
+  /** Only teachers ever see a class that isn't approved: their own requests. */
+  approval: "pending" | "approved" | "declined"; declineReason: string;
   /** Whether a teacher or admin has saved this class's attendance sheet. */
   attendanceTaken: boolean;
   /** A published recorded lecture of this class, if there is one. */
@@ -50,6 +52,8 @@ export async function toClassViews(docs: LeanClass[], now = new Date()): Promise
     notes: d.notes ?? "",
     cancelReason: d.cancelReason ?? "",
     previousStartAt: (d.previousStartAt ?? []).map((x) => x.toISOString()),
+    approval: (d.approval ?? "approved") as ClassView["approval"],
+    declineReason: d.declineReason ?? "",
     attendanceTaken: Boolean(d.attendanceTakenAt),
     recordingId: recordings.get(d._id.toString()) ?? null,
   }));
@@ -73,7 +77,7 @@ export async function listClassesForBatches(batchIds: Types.ObjectId[], when: "u
   if (batchIds.length === 0) return [];
   await connectDB();
   const cutoff = new Date(now.getTime() - HOUR);
-  const filter = { batches: { $in: batchIds }, startAt: when === "upcoming" ? { $gte: cutoff } : { $lt: now } };
+  const filter = { ...APPROVED_CLASS, batches: { $in: batchIds }, startAt: when === "upcoming" ? { $gte: cutoff } : { $lt: now } };
   const docs = await LiveClass.find(filter, CLASS_PUBLIC_FIELDS).sort({ startAt: when === "upcoming" ? 1 : -1 }).limit(limit).lean<LeanClass[]>();
   const views = await toClassViews(docs, now);
   // "Upcoming" means not over yet; "past" means over (a class in progress is upcoming).

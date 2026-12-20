@@ -8,7 +8,7 @@ import { absoluteUrl } from "@/lib/seo";
 const MIN = 60_000;
 const DAY = 86_400_000;
 
-type ChangedClass = { title: string; batches: Types.ObjectId[]; startAt: Date; durationMin: number };
+type ChangedClass = { title: string; batches: Types.ObjectId[]; startAt: Date; durationMin: number; approval?: string | null };
 
 /**
  * Tells the students of the class's batches that it moved or was cancelled: a dashboard announcement for those
@@ -20,6 +20,8 @@ export async function notifyClassChange(
   change: { kind: "rescheduled"; oldStartAt: Date; reason: string } | { kind: "cancelled"; reason: string },
   actorId: string | null,
 ): Promise<{ emailed: number }> {
+  // Students never saw a class waiting for approval, so there is nothing to tell them.
+  if (cls.approval === "pending" || cls.approval === "declined") return { emailed: 0 };
   const now = new Date();
   const oldStart = change.kind === "rescheduled" ? change.oldStartAt : cls.startAt;
   const oldTime = formatDateTime(oldStart.toISOString());

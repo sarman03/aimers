@@ -47,7 +47,7 @@ test("admin uploads a PDF for the batch; a fake PDF is refused", async () => {
   await file.setInputFiles({ name: "soil.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(page.getByText("Uploaded soil.pdf")).toBeVisible();
   await page.getByRole("button", { name: "Save material" }).click();
-  await expect(page).toHaveURL(/\/admin\/materials\?done=uploaded$/);
+  await expect(page).toHaveURL(/\/admin\/materials(\?done=uploaded)?$/);
   await expect(page.getByRole("link", { name: TITLE, exact: true })).toBeVisible();
 });
 

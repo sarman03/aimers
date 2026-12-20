@@ -1,13 +1,13 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { Plus, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { NumberField, SelectField, TextArea } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import type { AdminFormState } from "@/lib/admin/form-data";
-import { DIFFICULTY_LABELS, MAX_OPTIONS, MIN_OPTIONS, OPTION_LETTERS } from "@/lib/questions/labels";
+import { DIFFICULTY_LABELS, MAX_OPTIONS, MAX_QUESTIONS_AT_ONCE, MIN_OPTIONS, OPTION_LETTERS } from "@/lib/questions/labels";
 import type { QuestionDetail, QuestionFormOptions } from "@/lib/questions/questions";
 import { QuestionImageField } from "./question-image-field";
 
@@ -19,63 +19,55 @@ function randomId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function QuestionForm({ action, initial, options, seedIds }: {
-  action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
-  initial?: QuestionDetail;
-  options: QuestionFormOptions;
-  /** Ids for the four blank options of a new question, made on the server. */
-  seedIds?: string[];
-}) {
-  const { state, pending, fe, formProps } = useAdminAction(action);
+/**
+ * One question's own fields: text, image, options with the correct one, and the explanation. Field names end in
+ * `suffix`, so several questions can share one form ("text_2", "optionId_2"…).
+ */
+function QuestionBody({ initial, seedIds, fe, suffix = "" }: { initial?: QuestionDetail; seedIds: string[]; fe: Record<string, string>; suffix?: string }) {
   const [image, setImage] = useState<string | null>(initial?.image ?? null);
-  const [opts, setOpts] = useState<Option[]>(initial?.options ?? (seedIds ?? []).map((id) => ({ id, text: "", image: null })));
+  const [opts, setOpts] = useState<Option[]>(initial?.options ?? seedIds.map((id) => ({ id, text: "", image: null })));
   const [correct, setCorrect] = useState(initial?.correctOptionId ?? "");
-  const [subjectId, setSubjectId] = useState(initial?.subjectId ?? "");
-  const [chapterId, setChapterId] = useState(initial?.chapterId ?? "");
-  const chapters = options.chapters.filter((c) => c.parent === subjectId);
-  const topics = options.topics.filter((t) => t.parent === chapterId);
   const update = (i: number, patch: Partial<Option>) => setOpts((list) => list.map((o, j) => (j === i ? { ...o, ...patch } : o)));
-  const optionsError = fe.options ?? fe.correctOptionId;
+  const n = (name: string) => `${name}${suffix}`;
+  const optionsError = fe[n("options")] ?? fe[n("correctOptionId")];
+  const errorId = `options-error${suffix}`;
 
   return (
-    <form {...formProps} className="grid max-w-3xl gap-5 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
-      <FormAlert state={state} />
-      {initial && <input type="hidden" name="id" value={initial.id} />}
-
+    <>
       <div>
-        <TextArea name="text" label="Question" defaultValue={initial?.text} rows={4} required error={fe.text} hint="Line breaks are kept. Put formulas and diagrams in an image." />
-        <div className="mt-1"><QuestionImageField name="image" label="Question image" value={image} onChange={setImage} /></div>
-        {fe.image && <p className="mt-1 text-sm text-red-700">{fe.image}</p>}
+        <TextArea name={n("text")} label="Question" defaultValue={initial?.text} rows={4} required error={fe[n("text")]} hint="Line breaks are kept. Put formulas and diagrams in an image." />
+        <div className="mt-1"><QuestionImageField name={n("image")} label="Question image" value={image} onChange={setImage} /></div>
+        {fe[n("image")] && <p className="mt-1 text-sm text-red-700">{fe[n("image")]}</p>}
       </div>
 
-      <fieldset aria-describedby={optionsError ? "options-error" : undefined}>
+      <fieldset aria-describedby={optionsError ? errorId : undefined}>
         <legend className="text-sm font-semibold text-navy-900">Options</legend>
-        <p className="mt-1 text-xs text-slate-600">Select the correct answer. {MIN_OPTIONS}–{MAX_OPTIONS} options; each needs text or an image.</p>
+        <p className="mt-1 text-xs text-slate-600">Select the correct answer. {MIN_OPTIONS}–{MAX_OPTIONS} options, each with text or an image; empty ones are left out.</p>
         <ol className="mt-3 grid gap-3">
           {opts.map((o, i) => {
             const letter = OPTION_LETTERS[i];
             return (
               <li key={o.id} className={`rounded-xl border p-3 ${correct === o.id ? "border-emerald-600 bg-emerald-50/60" : "border-navy-100"}`}>
-                <input type="hidden" name="optionId" value={o.id} />
+                <input type="hidden" name={n("optionId")} value={o.id} />
                 <div className="flex flex-wrap items-start gap-3">
                   <span aria-hidden className="mt-2.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-white">{letter}</span>
                   <div className="min-w-0 flex-1">
                     <label htmlFor={`opt-${o.id}`} className="sr-only">Option {letter} text</label>
                     <textarea
                       id={`opt-${o.id}`}
-                      name="optionText"
+                      name={n("optionText")}
                       rows={1}
                       value={o.text}
                       onChange={(e) => update(i, { text: e.target.value })}
                       className="block min-h-11 w-full rounded-lg border border-navy-200 bg-white px-3 py-2.5 text-navy-900"
                       placeholder={`Option ${letter}`}
                     />
-                    <QuestionImageField name="optionImage" label={`Option ${letter} image`} value={o.image} onChange={(url) => update(i, { image: url })} />
+                    <QuestionImageField name={n("optionImage")} label={`Option ${letter} image`} value={o.image} onChange={(url) => update(i, { image: url })} />
                   </div>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-2 pl-10">
                   <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-navy-900">
-                    <input type="radio" name="correctOptionId" value={o.id} checked={correct === o.id} onChange={() => setCorrect(o.id)} className="h-5 w-5 accent-emerald-700" />
+                    <input type="radio" name={n("correctOptionId")} value={o.id} checked={correct === o.id} onChange={() => setCorrect(o.id)} className="h-5 w-5 accent-emerald-700" />
                     Option {letter} is correct
                   </label>
                   {opts.length > MIN_OPTIONS && (
@@ -100,11 +92,22 @@ export function QuestionForm({ action, initial, options, seedIds }: {
             <Plus className="h-4 w-4" aria-hidden /> Add option
           </button>
         )}
-        {optionsError && <p id="options-error" className="mt-2 text-sm text-red-700">{optionsError}</p>}
+        {optionsError && <p id={errorId} className="mt-2 text-sm text-red-700">{optionsError}</p>}
       </fieldset>
 
-      <TextArea name="explanation" label="Explanation (optional)" defaultValue={initial?.explanation} rows={3} error={fe.explanation} hint="Shown to students with the answers after a test." />
+      <TextArea name={n("explanation")} label="Explanation (optional)" defaultValue={initial?.explanation} rows={3} error={fe[n("explanation")]} hint="Shown to students with the answers after a test." />
+    </>
+  );
+}
 
+/** Subject, exam, chapter, topic, difficulty and marks. */
+function QuestionSettings({ options, initial, fe }: { options: QuestionFormOptions; initial?: QuestionDetail; fe: Record<string, string> }) {
+  const [subjectId, setSubjectId] = useState(initial?.subjectId ?? "");
+  const [chapterId, setChapterId] = useState(initial?.chapterId ?? "");
+  const chapters = options.chapters.filter((c) => c.parent === subjectId);
+  const topics = options.topics.filter((t) => t.parent === chapterId);
+  return (
+    <>
       <div
         className="grid gap-4 sm:grid-cols-2"
         onChange={(e) => {
@@ -124,7 +127,87 @@ export function QuestionForm({ action, initial, options, seedIds }: {
         <NumberField name="defaultMarks" label="Marks" defaultValue={initial?.defaultMarks ?? 1} min={0} max={100} step={0.25} error={fe.defaultMarks} hint="Tests can override this." />
         <NumberField name="defaultNegative" label="Negative marks" defaultValue={initial?.defaultNegative ?? 0} min={0} max={100} step={0.25} error={fe.defaultNegative} hint="Taken off for a wrong answer." />
       </div>
-      <div><SubmitButton pending={pending}>{initial ? "Save changes" : "Save question"}</SubmitButton></div>
+    </>
+  );
+}
+
+/** Edits one question. */
+export function QuestionForm({ action, initial, options }: {
+  action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
+  initial: QuestionDetail;
+  options: QuestionFormOptions;
+}) {
+  const { state, pending, fe, formProps } = useAdminAction(action);
+  return (
+    <form {...formProps} className="grid max-w-3xl gap-5 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
+      <FormAlert state={state} />
+      <input type="hidden" name="id" value={initial.id} />
+      <QuestionBody initial={initial} seedIds={[]} fe={fe} />
+      <QuestionSettings options={options} initial={initial} fe={fe} />
+      <div><SubmitButton pending={pending}>Save changes</SubmitButton></div>
+    </form>
+  );
+}
+
+/**
+ * Adds one or more questions in one go. Subject, chapter, difficulty and marks are chosen once for all of them; each
+ * card holds one question. All are saved together, or none if one has a problem.
+ */
+export function NewQuestionsForm({ action, options, seedIds }: {
+  action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
+  options: QuestionFormOptions;
+  /** Ids for the first question's four blank options, made on the server. */
+  seedIds: string[];
+}) {
+  const { state, pending, fe, formProps } = useAdminAction(action);
+  const next = useRef(2);
+  const [cards, setCards] = useState([{ key: "1", seed: seedIds }]);
+  const add = () => {
+    const key = String(next.current++);
+    setCards((list) => [...list, { key, seed: Array.from({ length: 4 }, randomId) }]);
+    // Take them to the new card's question box.
+    requestAnimationFrame(() => document.getElementById(`question-${key}`)?.querySelector("textarea")?.focus());
+  };
+  const count = cards.length;
+
+  return (
+    <form {...formProps} className="grid max-w-3xl gap-6">
+      <FormAlert state={state} />
+      <section aria-labelledby="settings-title" className="grid gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
+        <div>
+          <h2 id="settings-title" className="text-lg font-extrabold text-navy-900">Subject and marks</h2>
+          <p className="mt-1 text-sm text-slate-600">{count > 1 ? `These apply to all ${count} questions below.` : "These apply to every question you add below."}</p>
+        </div>
+        <QuestionSettings options={options} fe={fe} />
+      </section>
+
+      {cards.map((c, i) => (
+        <section key={c.key} id={`question-${c.key}`} aria-labelledby={`question-${c.key}-title`} className="grid gap-5 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
+          <input type="hidden" name="q" value={c.key} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id={`question-${c.key}-title`} className="text-lg font-extrabold text-navy-900">Question {i + 1}</h2>
+            {count > 1 && (
+              <button
+                type="button"
+                onClick={() => setCards((list) => list.filter((x) => x.key !== c.key))}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden /> Remove question {i + 1}
+              </button>
+            )}
+          </div>
+          <QuestionBody seedIds={c.seed} fe={fe} suffix={`_${c.key}`} />
+        </section>
+      ))}
+
+      <div className="flex flex-wrap items-center gap-3">
+        {count < MAX_QUESTIONS_AT_ONCE && (
+          <button type="button" onClick={add} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-navy-200 bg-white px-4 text-sm font-semibold text-navy-900 hover:bg-navy-50">
+            <Plus className="h-4 w-4" aria-hidden /> Add another question
+          </button>
+        )}
+        <SubmitButton pending={pending}>{count > 1 ? `Save ${count} questions` : "Save question"}</SubmitButton>
+      </div>
     </form>
   );
 }

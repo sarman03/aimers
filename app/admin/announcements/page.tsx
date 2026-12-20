@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { Table, Td, Th } from "@/components/admin/table";
 import { ButtonLink } from "@/components/ui/button";
@@ -19,7 +18,7 @@ const STATE: Record<AnnouncementRow["state"], { label: string; className: string
   expired: { label: "Ended", className: "bg-slate-100 text-slate-700" },
 };
 
-export default async function AnnouncementsPage({ searchParams }: PageProps<"/admin/announcements">) {
+export default async function AnnouncementsPage() {
   await requireRole(["admin"], "/admin/announcements");
   const rows = await listAnnouncementsAdmin();
   return (
@@ -29,7 +28,6 @@ export default async function AnnouncementsPage({ searchParams }: PageProps<"/ad
         description="The newest showing website announcement (pinned first) appears in the bar at the top of every public page."
         action={<ButtonLink href="/admin/announcements/new"><Plus className="h-4 w-4" aria-hidden /> New announcement</ButtonLink>}
       />
-      <Flash searchParams={searchParams} />
       <Table caption="Announcements" head={<><Th>Title</Th><Th>Audience</Th><Th>From</Th><Th>Status</Th></>}>
         {rows.map((a) => (
           <tr key={a.id}>

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { confirmDialog } from "./helpers/confirm";
 import { E2E_PASSWORD } from "./helpers/login";
 import { latestEmail } from "./helpers/outbox";
 
@@ -92,12 +93,12 @@ test("an admin records an offline payment for a new student and manages the enro
   await page.getByLabel("Reference (optional)").fill(`UTR-${stamp}`);
   await page.getByRole("button", { name: "Record payment" }).click();
 
-  await expect(page).toHaveURL(/\/admin\/students\/[a-f0-9]{24}\?done=recorded$/);
+  await expect(page).toHaveURL(/\/admin\/students\/[a-f0-9]{24}(\?done=recorded)?$/);
   await expect(page.getByRole("heading", { level: 1, name: `Offline ${stamp}` })).toBeVisible();
   await expect(page.getByText("Payment recorded and access activated.")).toBeVisible();
 
-  page.on("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Suspend", exact: true }).click();
+  await confirmDialog(page, "Suspend");
   await expect(page.getByText("Suspended", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Reactivate", exact: true }).click();
   await expect(page.getByText("Active", { exact: true })).toBeVisible();

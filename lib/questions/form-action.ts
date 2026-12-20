@@ -1,7 +1,9 @@
 import type { Actor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { ImportError, MAX_IMPORT_BYTES, commitImport, previewImport, type ImportPreview } from "./import";
-import { createQuestion, deleteQuestion, setQuestionArchived, updateQuestion } from "./questions";
+import { z } from "zod";
+import { MAX_QUESTIONS_AT_ONCE } from "./labels";
+import { createQuestion, createQuestions, deleteQuestion, setQuestionArchived, updateQuestion } from "./questions";
 import { questionFromForm, questionSchema } from "./schema";
 
 export type ActionResult = { state: AdminFormState } | { redirectTo: string };
@@ -15,6 +17,49 @@ export async function saveQuestionForm(actor: Actor, fd: FormData, base: string)
     if (!id) return { redirectTo: `${base}/${await createQuestion(parsed.data, actor)}?done=created` };
     const r = await updateQuestion(id, parsed.data, actor);
     return { state: { ok: true, at: Date.now(), message: r.changed ? `Saved as version ${r.version}.` : "No changes to save." } };
+  } catch (err) {
+    return { state: toFormError(err) };
+  }
+}
+
+/** Fields chosen once for every question on the New question page. */
+const SHARED_FIELDS = ["subjectId", "examCategoryId", "chapterId", "topicId", "difficulty", "defaultMarks", "defaultNegative"];
+const QUESTION_FIELDS = ["text", "image", "optionId", "optionText", "optionImage", "correctOptionId", "explanation"];
+const SHARED_ERRORS = new Set(SHARED_FIELDS);
+
+/**
+ * The New question page: one or more questions, each card's fields ending in "_<key>" ("text_2"), and the shared
+ * fields once. All are checked first; then all are saved, or none.
+ */
+export async function saveNewQuestionsForm(actor: Actor, fd: FormData, base: string): Promise<ActionResult> {
+  const keys = [...new Set(fd.getAll("q").map(String))].filter((k) => /^[a-z0-9]{1,12}$/i.test(k));
+  if (keys.length === 0) return { state: { error: "Add at least one question." } };
+  if (keys.length > MAX_QUESTIONS_AT_ONCE) return { state: { error: `Save at most ${MAX_QUESTIONS_AT_ONCE} questions at a time.` } };
+
+  const inputs: z.infer<typeof questionSchema>[] = [];
+  const fieldErrors: Record<string, string> = {};
+  const bad: number[] = [];
+  keys.forEach((k, i) => {
+    const one = new FormData();
+    for (const name of SHARED_FIELDS) for (const v of fd.getAll(name)) one.append(name, v);
+    for (const name of QUESTION_FIELDS) for (const v of fd.getAll(`${name}_${k}`)) one.append(name, v);
+    const parsed = questionSchema.safeParse(questionFromForm(formValues(one, ["optionId", "optionText", "optionImage"])));
+    if (parsed.success) return void inputs.push(parsed.data);
+    const errors = invalid(parsed.error).fieldErrors ?? {};
+    let own = false;
+    for (const [field, message] of Object.entries(errors)) {
+      if (SHARED_ERRORS.has(field)) fieldErrors[field] ??= message;
+      else { fieldErrors[`${field}_${k}`] = message; own = true; }
+    }
+    if (own) bad.push(i + 1);
+  });
+  if (Object.keys(fieldErrors).length > 0) {
+    const which = bad.length === 0 ? "" : bad.length === 1 ? ` Question ${bad[0]} needs fixing.` : ` Questions ${bad.join(", ")} need fixing.`;
+    return { state: { error: `Nothing was saved yet. Please correct the highlighted fields.${which}`, fieldErrors } };
+  }
+  try {
+    const ids = await createQuestions(inputs, actor);
+    return { redirectTo: ids.length === 1 ? `${base}/${ids[0]}?done=questions_created&n=1` : `${base}?done=questions_created&n=${ids.length}` };
   } catch (err) {
     return { state: toFormError(err) };
   }

@@ -3,16 +3,19 @@ import { CalendarClock, ClipboardCheck, PlayCircle, UserRound, Video } from "luc
 import { buttonClasses } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import type { ClassView } from "@/lib/classes/student";
-import { AttendanceMarkChip, ClassStatus } from "./class-status";
+import { ApprovalChip, AttendanceMarkChip, ClassStatus } from "./class-status";
 import { JoinButton } from "./join-button";
 
-export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, teacherView = false, attendanceHref }: {
+export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, teacherView = false, attendanceHref, manageHref }: {
   c: ClassView; serverNow: number; showJoin?: boolean; headingLevel?: 2 | 3; teacherView?: boolean;
   /** Staff: where this class's attendance sheet is. Shown once the class has started. */
   attendanceHref?: string;
+  /** A teacher's own class: where they reschedule or cancel it. */
+  manageHref?: string;
 }) {
-  const started = c.status === "live" || c.status === "completed";
-  const canJoin = showJoin && c.status !== "cancelled" && c.status !== "completed";
+  const approved = c.approval === "approved";
+  const started = approved && (c.status === "live" || c.status === "completed");
+  const canJoin = approved && showJoin && c.status !== "cancelled" && c.status !== "completed";
   const recording = !teacherView && c.recordingId && c.status !== "cancelled" ? c.recordingId : null;
   const H = headingLevel === 2 ? "h2" : "h3";
   const where = [c.subject, c.chapter, c.topic].filter(Boolean).join(" › ");
@@ -26,7 +29,7 @@ export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, tea
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {c.myMark && c.status !== "cancelled" && <AttendanceMarkChip mark={c.myMark} />}
-          <ClassStatus status={c.status} />
+          {approved || c.status === "cancelled" ? <ClassStatus status={c.status} /> : <ApprovalChip approval={c.approval} />}
         </div>
       </div>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-700">
@@ -38,9 +41,16 @@ export function ClassCard({ c, serverNow, showJoin = true, headingLevel = 3, tea
         <p className="mt-1 text-sm text-gold-700">Moved from {formatDateTime(c.previousStartAt[c.previousStartAt.length - 1])}</p>
       )}
       {c.status === "cancelled" && <p className="mt-2 text-sm font-semibold text-red-800">This class was cancelled{c.cancelReason ? `: ${c.cancelReason}` : "."}</p>}
+      {c.approval === "pending" && c.status !== "cancelled" && <p className="mt-2 text-sm text-slate-600">Students can&rsquo;t see it until the admin approves it.</p>}
+      {c.approval === "declined" && <p className="mt-2 text-sm font-semibold text-red-800">The admin didn&rsquo;t approve this class{c.declineReason ? `: ${c.declineReason}` : "."}</p>}
       {c.notes && c.status !== "cancelled" && <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{c.notes}</p>}
-      {canJoin || (attendanceHref && started) || recording ? (
+      {canJoin || (attendanceHref && started) || recording || manageHref ? (
         <div className="mt-4 flex flex-wrap gap-2">
+          {manageHref && (
+            <Link href={manageHref} className={buttonClasses({ variant: "outline" })}>
+              Manage<span className="sr-only">: {c.title}</span>
+            </Link>
+          )}
           {attendanceHref && started && (
             <Link href={attendanceHref} className={buttonClasses({ variant: c.attendanceTaken ? "outline" : "secondary" })}>
               <ClipboardCheck aria-hidden className="h-4 w-4" />

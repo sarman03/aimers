@@ -1,6 +1,7 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
+import { splitConfirmText } from "@/components/ui/confirm-dialog";
 import { useAdminAction } from "./use-admin-action";
 import type { AdminFormState } from "@/lib/admin/form-data";
 
@@ -11,17 +12,10 @@ export function DeleteButton({ action, id, confirmText, label = "Delete", fields
   label?: string;
   fields?: Record<string, string>;
 }) {
-  const { state, pending, formProps } = useAdminAction(action);
+  const { state, pending, formProps } = useAdminAction(action, { confirm: { ...splitConfirmText(confirmText), confirmLabel: label, tone: "danger" } });
   return (
     <form
       {...formProps}
-      onSubmit={(e) => {
-        if (!window.confirm(confirmText)) {
-          e.preventDefault();
-          return;
-        }
-        formProps.onSubmit(e);
-      }}
       className="inline-flex flex-col items-start gap-1"
     >
       <input type="hidden" name="id" value={id} />

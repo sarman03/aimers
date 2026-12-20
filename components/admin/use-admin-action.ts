@@ -1,15 +1,20 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useLayoutEffect, useRef, type FormEvent } from "react";
+import { askConfirm, type ConfirmOptions } from "@/components/ui/confirm-dialog";
+import { toast } from "@/components/ui/toast";
 import type { AdminFormState } from "@/lib/admin/form-data";
 
 type Action = (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
+type Ask = ConfirmOptions | string;
+/** Asks before sending: always, or depending on the clicked button (null: don't ask). */
+export type ConfirmFirst = Ask | ((submitter: HTMLElement | null) => Ask | null);
 
 /**
  * Submits through onSubmit instead of <form action>, because React 19 resets a form after every action,
  * which would wipe what the admin typed whenever validation fails. Forms reset only on success, and only when asked.
  */
-export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean } = {}) {
+export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean; confirm?: ConfirmFirst } = {}) {
   const [state, dispatch, pending] = useActionState<AdminFormState, FormData>(action, {});
   const ref = useRef<HTMLFormElement>(null);
   const { resetOnSuccess } = opts;
@@ -29,6 +34,8 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
       if (field) field.focus();
       else form?.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" });
     }
+    // Success messages show as a toast; errors stay beside the form.
+    if (state.ok && state.message) toast(state.message);
     if (resetOnSuccess && state.ok) ref.current?.reset();
   }, [state, resetOnSuccess]);
   // Next keeps visited pages mounted but hidden (React Activity). When a page is hidden after a successful submit,
@@ -51,12 +58,15 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
     const [{ form, submitter }] = queue.splice(i, 1);
     form.requestSubmit(submitter?.isConnected && submitter.matches("button, input[type=submit], input[type=image]") ? submitter : undefined);
   }, []);
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const confirmFirst = opts.confirm;
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    submitted.current = true;
     // The clicked button's name and value are sent too, so one form can hold several actions (op=up, op=down…).
     const button = (e.nativeEvent as SubmitEvent).submitter;
     const fd = new FormData(e.currentTarget, button);
+    const ask = typeof confirmFirst === "function" ? confirmFirst(button) : confirmFirst;
+    if (ask && !(await askConfirm(ask))) return;
+    submitted.current = true;
     clicked.current = button;
     button?.setAttribute("data-busy", "");
     startTransition(() => dispatch(fd));

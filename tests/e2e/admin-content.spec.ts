@@ -1,4 +1,5 @@
 import path from "node:path";
+import { confirmDialog } from "./helpers/confirm";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_PASSWORD } from "./helpers/login";
 
@@ -123,7 +124,7 @@ test("Save clicked before the page has finished loading still saves", async () =
   await page.goto(edit!, { waitUntil: "commit" });
   setTimeout(release, 1500); // the click may itself start a page load that needs the scripts
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page).toHaveURL(/\/admin\/website\/testimonials\?done=saved$/);
+  await expect(page).toHaveURL(/\/admin\/website\/testimonials(\?done=saved)?$/);
   await page.unroute("**/_next/static/chunks/**");
 });
 
@@ -147,8 +148,8 @@ test("a website announcement shows in the notice bar until deleted", async () =>
   await expect(heading("Announcements")).toBeVisible();
   await page.getByRole("link", { name: title }).click();
   await expect(heading(title)).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await page.getByRole("button", { name: "Delete announcement" }).click();
+  await confirmDialog(page, "Delete announcement");
   await expect(page.getByText("Deleted.")).toBeVisible();
   await page.goto("/about");
   await expect(page.getByText(title)).toHaveCount(0);

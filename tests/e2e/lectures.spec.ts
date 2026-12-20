@@ -48,7 +48,7 @@ test("admin uploads a lecture video for the batch; other files are refused", asy
   const batches = page.getByRole("group", { name: "Batches" }).getByRole("checkbox", { name: /University Entrance/ });
   for (const box of await batches.all()) await box.check();
   await page.getByRole("button", { name: "Save lecture" }).click();
-  await expect(page).toHaveURL(/\/admin\/lectures\?done=lecture_saved$/);
+  await expect(page).toHaveURL(/\/admin\/lectures(\?done=lecture_saved)?$/);
   await expect(page.getByText("Lecture saved.")).toBeVisible();
   await expect(page.getByRole("link", { name: TITLE, exact: true })).toBeVisible();
 });

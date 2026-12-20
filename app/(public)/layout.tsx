@@ -1,9 +1,11 @@
 import { AnnouncementBar } from "@/components/brand/announcement-bar";
 import { OfferRibbon } from "@/components/brand/offer-ribbon";
 import { Header } from "@/components/brand/header";
+import { HeaderAccount, MobileHeaderAccount } from "@/components/brand/header-account";
 import { Footer } from "@/components/brand/footer";
 import { WhatsAppButton } from "@/components/brand/whatsapp-button";
 import { MotionProvider } from "@/components/motion/motion";
+import { Suspense } from "react";
 import { getPublicAnnouncement } from "@/lib/content/announcements";
 import { listExamCategories } from "@/lib/content/catalog";
 import { listTestimonials } from "@/lib/content/people";
@@ -25,7 +27,10 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
       <div className="theme-public">
       <OfferRibbon />
       {announcement && <AnnouncementBar announcement={announcement} />}
-      <Header />
+      <Header
+        account={<Suspense><HeaderAccount /></Suspense>}
+        mobileAccount={<Suspense><MobileHeaderAccount /></Suspense>}
+      />
       {/* overflow-x: clip (not hidden) so content sliding in from a side never makes the page scroll sideways, and sticky still works */}
       <main id="main" className="overflow-x-clip">{children}</main>
       <Footer categories={categories} contact={contact} social={social} hasReviews={reviews.length > 0} />

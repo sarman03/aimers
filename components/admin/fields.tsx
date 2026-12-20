@@ -31,11 +31,11 @@ function Wrap({ id, label, error, hint, className, children }: Base & { id: stri
   );
 }
 
-export function TextField(p: Base & { defaultValue?: string; required?: boolean; placeholder?: string; type?: "text" | "email" | "url" }) {
+export function TextField(p: Base & { defaultValue?: string; required?: boolean; placeholder?: string; type?: "text" | "email" | "url" | "tel" | "password"; autoComplete?: string }) {
   const id = useFieldIds(p.name);
   return (
     <Wrap {...p} id={id}>
-      <input {...a11y(id, p)} type={p.type ?? "text"} defaultValue={p.defaultValue} required={p.required} placeholder={p.placeholder} className={inputClass} />
+      <input {...a11y(id, p)} type={p.type ?? "text"} defaultValue={p.defaultValue} required={p.required} placeholder={p.placeholder} autoComplete={p.autoComplete} className={inputClass} />
     </Wrap>
   );
 }

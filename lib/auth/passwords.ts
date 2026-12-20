@@ -58,6 +58,27 @@ export async function replaceTemporaryPassword(auth: Auth, userId: string, passw
   return { ok: true };
 }
 
+/**
+ * Settings: changes the password after checking the current one (the same limits as logging in), and signs out every
+ * other device.
+ */
+export async function changeOwnPassword(
+  auth: Auth,
+  user: { id: string; email: string },
+  input: { current: string; password: string },
+  ip: string,
+  keepSessionToken: string,
+): Promise<{ ok: true } | { ok: false; field: "current" | "password"; message: string }> {
+  const check = await checkPassword(auth, { email: user.email, password: input.current }, ip);
+  if (!check.ok) return { ok: false, field: "current", message: check.message === WRONG_LOGIN ? "That isn't your current password." : check.message };
+  if (input.current === input.password) return { ok: false, field: "password", message: "Choose a new password, not your current one." };
+  await savePasswordHash(auth, user.id, await hashPassword(auth, input.password));
+  const _id = new mongoose.Types.ObjectId(user.id);
+  await mongoose.connection.db!.collection("users").updateOne({ _id }, { $set: { mustChangePassword: false, updatedAt: new Date() } });
+  await mongoose.connection.db!.collection("sessions").deleteMany({ userId: { $in: [_id, user.id] } as never, token: { $ne: keepSessionToken } });
+  return { ok: true };
+}
+
 /** True when the account can log in with a password. Accounts created by an admin have none until the owner sets it. */
 export async function hasPassword(userId: string): Promise<boolean> {
   await connectDB();

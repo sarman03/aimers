@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeleteButton } from "@/components/admin/delete-button";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { Pager } from "@/components/materials/staff-materials";
 import { ButtonLink } from "@/components/ui/button";
@@ -44,7 +43,6 @@ export async function LecturesListPage({ role, base, searchParams }: { role: Rol
   const copy = COPY[role];
   return (
     <>
-      <Flash searchParams={searchParams} />
       <PageHeader title={copy.title} description={copy.description} action={<ButtonLink href={`${base}/new`}>Upload lecture</ButtonLink>} />
       <LectureFiltersForm base={base} filters={filters} subjects={options.subjects} batches={options.batches} />
       <StaffLecturesTable rows={rows} base={base} emptyText={copy.empty} />

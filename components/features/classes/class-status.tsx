@@ -27,3 +27,14 @@ export const MARK_LABELS: Record<StudentClassMark, string> = { present: "Attende
 export function AttendanceMarkChip({ mark }: { mark: StudentClassMark }) {
   return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset", MARK_STYLES[mark])}>{MARK_LABELS[mark]}</span>;
 }
+
+/** A teacher's class request: waiting for the admin, or declined. Approved classes show nothing extra. */
+export function ApprovalChip({ approval }: { approval: "pending" | "approved" | "declined" }) {
+  if (approval === "approved") return null;
+  const pending = approval === "pending";
+  return (
+    <span className={cn("inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", pending ? "bg-gold-50 text-gold-700" : "bg-red-50 text-red-800")}>
+      {pending ? "Waiting for approval" : "Not approved"}
+    </span>
+  );
+}

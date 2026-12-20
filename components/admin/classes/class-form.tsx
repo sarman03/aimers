@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { saveClassAction } from "@/app/admin/classes/actions";
-import { CheckboxGroup, DateTimeField, NumberField, SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { CheckboxField, CheckboxGroup, DateTimeField, NumberField, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
@@ -61,6 +61,7 @@ export function ClassForm({ initial, options, defaultStart }: { initial?: AdminC
         </>
       )}
       <TextArea className="sm:col-span-2" name="notes" label="Notes for students (optional)" defaultValue={initial?.notes} rows={3} error={fe.notes} />
+      <div className="sm:col-span-2"><CheckboxField name="allowClash" label="Schedule anyway, even if it overlaps another class of the same batch or teacher" /></div>
       <div className="sm:col-span-2"><SubmitButton pending={pending}>{initial ? "Save changes" : "Schedule class"}</SubmitButton></div>
     </form>
   );

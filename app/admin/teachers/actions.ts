@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { approveProfileChange, declineProfileChange } from "@/lib/account/teacher-profile";
 import { adminActor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import {
@@ -97,4 +98,31 @@ export async function setTeacherStatusAction(_prev: AdminFormState, fd: FormData
   }
   refresh();
   return { ok: true, at: Date.now(), message: status === "suspended" ? "Login suspended and signed out." : "Login reactivated." };
+}
+
+export async function approveProfileChangeAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  try {
+    await approveProfileChange(String(fd.get("id")), actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  updateTag(CACHE_TAGS.people);
+  redirect(`${backTo(fd)}?done=profile_approved`);
+}
+
+export async function declineProfileChangeAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  try {
+    await declineProfileChange(String(fd.get("id")), String(fd.get("reason") ?? "").trim().slice(0, 300), actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  redirect(`${backTo(fd)}?done=profile_declined`);
+}
+
+/** The teacher's admin page the approval forms sit on. */
+function backTo(fd: FormData): string {
+  const page = String(fd.get("page") ?? "");
+  return /^\/admin\/teachers\/[a-f0-9]{24}$/.test(page) ? page : "/admin/teachers";
 }

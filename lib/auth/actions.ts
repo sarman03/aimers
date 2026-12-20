@@ -9,7 +9,8 @@ import { clientIp, getAuth, THROTTLE_MESSAGES, type Auth } from "./auth";
 import { registerStudent, requestOtp, resetPassword, signInWithPassword, verifyOtp } from "./flows";
 import { confirmGuardianConsent } from "./guardian-consent";
 import { passwordSchema } from "./password-rules";
-import { checkPassword, hashPassword, replaceTemporaryPassword } from "./passwords";
+import type { AdminFormState } from "@/lib/admin/form-data";
+import { changeOwnPassword, checkPassword, hashPassword, replaceTemporaryPassword } from "./passwords";
 import { registrationSchema } from "./registration-schema";
 import { dashboardPathFor, safeNextPath, type Role } from "./roles";
 import { getCurrentUser } from "./session";
@@ -162,4 +163,20 @@ export async function confirmConsent(_prev: { done: boolean; error?: string }, f
   const token = String(fd.get("token") ?? "");
   const ok = await confirmGuardianConsent(token, { ip: clientIp(await requestHeaders()) });
   return ok ? { done: true } : { done: false, error: "This link has expired or was already used." };
+}
+
+/** Settings: change the password, after the current one is checked. Other devices are signed out. */
+export async function changePasswordAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Your session has ended. Please log in again." };
+  const password = passwordSchema.safeParse(fd.get("password"));
+  if (!password.success) return { error: "Please correct the highlighted fields.", fieldErrors: { password: password.error.issues[0].message } };
+  if (password.data !== fd.get("confirm")) return { error: "Please correct the highlighted fields.", fieldErrors: { confirm: "The two passwords don't match." } };
+  const auth = await getAuth();
+  const h = await requestHeaders();
+  const session = await auth.api.getSession({ headers: h });
+  if (!session) return { error: "Your session has ended. Please log in again." };
+  const res = await changeOwnPassword(auth, user, { current: String(fd.get("current") ?? ""), password: password.data }, clientIp(h), session.session.token);
+  if (!res.ok) return { error: "Please correct the highlighted fields.", fieldErrors: { [res.field]: res.message } };
+  return { ok: true, at: Date.now(), message: "Password changed. Other devices have been signed out." };
 }

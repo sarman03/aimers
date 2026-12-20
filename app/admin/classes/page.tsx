@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { Table, Td, Th } from "@/components/admin/table";
-import { ClassStatus } from "@/components/features/classes/class-status";
+import { ApprovalChip, ClassStatus } from "@/components/features/classes/class-status";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listClassesAdmin } from "@/lib/admin/classes/classes";
+import { countPendingClasses, listClassesAdmin } from "@/lib/admin/classes/classes";
 import { requireRole } from "@/lib/auth/session";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -17,13 +16,17 @@ export default async function ClassesPage({ searchParams }: PageProps<"/admin/cl
   const sp = await searchParams;
   const when = sp.when === "past" ? "past" : "upcoming";
   const page = Number(sp.page ?? 1) || 1;
-  const { rows, total, pageSize } = await listClassesAdmin({ when, page });
+  const [{ rows, total, pageSize }, waiting] = await Promise.all([listClassesAdmin({ when, page }), countPendingClasses()]);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const href = (w: string, p = 1) => `/admin/classes?when=${w}${p > 1 ? `&page=${p}` : ""}`;
   return (
     <>
-      <Flash searchParams={searchParams} />
       <PageHeader title="Live classes" description="Google Meet classes for your batches. Only enrolled students can open the link, from 15 minutes before the start." action={<ButtonLink href="/admin/classes/new">Schedule class</ButtonLink>} />
+      {waiting > 0 && (
+        <p role="status" className="mb-6 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-semibold text-navy-900">
+          {waiting === 1 ? "1 class from a teacher is" : `${waiting} classes from teachers are`} waiting for your approval. Look for &ldquo;Waiting for approval&rdquo; below.
+        </p>
+      )}
       <nav aria-label="Class list" className="mb-6 flex flex-wrap gap-2">
         {(["upcoming", "past"] as const).map((w) => (
           <Link
@@ -48,8 +51,11 @@ export default async function ClassesPage({ searchParams }: PageProps<"/admin/cl
                 <span className="block text-xs text-slate-600">{[c.subject, c.chapter, c.topic].filter(Boolean).join(" › ")}</span>
               </Td>
               <Td>{c.batches.map((b) => b.label).join(", ")}</Td>
-              <Td>{c.teacher || <span className="text-slate-500">—</span>}</Td>
-              <Td><ClassStatus status={c.displayStatus} /></Td>
+              <Td>
+                {c.teacher || <span className="text-slate-500">—</span>}
+                {c.requestedBy && <span className="block text-xs text-slate-600">Scheduled by {c.requestedBy}</span>}
+              </Td>
+              <Td>{c.approval === "approved" || c.displayStatus === "cancelled" ? <ClassStatus status={c.displayStatus} /> : <ApprovalChip approval={c.approval} />}</Td>
             </tr>
           ))}
         </Table>

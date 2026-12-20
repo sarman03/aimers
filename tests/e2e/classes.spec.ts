@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { confirmDialog } from "./helpers/confirm";
 import { E2E_PASSWORD, firstLogin } from "./helpers/login";
 import { latestEmail, runScheduler } from "./helpers/outbox";
 
@@ -34,7 +35,6 @@ async function login(browser: Browser, email: string, next: string): Promise<Pag
 test.beforeAll(async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "desktop only: shared accounts");
   admin = await login(browser, ADMIN, "/admin/teachers/new");
-  admin.on("dialog", (d) => d.accept());
 });
 test.afterAll(async () => {
   await admin?.close();
@@ -46,7 +46,7 @@ test("admin creates a teacher and assigns a batch", async () => {
   await admin.getByLabel("Full name", { exact: true }).fill(`Tara ${stamp}`);
   await admin.getByLabel("Login email (optional)").fill(TEACHER);
   await admin.getByRole("button", { name: "Create teacher" }).click();
-  await expect(admin).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}\?done=teacher_created$/);
+  await expect(admin).toHaveURL(/\/admin\/teachers\/[a-f0-9]{24}(\?done=teacher_created)?$/);
   await expect(admin.getByText("We've emailed them a temporary password to log in.")).toBeVisible();
   const batch = admin.getByLabel("Batch", { exact: true });
   const label = (await batch.locator("option", { hasText: "University Entrance" }).first().textContent())!.trim();
@@ -68,7 +68,11 @@ test("admin schedules a class starting in 5 minutes", async () => {
   await expect(admin.getByText(/A Google Meet link looks like/)).toBeVisible();
   await admin.getByLabel("Meeting link").fill(MEET);
   await admin.getByRole("button", { name: "Schedule class" }).click();
-  await expect(admin).toHaveURL(/\/admin\/classes\/[a-f0-9]{24}\?done=created$/);
+  // The seeded class in progress is in the same batch: the admin is warned and may keep both.
+  await expect(admin.getByText(/already has "Plant cells live"/)).toBeVisible();
+  await admin.getByText("Schedule anyway, even if it overlaps", { exact: false }).click();
+  await admin.getByRole("button", { name: "Schedule class" }).click();
+  await expect(admin).toHaveURL(/\/admin\/classes\/[a-f0-9]{24}(\?done=created)?$/);
   classUrl = new URL(admin.url()).pathname;
 });
 
@@ -90,6 +94,7 @@ test("cancelling tells the student and closes the join link", async () => {
   await admin.getByLabel("Reason (optional, shown to students)").nth(1).fill("Public holiday");
   const since = new Date(Date.now() - 1000);
   await admin.getByRole("button", { name: "Cancel class" }).click();
+  await confirmDialog(admin, "Cancel class");
   await expect(admin.getByText(/^Class cancelled\. Students in its batches/)).toBeVisible();
   await runScheduler(admin.request); // class-change emails are queued and leave on the next tick
   expect((await latestEmail(admin.request, STUDENT, since)).subject).toBe(`Class cancelled: ${TITLE}`);
@@ -135,6 +140,58 @@ test("the assigned teacher sees the batch and the class, and takes attendance", 
   await expect(student.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
   await expect(student.getByText("Attended late")).toBeVisible();
   await expect(student.getByText("Your attendance: 100%.")).toBeVisible();
+});
+
+test("the teacher schedules a class; students see it once the admin approves", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const mine = `Root hairs ${stamp}`;
+  const since = new Date();
+  const page = await login(browser, TEACHER, "/teacher/classes");
+  await expect(page.getByRole("heading", { level: 1, name: "Class schedule", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Schedule class", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Schedule a class", exact: true })).toBeVisible();
+  await page.getByLabel("Class title").fill(mine);
+  await page.getByRole("group", { name: "Batches" }).getByRole("checkbox").first().check();
+  await page.getByLabel("Subject", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Meeting link").fill(MEET);
+  const when = ist(3 * 86_400_000);
+  await page.getByLabel("Starts at").fill(when);
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  await expect(page).toHaveURL(/\/teacher\/classes\/[a-f0-9]{24}(\?done=class_requested)?$/);
+  await expect(page.getByText("Sent to the admin for approval.", { exact: false })).toBeVisible();
+  const id = new URL(page.url()).pathname.split("/").pop();
+
+  // Not shown to students yet.
+  await student.goto("/student/classes");
+  await expect(student.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
+  await expect(student.getByRole("heading", { name: mine })).toHaveCount(0);
+
+  await admin.goto("/admin/classes");
+  await expect(admin.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
+  await expect(admin.getByText(/waiting for your approval/i).first()).toBeVisible();
+  await admin.goto(`/admin/classes/${id}`);
+  await expect(admin.getByText(/Scheduled by Tara/)).toBeVisible();
+  await admin.getByRole("button", { name: "Approve class" }).click();
+  await expect(admin.getByText(/^Approved. Students in its batches can see it now/)).toBeVisible();
+
+  await student.goto("/student/classes");
+  await expect(student.getByRole("heading", { level: 1, name: "Live classes", exact: true })).toBeVisible();
+  await expect(student.getByRole("heading", { name: mine })).toBeVisible();
+
+  await runScheduler(page.request);
+  expect((await latestEmail(page.request, TEACHER, since)).subject).toMatch(/approved/i);
+
+  // A second class at the same time for the same batch is refused.
+  await page.goto("/teacher/classes/new");
+  await expect(page.getByRole("heading", { level: 1, name: "Schedule a class", exact: true })).toBeVisible();
+  await page.getByLabel("Class title").fill(`${mine} again`);
+  await page.getByRole("group", { name: "Batches" }).getByRole("checkbox").first().check();
+  await page.getByLabel("Subject", { exact: true }).selectOption({ index: 1 });
+  await page.getByLabel("Meeting link").fill(MEET);
+  await page.getByLabel("Starts at").fill(when);
+  await page.getByRole("button", { name: "Send for approval" }).click();
+  await expect(page.getByText(new RegExp(`already has "${mine}"`))).toBeVisible();
+  await page.close();
 });
 
 test("signed-out visitors can't open a class", async ({ request }) => {

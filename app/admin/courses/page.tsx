@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Flash } from "@/components/admin/flash";
 import { PageHeader } from "@/components/admin/page-header";
 import { StatusPill, Table, Td, Th } from "@/components/admin/table";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import { formatINR } from "@/lib/format";
 
 export const instant = false;
 
-export default async function CoursesAdminPage({ searchParams }: PageProps<"/admin/courses">) {
+export default async function CoursesAdminPage() {
   await requireRole(["admin"], "/admin/courses");
   const rows = await listCoursesAdmin();
   return (
@@ -20,7 +19,6 @@ export default async function CoursesAdminPage({ searchParams }: PageProps<"/adm
         description="Prices are for your records and are not shown on the website. Students enrol through WhatsApp."
         action={<ButtonLink href="/admin/courses/new"><Plus className="h-4 w-4" aria-hidden /> New course</ButtonLink>}
       />
-      <Flash searchParams={searchParams} />
       <Table caption="Courses" head={<><Th>Course</Th><Th>Exam</Th><Th>Price</Th><Th>Batches</Th><Th>Status</Th></>}>
         {rows.map((c) => (
           <tr key={c.id}>

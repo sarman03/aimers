@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormAlert } from "@/components/admin/form-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
@@ -22,6 +22,19 @@ export function BankPicker({ action, testId, sections, section, rows, inTest }: 
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const toggle = (id: string, on: boolean) => setPicked((p) => { const n = new Set(p); if (on) n.add(id); else n.delete(id); return n; });
   const allOn = free.length > 0 && free.every((r) => picked.has(r.id));
+  // Boxes ticked before the page had finished loading changed nothing here: count them now.
+  useEffect(() => {
+    const form = formProps.ref.current;
+    if (!form) return;
+    const ids = form.querySelector<HTMLInputElement>("input[data-tick-all]")?.checked
+      ? free.map((r) => r.id)
+      : [...form.querySelectorAll<HTMLInputElement>("input[name=questionId]:checked:not(:disabled)")].map((i) => i.value);
+    // The ticks live only in the page, outside React, until this first read.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (ids.length) setPicked(new Set(ids));
+    // Only once, when the picker first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <form {...formProps} onSubmit={(e) => { formProps.onSubmit(e); setPicked(new Set()); }} className="grid gap-4">
       <input type="hidden" name="id" value={testId} />
@@ -34,7 +47,7 @@ export function BankPicker({ action, testId, sections, section, rows, inTest }: 
           </select>
         </div>
         <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-navy-900">
-          <input type="checkbox" checked={allOn} disabled={free.length === 0} onChange={(e) => setPicked(e.target.checked ? new Set(free.map((r) => r.id)) : new Set())} className="h-5 w-5 accent-navy-900" />
+          <input type="checkbox" data-tick-all checked={allOn} disabled={free.length === 0} onChange={(e) => setPicked(e.target.checked ? new Set(free.map((r) => r.id)) : new Set())} className="h-5 w-5 accent-navy-900" />
           Tick all on this page
         </label>
         <div className="ml-auto"><SubmitButton pending={pending}>{picked.size ? `Add ${picked.size} selected` : "Add selected"}</SubmitButton></div>

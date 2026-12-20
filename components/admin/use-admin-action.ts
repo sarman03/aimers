@@ -35,11 +35,21 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
   // clear its fields so "New category" starts empty next time; an unsubmitted draft is kept.
   useLayoutEffect(() => {
     const form = ref.current;
+    // Ready: from now on this form's submits are handled here (components/ui/early-submit.tsx held any earlier one).
+    form?.setAttribute("data-ready", "");
     return () => {
       if (submitted.current) form?.reset();
       submitted.current = false;
       clicked.current?.removeAttribute("data-busy");
     };
+  }, []);
+  // Send a Save that was clicked before the page had loaded. useEffect runs after React is listening for submits.
+  useEffect(() => {
+    const queue = (window as { __earlySubmits?: { form: HTMLFormElement; submitter: HTMLElement | null }[] }).__earlySubmits;
+    const i = queue?.findIndex((q) => q.form === ref.current) ?? -1;
+    if (!queue || i < 0) return;
+    const [{ form, submitter }] = queue.splice(i, 1);
+    form.requestSubmit(submitter?.isConnected && submitter.matches("button, input[type=submit], input[type=image]") ? submitter : undefined);
   }, []);
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -51,5 +61,5 @@ export function useAdminAction(action: Action, opts: { resetOnSuccess?: boolean 
     button?.setAttribute("data-busy", "");
     startTransition(() => dispatch(fd));
   };
-  return { state, pending, fe: state.fieldErrors ?? {}, formProps: { ref, onSubmit } };
+  return { state, pending, fe: state.fieldErrors ?? {}, formProps: { ref, onSubmit, "data-early-submit": "" } };
 }

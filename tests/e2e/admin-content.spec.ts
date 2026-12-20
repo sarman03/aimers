@@ -114,6 +114,23 @@ test("a testimonial cannot be published without consent", async () => {
   await expect(page.getByRole("figure").filter({ hasText: `Harpreet ${stamp}` })).toBeVisible();
 });
 
+test("Save clicked before the page has finished loading still saves", async () => {
+  await page.goto("/admin/website/testimonials");
+  const edit = await page.getByRole("link", { name: new RegExp(`Harpreet ${stamp}`) }).getAttribute("href");
+  // Hold the page's scripts back, so the click lands before the form is ready, as on a slow phone connection.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(edit!, { waitUntil: "commit" });
+  setTimeout(release, 1500); // the click may itself start a page load that needs the scripts
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page).toHaveURL(/\/admin\/website\/testimonials\?done=saved$/);
+  await page.unroute("**/_next/static/chunks/**");
+});
+
 test("a website announcement shows in the notice bar until deleted", async () => {
   const title = `Notice ${stamp}: weekend batch starts soon`;
   const label = `Details ${stamp}`;

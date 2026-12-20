@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Instrument_Sans, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { EarlySubmitScript } from "@/components/ui/early-submit";
 import { NavigationFeedback } from "@/components/ui/navigation-feedback";
 import { OG_IMAGE, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${jakarta.variable} ${bricolage.variable} ${instrument.variable}`}>
       <body>
+        <EarlySubmitScript />
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-gold-500 focus:px-4 focus:py-2 focus:text-navy-950"

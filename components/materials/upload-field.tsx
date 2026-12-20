@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, X } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatFileSize } from "@/lib/materials/labels";
 
 const MAX = 50 * 1024 * 1024;
@@ -73,6 +73,14 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
     };
     req.send(file);
   }
+
+  // A file chosen before the page had finished loading fired no change event here: start it now.
+  useEffect(() => {
+    const file = input.current?.files?.[0];
+    if (file) void start(file);
+    // Only once, when the field first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const message = up.phase === "error" ? up.message : error;
   const describedBy = [`${id}-hint`, message ? `${id}-error` : ""].filter(Boolean).join(" ");

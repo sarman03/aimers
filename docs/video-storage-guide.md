@@ -73,10 +73,48 @@ These assume 300 to 600 MB per one-hour lecture. The free 10 GB is already taken
 - Storage is charged **every month** for as long as the videos are kept.
 - Part of a GB counts as a full GB.
 
+### Estimates in rupees, if recordings are never deleted
+
+The cost does **not** compound. Each month you pay for everything stored at that time, and the first 10 GB is free **every** month. The bill grows only because the number of recordings grows. If you stop adding videos, it stays the same.
+
+These use the 2027 price ($0.0185) and ₹100 per dollar, so **1 GB costs about ₹1.85 a month**. The dollar was about ₹96 in September 2026, so this is rounded up.
+
+**Example, adding 10 GB every month:**
+
+| Month | Total stored | Paid for | Bill that month |
+|---|---|---|---|
+| 1 | 10 GB | 0 GB | ₹0 |
+| 2 | 20 GB | 10 GB | about ₹18.50 |
+| 3 | 30 GB | 20 GB | about ₹37 |
+
+**Over a longer time (the bill for that one month):**
+
+| After | Adding 10 GB a month (about 20 hours of video) | Adding 40 GB a month (about 80 hours of video) |
+|---|---|---|
+| 1 month | ₹0 | ₹56 |
+| 6 months | ₹93 | ₹426 |
+| 1 year | ₹204 | ₹870 |
+| 2 years | ₹426 | ₹1,758 |
+| 3 years | ₹648 | ₹2,646 |
+
+**Total paid over each whole year:**
+
+| Year | Adding 10 GB a month | Adding 40 GB a month |
+|---|---|---|
+| First | about ₹1,220 | about ₹5,550 |
+| Second | about ₹3,890 | about ₹16,210 |
+| Third | about ₹6,550 | about ₹26,860 |
+
+- The hours assume about 500 MB per hour of video at 720p. 1080p files are larger and cost more.
+- Tax and bank fees are not included. If 18% GST is added, ₹204 becomes about ₹240.
+- Students watching is still free, however many watch.
+
+**To work out any month:** (total GB stored − 10) × ₹1.85
+
 ### Keeping the cost down
 
 - Record at 720p.
-- Delete old lectures from the website's Recorded lectures page. This also deletes the video file.
+- You can keep every recording. If you ever want to remove one, delete it from the website's Recorded lectures page, which also deletes the video file.
 - After a video finishes uploading, always save the lecture. If you leave without saving, the file stays in storage and still takes up space.
 - Set a budget alert (step 7).
 
@@ -198,3 +236,4 @@ This only sends an email. It doesn't stop the charges.
 - [R2 CORS policy](https://developers.cloudflare.com/r2/buckets/cors/)
 - [Bucket location](https://developers.cloudflare.com/r2/reference/data-location/)
 - [Budget alerts](https://developers.cloudflare.com/billing/manage/budget-alerts/)
+- [Rupee rate, September 2026 (Deccan Herald)](https://www.deccanherald.com/business/rupee-closes-unchanged-at-9589-against-us-dollar-4150798)

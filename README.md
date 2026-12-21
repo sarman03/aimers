@@ -114,7 +114,7 @@ Admins (`/admin/lectures`) and teachers (`/teacher/lectures`) upload lecture vid
 - **Uploads** go straight from the browser to storage, like PDFs, through a one-hour upload link. The server checks the file's first bytes before saving.
 - **Playback:** the player asks `/api/lectures/<id>/play` for a link that works for 4 hours, and fetches a fresh one if it expires mid-lecture. Students get 1× to 2× speed, resume where they stopped, and a Continue watching panel. A lecture counts as watched at 90%. The student's email floats over the video as a watermark, and the download button and right-click menu are turned off. None of this is DRM: a determined student can still screen-record. The watermark does not show in the browser's native full screen.
 - **Watch progress** is saved every minute while playing, on pause, and when the tab is hidden. The admin and teacher list shows how many students have watched each lecture.
-- **Cost:** R2 has no download fees. Storage is free up to 10 GB, then about $0.015 per GB a month (about 100 one-hour lectures is 30 to 60 GB, so a dollar or less a month).
+- **Cost:** R2 has no download fees. Storage is free up to 10 GB, then $0.015 per GB a month, rising to $0.0185 in 2027 (about 100 one-hour lectures is 30 to 60 GB, so under a dollar a month). Limits, costs and step-by-step R2 setup: [docs/video-storage-guide.md](docs/video-storage-guide.md).
 
 ## Question bank
 Admins (`/admin/questions`) and teachers (`/teacher/questions`) write multiple-choice questions: 2 to 6 options with one correct answer, an optional explanation, images on the question and on each option, a subject (plus optional exam, chapter and topic), a difficulty, and default marks and negative marks.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dashboardPathFor, isRole, safeNextPath } from "@/lib/auth/roles";
-import { ageOn, isMinor, needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
+import { ageOn, todayInIndia } from "@/lib/auth/age";
 
 describe("roles", () => {
   it("maps roles to dashboards", () => {
@@ -30,14 +30,5 @@ describe("age", () => {
   it("counts birthdays exactly", () => {
     expect(ageOn("2008-12-17", "2026-12-16")).toBe(17);
     expect(ageOn("2008-12-16", "2026-12-16")).toBe(18);
-  });
-  it("decides minors and guardian consent", () => {
-    expect(isMinor("2010-01-01", "2026-12-16")).toBe(true);
-    expect(isMinor("2000-01-01", "2026-12-16")).toBe(false);
-    expect(isMinor(null, "2026-12-16")).toBe(false);
-    const minor = { role: "student", dateOfBirth: "2010-01-01", guardianConsentAt: null };
-    expect(needsGuardianConsent(minor, "2026-12-16")).toBe(true);
-    expect(needsGuardianConsent({ ...minor, guardianConsentAt: new Date() }, "2026-12-16")).toBe(false);
-    expect(needsGuardianConsent({ ...minor, role: "teacher" }, "2026-12-16")).toBe(false);
   });
 });

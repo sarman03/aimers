@@ -7,7 +7,6 @@ import { listExamCategories } from "@/lib/content/catalog";
 import { todayInIndia } from "./age";
 import { clientIp, getAuth, THROTTLE_MESSAGES, type Auth } from "./auth";
 import { registerStudent, requestOtp, resetPassword, signInWithPassword, verifyOtp } from "./flows";
-import { confirmGuardianConsent } from "./guardian-consent";
 import { passwordSchema } from "./password-rules";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import { changeOwnPassword, checkPassword, hashPassword, replaceTemporaryPassword } from "./passwords";
@@ -157,12 +156,6 @@ export async function signOut(): Promise<void> {
   const auth = await getAuth();
   await auth.api.signOut({ headers: await requestHeaders() });
   redirect("/");
-}
-
-export async function confirmConsent(_prev: { done: boolean; error?: string }, fd: FormData): Promise<{ done: boolean; error?: string }> {
-  const token = String(fd.get("token") ?? "");
-  const ok = await confirmGuardianConsent(token, { ip: clientIp(await requestHeaders()) });
-  return ok ? { done: true } : { done: false, error: "This link has expired or was already used." };
 }
 
 /** Settings: change the password, after the current one is checked. Other devices are signed out. */

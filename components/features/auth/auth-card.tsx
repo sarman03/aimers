@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const INCLUDED = ["Live classes on Google Meet", "Chapter-wise and full-length tests", "Results and analysis straight after each test", "Study material to read and download"];
 
 /**
- * Login, register and guardian consent: a dark panel about what students get beside the white form card. On phones
+ * Login and register: a dark panel about what students get beside the white form card. On phones
  * the panel shrinks to a short line above the form.
  */
 export function AuthCard({ title, subtitle, children, wide = false }: { title: string; subtitle: ReactNode; children?: ReactNode; wide?: boolean }) {

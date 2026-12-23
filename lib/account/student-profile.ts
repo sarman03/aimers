@@ -9,7 +9,7 @@ import { connectDB } from "@/lib/db/connect";
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const optional = (max: number, label: string) => z.preprocess(blank, z.string().trim().max(max, `${label} is too long`).optional()).transform((v) => v ?? "");
 
-/** What a student may change themselves. Email, date of birth and guardian are fixed (they decide sign-in and consent). */
+/** What a student may change themselves. Email and date of birth are fixed. */
 export function studentProfileSchema(opts: { examSlugs: string[]; today: string }) {
   const year = Number(opts.today.slice(0, 4));
   return z.object({
@@ -30,7 +30,7 @@ export function studentProfileSchema(opts: { examSlugs: string[]; today: string 
 }
 export type StudentProfileInput = z.output<ReturnType<typeof studentProfileSchema>>;
 
-export type StudentProfile = StudentProfileInput & { email: string; image: string | null; dateOfBirth: string; guardianName: string; guardianEmail: string };
+export type StudentProfile = StudentProfileInput & { email: string; image: string | null; dateOfBirth: string };
 
 const users = () => mongoose.connection.db!.collection("users");
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -43,7 +43,7 @@ export async function getStudentProfile(userId: string): Promise<StudentProfile>
     name: str(u.name), email: str(u.email), image: str(u.image) || null, mobile: str(u.mobile), address: str(u.address), city: str(u.city),
     state: str(u.state), pincode: str(u.pincode), qualification: (str(u.qualification) || "Other") as StudentProfileInput["qualification"],
     targetExam: str(u.targetExam), targetYear: Number(u.targetYear) || 0, coursePreference: str(u.coursePreference),
-    dateOfBirth: str(u.dateOfBirth), guardianName: str(u.guardianName), guardianEmail: str(u.guardianEmail),
+    dateOfBirth: str(u.dateOfBirth),
   };
 }
 

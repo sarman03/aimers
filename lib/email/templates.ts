@@ -16,20 +16,6 @@ export function otpEmail(otp: string): Template {
   });
 }
 
-export function guardianConsentEmail(args: { guardianName: string; studentName: string; link: string }): Template {
-  return renderEmail({
-    subject: `Please confirm ${args.studentName}'s Aimers account`,
-    preview: `${args.studentName} is under 18, so we need your consent.`,
-    heading: "We need your consent",
-    greeting: dear(args.guardianName),
-    paragraphs: [
-      [{ b: args.studentName }, " has registered on Aimers and gave your email as their parent or guardian. Because they are under 18, we need your consent before they can buy a course."],
-    ],
-    button: { href: args.link, label: "Review and confirm" },
-    after: ["The link is valid for 7 days."],
-  });
-}
-
 export function paymentConfirmationEmail(args: {
   studentName: string;
   courseTitle: string;
@@ -167,7 +153,7 @@ export function teacherWelcomeEmail(args: { teacherName: string; email: string; 
 }
 
 /** To the team: a student pressed "Enrol on WhatsApp". */
-export function enrolmentRequestAlert(args: { studentName: string; mobile: string; email: string; city: string; courseTitle: string; needsConsent: boolean; link: string }): Template {
+export function enrolmentRequestAlert(args: { studentName: string; mobile: string; email: string; city: string; courseTitle: string; link: string }): Template {
   return renderEmail({
     subject: `New enrolment request: ${args.studentName}, ${args.courseTitle}`,
     preview: `${args.studentName} wants to enrol.`,
@@ -175,7 +161,6 @@ export function enrolmentRequestAlert(args: { studentName: string; mobile: strin
     audience: "team",
     paragraphs: [
       [{ b: args.studentName }, " pressed \"Enrol on WhatsApp\". If their message hasn't arrived, you can contact them with these details."],
-      ...(args.needsConsent ? [[{ b: "Under 18: " }, "a parent or guardian has not given consent yet."]] : []),
     ],
     details: [["Course", args.courseTitle], ["Mobile", args.mobile], ["Email", args.email], ["City", args.city]],
     button: { href: args.link, label: "Open enrolment requests" },

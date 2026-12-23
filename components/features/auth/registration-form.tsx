@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
-import { isMinor, todayInIndia } from "@/lib/auth/age";
 import { QUALIFICATIONS } from "@/lib/auth/registration-schema";
 import { PASSWORD_MIN } from "@/lib/auth/password-rules";
 import { CodeStep } from "./code-step";
@@ -40,7 +39,6 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
   const [dob, setDob] = useState("");
   const [restart, setRestart] = useState(false);
   const fe = state.fieldErrors ?? {};
-  const minor = dob ? isMinor(dob, todayInIndia()) : false;
 
   if (state.step === "code" && state.email && !restart) {
     return (
@@ -96,17 +94,6 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
         </select>
       </Field>
       <Field label="Course preference (optional)" name="coursePreference" error={fe.coursePreference}><input {...a("coursePreference")} className={inputClass} /></Field>
-
-      {minor && (
-        <fieldset className="grid gap-4 rounded-2xl border border-gold-300 bg-gold-50 p-4 sm:col-span-2 sm:grid-cols-2">
-          <legend className="px-1 text-sm font-bold text-navy-900">Parent or guardian (required for students under 18)</legend>
-          <p className="text-sm text-slate-700 sm:col-span-2">
-            We&apos;ll email them a link to confirm your account. You can browse and use free content now; buying a course needs their confirmation.
-          </p>
-          <Field label="Parent or guardian's name" name="guardianName" error={fe.guardianName}><input {...a("guardianName")} required className={inputClass} /></Field>
-          <Field label="Parent or guardian's email" name="guardianEmail" error={fe.guardianEmail}><input {...a("guardianEmail")} type="email" required className={inputClass} /></Field>
-        </fieldset>
-      )}
 
       <div className="sm:col-span-2">
         <label className="flex items-start gap-3">

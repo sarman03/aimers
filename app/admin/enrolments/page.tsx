@@ -69,9 +69,6 @@ export default async function EnrolmentRequestsPage({ searchParams }: PageProps<
                 )}
                 {r.student.email && <a href={`mailto:${r.student.email}`} className={linkClass}><Mail className="h-4 w-4" aria-hidden /> {r.student.email}</a>}
               </div>
-              {r.student.needsConsent && (
-                <p className="mt-2 rounded-xl border border-gold-300 bg-gold-50 p-3 text-sm text-navy-900"><strong>Under 18:</strong> parent or guardian hasn&rsquo;t confirmed yet. Get their confirmation before giving access.</p>
-              )}
               {r.status !== "activated" && r.student.email && (
                 <div className="mt-4 flex flex-wrap items-start gap-2">
                   <ButtonLink href={`/admin/payments/new?email=${encodeURIComponent(r.student.email)}&course=${r.course.id}`}>Activate access</ButtonLink>

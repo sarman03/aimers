@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import { ResultsTable } from "@/components/reports/results-table";
 import { pct } from "@/components/reports/area-table";
 import { studentPerformance } from "@/lib/reports/student";
-import { recordConsentAction, setStudentStatusAction } from "../actions";
+import { setStudentStatusAction } from "../actions";
 
 export const instant = false;
 
@@ -67,24 +67,6 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
         {details.map(([k, v]) => (
           <div key={k}><dt className="text-sm text-slate-600">{k}</dt><dd className="font-semibold text-navy-900 [overflow-wrap:anywhere]">{v}</dd></div>
         ))}
-        {(s.guardianName || s.guardianEmail) && (
-          <div className="sm:col-span-2 lg:col-span-3">
-            <dt className="text-sm text-slate-600">Parent or guardian</dt>
-            <dd className="font-semibold text-navy-900 [overflow-wrap:anywhere]">
-              {s.guardianName} {s.guardianEmail && <span className="font-normal">({s.guardianEmail})</span>}
-              <span className="mt-1 block text-sm font-normal">
-                {s.guardianConsentAt ? `Consent given on ${formatDate(s.guardianConsentAt)}.` : s.needsConsent ? "Consent not given yet. Get it before giving access." : "Consent not needed (18 or over)."}
-              </span>
-            </dd>
-            {s.needsConsent && (
-              <div className="mt-2">
-                <ActionButton action={recordConsentAction} fields={{ id: s.id }} confirmText="Record that the guardian has given consent (for example by phone or in person)?">
-                  Record guardian consent
-                </ActionButton>
-              </div>
-            )}
-          </div>
-        )}
       </dl>
 
       <section aria-labelledby="enrolments" className="mt-10">

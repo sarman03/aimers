@@ -62,18 +62,18 @@ describe("enrolment requests", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ to: "team@x.com", subject: "New enrolment request: Asha Rani, PAU CET & BSET Course 2027" });
     expect(sent[0].text).toMatch(/Mobile: 9812345678[\s\S]*admin\/enrolments/);
-    expect(sent[0].text).toContain("Under 18");
+    expect(sent[0].text).not.toContain("Under 18");
     await markRequestsActivated(studentId, [courseId]);
     await recordEnrolmentRequest(studentId, courseId);
     expect(await EmailQueue.countDocuments({ kind: "team_enrolment" })).toBe(2);
   });
 
-  it("lists requests for admins with a guardian reminder, and dismisses them", async () => {
+  it("lists requests for admins and dismisses them", async () => {
     const { studentId, courseId } = await setup();
     await recordEnrolmentRequest(studentId, courseId);
     const { rows, counts } = await listRequestsAdmin({ status: "new" });
     expect(counts).toEqual({ new: 1, activated: 0, dismissed: 0 });
-    expect(rows[0]).toMatchObject({ course: { title: "PAU CET & BSET Course 2027" }, student: { name: "Asha Rani", mobile: "9812345678", needsConsent: true } });
+    expect(rows[0]).toMatchObject({ course: { title: "PAU CET & BSET Course 2027" }, student: { name: "Asha Rani", mobile: "9812345678" } });
     await setRequestStatus(rows[0].id, "dismissed", actor);
     expect((await listRequestsAdmin({ status: "dismissed" })).total).toBe(1);
     await expect(setRequestStatus("nope", "new", actor)).rejects.toThrow();

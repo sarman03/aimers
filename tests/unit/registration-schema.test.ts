@@ -16,7 +16,6 @@ describe("registrationSchema", () => {
     expect(r.email).toBe("asha@example.com");
     expect(r.mobile).toBe("9876543210");
     expect(r.targetYear).toBe(2027);
-    expect(r.guardianName).toBeUndefined();
   });
 
   it("requires terms, a known exam and a valid Indian mobile", () => {
@@ -32,12 +31,8 @@ describe("registrationSchema", () => {
     expect(schema.parse({ ...adult, password: " Asha pass " }).password).toBe(" Asha pass ");
   });
 
-  it("requires guardian details for under-18s, different from the student's email", () => {
-    const minor = { ...adult, dateOfBirth: "2010-01-01" };
-    expect(fieldsOf(schema.safeParse(minor))).toEqual(expect.arrayContaining(["guardianName", "guardianEmail"]));
-    const same = schema.safeParse({ ...minor, guardianName: "Mum", guardianEmail: "asha@example.com" });
-    expect(fieldsOf(same)).toContain("guardianEmail");
-    expect(schema.parse({ ...minor, guardianName: "Mum", guardianEmail: "mum@example.com" }).guardianEmail).toBe("mum@example.com");
+  it("accepts under-18s with no extra details", () => {
+    expect(schema.safeParse({ ...adult, dateOfBirth: "2010-01-01" }).success).toBe(true);
   });
 
   it("rejects impossible birth dates and past target years", () => {

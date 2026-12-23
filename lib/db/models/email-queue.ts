@@ -4,7 +4,7 @@ export const EMAIL_KINDS = ["welcome", "class_change", "test_published", "expiry
 export type EmailKind = (typeof EMAIL_KINDS)[number];
 
 /**
- * Bulk email waiting to go out under the daily Gmail cap (lib/email/queue.ts). OTP, payment and guardian emails are
+ * Bulk email waiting to go out under the daily Gmail cap (lib/email/queue.ts). OTP and payment emails are
  * sent straight away and never pass through here.
  */
 const schema = new Schema(

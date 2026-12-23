@@ -71,12 +71,12 @@ describe("auth flows", () => {
     expect(await requestOtp(auth, input.email, h())).toEqual({ ok: false, message: "Please wait a minute before asking for another code." });
   });
 
-  it("emails the guardian after a minor verifies", async () => {
+  it("signs in a student under 18 like anyone else, with no extra email", async () => {
     const { auth, sent } = makeTestAuth();
-    await registerStudent(auth, { ...input, email: "kid@x.com", dateOfBirth: "2010-01-01", guardianName: "Mum", guardianEmail: "mum@x.com" });
+    await registerStudent(auth, { ...input, email: "kid@x.com", dateOfBirth: "2010-01-01" });
     await requestOtp(auth, "kid@x.com", h());
-    await verifyOtp(auth, { email: "kid@x.com", otp: sent[0].otp }, h());
-    expect(await DevEmail.countDocuments({ to: "mum@x.com" })).toBe(1);
+    expect(await verifyOtp(auth, { email: "kid@x.com", otp: sent[0].otp }, h())).toMatchObject({ ok: true, role: "student" });
+    expect(await DevEmail.countDocuments({ to: { $ne: "kid@x.com" } })).toBe(0);
   });
 
   it("tells suspended users their account is suspended", async () => {

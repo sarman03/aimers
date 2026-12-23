@@ -1,5 +1,5 @@
 /**
- * A plain square-tile background for dark panels (login, register, guardian consent): thin grid lines, a soft gold
+ * A plain square-tile background for dark panels (login, register): thin grid lines, a soft gold
  * glow, and a few tiles that slowly light up and fade (`.tile-glow` in globals.css; still under reduced motion).
  * Decorative only: hidden from screen readers and from pointer events.
  */

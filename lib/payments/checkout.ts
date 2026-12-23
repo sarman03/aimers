@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import type { SessionUser } from "@/lib/auth/session";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
@@ -10,9 +9,7 @@ import { getGateway } from "./gateway";
 /** A reason the student cannot buy right now; the message is shown to them as-is. */
 export class CheckoutError extends Error {}
 
-export const CONSENT_MESSAGE = "Your parent or guardian needs to confirm your account before you can buy a course.";
-
-type Buyer = Pick<SessionUser, "id" | "role" | "dateOfBirth" | "guardianConsentAt">;
+type Buyer = Pick<SessionUser, "id" | "role">;
 const isId = (v: string) => mongoose.isValidObjectId(v) && /^[a-f0-9]{24}$/i.test(v);
 
 export async function startCheckout(
@@ -20,7 +17,6 @@ export async function startCheckout(
   input: { courseId: string; batchId: string },
 ): Promise<{ paymentId: string; orderId: string; amount: number; free: boolean; enrolmentId?: string }> {
   if (user.role !== "student") throw new CheckoutError("Only student accounts can buy courses.");
-  if (needsGuardianConsent(user, todayInIndia())) throw new CheckoutError(CONSENT_MESSAGE);
   if (!isId(input.courseId) || !isId(input.batchId)) throw new CheckoutError("Please choose a batch.");
   if (!(await checkRateLimit(`order:${user.id}`, 20, 3600))) throw new CheckoutError("Too many checkout attempts in the last hour. Please try again later.");
   await connectDB();

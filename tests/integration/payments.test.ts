@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { Batch, Course, DevEmail, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
-import { CONSENT_MESSAGE, completeCheckout, startCheckout } from "@/lib/payments/checkout";
+import { completeCheckout, startCheckout } from "@/lib/payments/checkout";
 import { activateEnrolment, hasActiveEnrolment } from "@/lib/payments/enrolment";
 import { getGateway } from "@/lib/payments/gateway";
 
@@ -21,7 +21,7 @@ async function fixture(opts: { price?: number; isFree?: boolean; capacity?: numb
     course: course._id, name: "Morning", startDate: new Date(), capacity: opts.capacity ?? null, isOpenForEnrolment: opts.open ?? true,
   });
   const { insertedId } = await mongoose.connection.db!.collection("users").insertOne({ name: "Asha", email: "asha@x.com", role: "student" });
-  const user = { id: insertedId.toString(), role: "student" as const, dateOfBirth: "2000-01-01", guardianConsentAt: null };
+  const user = { id: insertedId.toString(), role: "student" as const };
   return { course, batch, user, input: { courseId: course._id.toString(), batchId: batch._id.toString() } };
 }
 
@@ -32,12 +32,6 @@ async function buy(user: Parameters<typeof startCheckout>[0], input: { courseId:
 }
 
 describe("checkout", () => {
-  it("refuses a minor without guardian consent", async () => {
-    const { user, input } = await fixture();
-    await expect(startCheckout({ ...user, dateOfBirth: "2015-01-01" }, input)).rejects.toThrow(CONSENT_MESSAGE);
-    await expect(startCheckout({ ...user, dateOfBirth: "2015-01-01", guardianConsentAt: new Date() }, input)).resolves.toBeTruthy();
-  });
-
   it("refuses closed and full batches", async () => {
     const closed = await fixture({ open: false });
     await expect(startCheckout(closed.user, closed.input)).rejects.toThrow("This batch is not open for enrolment.");

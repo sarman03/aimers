@@ -54,8 +54,6 @@ Gmail allows about 500 emails a day on a personal account, which is ample for si
 
 **The first admin.** Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_NAME`, then run `npm run seed`. It creates that account as an admin (or promotes it if it already exists). The admin then sets a password at `/forgot-password` and logs in like everyone else. Teacher accounts are created from the admin panel, which arrives in step 4.
 
-**Students under 18.** Registration asks for the date of birth. If the student is under 18, a parent or guardian's name and email are required, and after the student verifies their email the guardian receives a one-time confirmation link (valid 7 days). Until the guardian confirms, the student dashboard shows a notice, and purchases will be blocked when payments arrive (step 4). Each confirmation is recorded with its time in the audit log. The consent wording on the page and in the email still needs a legal check before launch.
-
 ## Admin panel
 Log in with an admin account (see "The first admin" above) and open `/admin`.
 
@@ -77,7 +75,7 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 
 **Payments** (`/admin/payments`): every online and offline payment, filtered by status and searchable by student name, email, receipt number or reference. "CSV" downloads the current view for a spreadsheet. **Record offline payment** is for bank transfers, UPI to the institute's account, or cash. If no account uses the email, enter the student's name and one is created; they log in with that email. Tick one or more courses, or press "All courses". Saving activates them for their full validity (or extends existing access), creates a numbered receipt, and emails the student. The overview shows revenue today and this month, active enrolments and recent payments.
 
-**Students** (`/admin/students`): search by name, email, mobile or city. A student's page shows their details, parent or guardian consent (with "Record guardian consent" for consent given by phone or in person), their courses and their payments. For each course you can change the end date, suspend or reactivate it, move it to another batch of the same course, or mark it refunded (access is removed; send the money back from your bank or payment app). "Give free access" enrols a student without a payment, for example a scholarship. "Suspend account" signs the student out and blocks login.
+**Students** (`/admin/students`): search by name, email, mobile or city. A student's page shows their details, their courses and their payments. For each course you can change the end date, suspend or reactivate it, move it to another batch of the same course, or mark it refunded (access is removed; send the money back from your bank or payment app). "Give free access" enrols a student without a payment, for example a scholarship. "Suspend account" signs the student out and blocks login.
 
 **Live classes** (`/admin/classes`):
 - **Scheduling:** first create the meeting in the Aimers Google account (Calendar → New event → Add Google Meet; keep "Quick access" off so outsiders must be admitted). Then choose "Schedule class": pick the batches, subject (chapter and topic optional), teacher, start time (India time), duration (15–60 minutes; the free Meet plan ends calls at 60) and paste the Meet link.
@@ -145,7 +143,7 @@ Admins (`/admin/tests`) and teachers (`/teacher/tests`) build multiple-choice te
 ## Payments
 **How students enrol:** the website shows no prices. "Enrol on WhatsApp" on a course page opens `/student/enrol/<course>` (login or registration first, then straight back), which saves an enrolment request and opens WhatsApp with a message containing the student's details. The number is the one under Website > WhatsApp. The team shares the fee, collects it by QR, and gives access from the admin panel.
 
-**Giving access:** open **Enrolment requests** (`/admin/enrolments`) and choose "Activate access". The payment form opens with the student and course filled in; tick the courses to unlock or press "All courses" (each published course's earliest open batch). One payment creates one receipt, however many courses it unlocks, and marks the student's requests for those courses as activated. Refunding any of those courses refunds the payment and removes all of them; to remove just one, suspend it. Requests from students under 18 without guardian consent carry a reminder but are not blocked. An offline payment while access is still active adds to the current end date.
+**Giving access:** open **Enrolment requests** (`/admin/enrolments`) and choose "Activate access". The payment form opens with the student and course filled in; tick the courses to unlock or press "All courses" (each published course's earliest open batch). One payment creates one receipt, however many courses it unlocks, and marks the student's requests for those courses as activated. Refunding any of those courses refunds the payment and removes all of them; to remove just one, suspend it. An offline payment while access is still active adds to the current end date.
 
 **Receipts:** students open them from Payments, and admins from the payments list. "Print or save as PDF" uses the browser's print dialog. A receipt is not a GST tax invoice; if Aimers registers for GST, the format must change (GSTIN, SAC code, tax breakdown).
 
@@ -166,7 +164,7 @@ pages and the scheduler read the variables when they run. Before going live, wor
 [docs/launch-checklist.md](docs/launch-checklist.md).
 
 ## Notifications and the scheduler
-- **Sent straight away:** login codes, payment and enrolment confirmations (online and offline), and guardian consent requests.
+- **Sent straight away:** login codes, and payment and enrolment confirmations (online and offline).
 - **Queued:** the welcome email (first sign-in), class rescheduled or cancelled, new test for a batch (free tests don't email everyone), free access given by an admin, a new teacher account, "your access ends in N days", sent once 7 days before an enrolment ends (a renewal resets that reminder), and a class reminder about an hour before each live class to every student with active access to its batches. A class reminder links to the timetable, not the meeting link; it is withdrawn if the class is moved, cancelled or deleted (a moved class is reminded again for its new time), and it is dropped rather than sent once the class is over.
 - **To the team (queued):** a student pressing "Enrol on WhatsApp" (once per request, not for repeat presses) and every contact form message. They go to the contact email under Admin → Website → Contact details, or to all active admins if it is empty.
 - **Look:** all emails share `lib/email/layout.ts`, which follows the website's colours and logo. The footer's phone, WhatsApp and email are filled in when the email is sent.

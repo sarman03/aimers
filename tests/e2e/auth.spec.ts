@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { openAccountMenu, signOutFromMenu } from "./helpers/account";
 import { E2E_PASSWORD } from "./helpers/login";
-import { latestCode, latestEmail } from "./helpers/outbox";
+import { latestCode } from "./helpers/outbox";
 
 test.describe.configure({ mode: "serial" });
 
@@ -31,7 +31,6 @@ test("an adult registers with an email code and lands on the student dashboard",
   const email = unique("adult", info.project.name);
   const since = new Date(Date.now() - 1000);
   await fillRegistration(page, email, "2004-04-04");
-  await expect(page.getByLabel("Parent or guardian's name")).toHaveCount(0);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();
@@ -67,33 +66,15 @@ test("an adult registers with an email code and lands on the student dashboard",
   expect(await lastSent()).toBe(before);
 });
 
-test("a minor needs guardian details and the guardian can confirm by email", async ({ page }, info) => {
+test("a student under 18 registers like anyone else", async ({ page }, info) => {
   const email = unique("minor", info.project.name);
-  const guardian = unique("guardian", info.project.name);
   const since = new Date(Date.now() - 1000);
   await fillRegistration(page, email, "2011-02-02");
-  await page.getByLabel("Parent or guardian's name").fill("Sunita Rani");
-  await page.getByLabel("Parent or guardian's email").fill(guardian);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page.getByText("Waiting for your parent or guardian's confirmation")).toBeVisible();
-
-  const mail = await latestEmail(page.request, guardian, since);
-  const link = mail.text.match(/https?:\/\/\S+\/guardian-consent\/\S+/)![0];
-  await page.goto(new URL(link).pathname);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Confirm your child's account");
-  await page.getByRole("button", { name: "I give my consent" }).click();
-  // getByText, not getByRole("status"): the dev server's own indicator also uses role="status"
-  await expect(page.getByText("Thank you. Your consent has been recorded.")).toBeVisible();
-
-  // The link works once only
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This link is no longer valid");
-
-  await page.goto("/student");
+  await expect(page).toHaveURL(/\/student$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, Asha");
-  await expect(page.getByText("Waiting for your parent or guardian's confirmation")).toHaveCount(0);
 });
 
 test("a wrong sign-up code shows a helpful error", async ({ page }, info) => {

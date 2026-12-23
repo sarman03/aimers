@@ -1,6 +1,6 @@
 import { buildEnvelope, parseDsn, type ErrorEvent } from "./sentry";
 
-/** Drops the query string: links can carry one-time tokens (guardian consent, signed downloads). */
+/** Drops the query string: links can carry one-time tokens (signed downloads). */
 export function stripQuery(path: string | undefined): string | undefined {
   return path?.split("?")[0];
 }

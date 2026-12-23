@@ -7,9 +7,9 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms & Conditions"
-      updated="16 December 2026"
+      updated="23 December 2026"
       sections={[
-        { heading: "Acceptance", body: ["By creating an account or purchasing a course on Aimers, you agree to these terms. If you are under 18, your parent or guardian must agree to them on your behalf."] },
+        { heading: "Acceptance", body: ["By creating an account or purchasing a course on Aimers, you agree to these terms."] },
         { heading: "Accounts", body: ["Each account is personal to one student. You must not share your login, class links, study material or test content with anyone else. We may suspend accounts that are shared or misused."] },
         { heading: "Courses and validity", body: ["Course access is valid for the period shown on the course page — one year from activation unless stated otherwise. Access ends automatically when the validity period expires."] },
         { heading: "Content and intellectual property", body: ["All lectures, notes, tests and other material on Aimers are owned by Aimers or its faculty and are provided for your personal learning only. Copying, recording, redistributing or reselling any content is prohibited."] },

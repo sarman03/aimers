@@ -4,7 +4,6 @@ import { refresh } from "next/cache";
 import { adminActor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { enrolmentUpdateSchema, grantAccess, grantAccessSchema, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
-import { recordGuardianConsentByAdmin } from "@/lib/auth/guardian-consent";
 
 const DONE: Record<string, string> = {
   extend: "Validity updated.",
@@ -51,11 +50,4 @@ export async function setStudentStatusAction(_prev: AdminFormState, fd: FormData
   }
   refresh();
   return { ok: true, at: Date.now(), message: status === "suspended" ? "Account suspended and signed out." : "Account reactivated." };
-}
-
-export async function recordConsentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
-  const actor = await adminActor();
-  await recordGuardianConsentByAdmin(String(fd.get("id")), actor.id);
-  refresh();
-  return { ok: true, at: Date.now(), message: "Guardian consent recorded." };
 }

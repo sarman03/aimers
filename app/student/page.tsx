@@ -1,10 +1,9 @@
 import Link from "next/link";
-import { BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, MonitorPlay, ShieldAlert } from "lucide-react";
+import { BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, MonitorPlay } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { SectionHead } from "@/components/dashboard/section-head";
 import { WelcomePanel } from "@/components/dashboard/welcome-panel";
 import { enrolmentStateLabel } from "@/components/features/payments/enrolment-status";
-import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate, formatDay, formatTime } from "@/lib/format";
 import { listMyEnrolments } from "@/lib/payments/student";
@@ -30,10 +29,6 @@ export const instant = false;
 
 export default async function StudentHome() {
   const user = await requireRole(["student"], "/student");
-  const waiting = needsGuardianConsent(
-    { role: user.role, dateOfBirth: user.dateOfBirth, guardianConsentAt: user.guardianConsentAt },
-    todayInIndia(),
-  );
   const nowMs = requestNow();
   const [enrolments, nextClass, announcements, tests] = await Promise.all([
     listMyEnrolments(user.id),
@@ -60,15 +55,6 @@ export default async function StudentHome() {
           { label: taken === 1 ? "Test taken" : "Tests taken", value: taken },
         ]}
       />
-      {waiting && (
-        <p className="mt-6 flex gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
-          <ShieldAlert aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-gold-700" />
-          <span>
-            <strong>Waiting for your parent or guardian&apos;s confirmation.</strong> We&apos;ve emailed them a link. You can
-            explore free content now; we need their confirmation before your course is activated.
-          </span>
-        </p>
-      )}
       {expiring.length > 0 && (
         <ul className="mt-6 space-y-2">
           {expiring.map((e) => (

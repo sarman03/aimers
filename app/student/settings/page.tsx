@@ -37,7 +37,6 @@ export default async function StudentSettingsPage() {
         <dl className="mt-4 grid gap-4 rounded-2xl border border-navy-100 bg-white p-5 text-sm sm:grid-cols-2">
           <div><dt className="font-semibold text-navy-900">Email</dt><dd className="mt-1 text-slate-700">{profile.email}</dd></div>
           <div><dt className="font-semibold text-navy-900">Date of birth</dt><dd className="mt-1 text-slate-700">{profile.dateOfBirth ? formatDate(profile.dateOfBirth) : "Not given"}</dd></div>
-          {profile.guardianName && <div><dt className="font-semibold text-navy-900">Parent or guardian</dt><dd className="mt-1 text-slate-700">{profile.guardianName}{profile.guardianEmail && ` (${profile.guardianEmail})`}</dd></div>}
         </dl>
       </section>
 

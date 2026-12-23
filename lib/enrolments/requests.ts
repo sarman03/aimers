@@ -2,7 +2,6 @@ import mongoose from "mongoose";
 import type { Actor } from "@/lib/admin/actor";
 import { NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
-import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, EnrolmentRequest, ExamCategory, REQUEST_STATUSES } from "@/lib/db/models";
 import { alertTeam } from "@/lib/email/team";
@@ -75,7 +74,6 @@ export async function recordEnrolmentRequest(studentId: string, courseId: string
   if (!u) return;
   await alertTeam("team_enrolment", enrolmentRequestAlert({
     studentName: String(u.name ?? "A student"), mobile: String(u.mobile ?? ""), email: String(u.email ?? ""), city: String(u.city ?? ""), courseTitle: course.title,
-    needsConsent: needsGuardianConsent({ role: "student", dateOfBirth: u.dateOfBirth as string | null, guardianConsentAt: u.guardianConsentAt as Date | null }, todayInIndia()),
     link: absoluteUrl("/admin/enrolments"),
   }));
 }
@@ -88,7 +86,7 @@ export async function markRequestsActivated(studentId: string, courseIds: string
 
 export type RequestRow = {
   id: string; status: RequestStatus; clicks: number; lastClickedAt: string; course: { id: string; title: string };
-  student: { id: string; name: string; email: string; mobile: string; city: string; needsConsent: boolean };
+  student: { id: string; name: string; email: string; mobile: string; city: string };
 };
 
 export async function listRequestsAdmin(opts: { status: RequestStatus; page?: number }) {
@@ -104,7 +102,6 @@ export async function listRequestsAdmin(opts: { status: RequestStatus; page?: nu
   ]);
   const u = new Map(people.map((x) => [x._id.toString(), x]));
   const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
-  const today = todayInIndia();
   const counts: Record<RequestStatus, number> = { new: 0, activated: 0, dismissed: 0 };
   for (const g of grouped) counts[g._id] = g.n;
   const rows = docs.map((d): RequestRow => {
@@ -117,7 +114,6 @@ export async function listRequestsAdmin(opts: { status: RequestStatus; page?: nu
       course: { id: d.course.toString(), title: c.get(d.course.toString()) ?? "Course removed" },
       student: {
         id: d.student.toString(), name: String(p?.name ?? "Deleted user"), email: String(p?.email ?? ""), mobile: String(p?.mobile ?? ""), city: String(p?.city ?? ""),
-        needsConsent: !!p && needsGuardianConsent({ role: "student", dateOfBirth: p.dateOfBirth as string | null, guardianConsentAt: p.guardianConsentAt as Date | null }, today),
       },
     };
   });

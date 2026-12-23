@@ -1,6 +1,6 @@
 import mongoose, { type Types } from "mongoose";
 import { z } from "zod";
-import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
+import { todayInIndia } from "@/lib/auth/age";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
@@ -70,7 +70,7 @@ export type AdminEnrolment = {
 
 export type StudentDetail = {
   id: string; name: string; email: string; mobile: string; city: string; state: string; qualification: string; targetExam: string;
-  dateOfBirth: string | null; guardianName: string; guardianEmail: string; guardianConsentAt: string | null; needsConsent: boolean;
+  dateOfBirth: string | null;
   status: string; joined: string; enrolments: AdminEnrolment[];
 };
 
@@ -86,7 +86,6 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
   ]);
   const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
   const b = new Map(batches.map((x) => [x._id.toString(), x.name]));
-  const consentAt = u.guardianConsentAt instanceof Date ? u.guardianConsentAt : null;
   return {
     id,
     name: String(u.name ?? ""),
@@ -97,10 +96,6 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
     qualification: String(u.qualification ?? ""),
     targetExam: String(u.targetExam ?? ""),
     dateOfBirth: u.dateOfBirth ? String(u.dateOfBirth) : null,
-    guardianName: String(u.guardianName ?? ""),
-    guardianEmail: String(u.guardianEmail ?? ""),
-    guardianConsentAt: consentAt?.toISOString() ?? null,
-    needsConsent: needsGuardianConsent({ role: "student", dateOfBirth: u.dateOfBirth as string | null, guardianConsentAt: consentAt }, todayInIndia()),
     status: String(u.status ?? "active"),
     joined: (u.createdAt instanceof Date ? u.createdAt : new Date()).toISOString(),
     enrolments: enrolments.map((e) => ({
@@ -117,14 +112,6 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
       hasPayment: !!e.payment,
     })),
   };
-}
-
-/** The student's id when they are under 18 and their guardian hasn't confirmed yet, otherwise null. */
-export async function studentConsentPending(email: string): Promise<string | null> {
-  await connectDB();
-  const u = await usersCollection().findOne({ email: email.trim().toLowerCase(), role: "student" }, { projection: { dateOfBirth: 1, guardianConsentAt: 1 } });
-  const waiting = !!u && needsGuardianConsent({ role: "student", dateOfBirth: u.dateOfBirth as string | null, guardianConsentAt: u.guardianConsentAt as Date | null }, todayInIndia());
-  return waiting ? u._id.toString() : null;
 }
 
 export const grantAccessSchema = z.object({

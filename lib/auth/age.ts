@@ -11,14 +11,3 @@ export function ageOn(dob: string, today: string): number {
   if (tm < bm || (tm === bm && td < bd)) age -= 1;
   return age;
 }
-
-export function isMinor(dob: string | null | undefined, today: string): boolean {
-  return !!dob && ageOn(dob, today) < 18;
-}
-
-export function needsGuardianConsent(
-  user: { role: string; dateOfBirth?: string | null; guardianConsentAt?: Date | string | null },
-  today: string,
-): boolean {
-  return user.role === "student" && isMinor(user.dateOfBirth, today) && !user.guardianConsentAt;
-}

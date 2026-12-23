@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { OpenWhatsApp } from "@/components/features/enrol/open-whatsapp";
 import { ButtonLink } from "@/components/ui/button";
-import { needsGuardianConsent, todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
 import { getSiteContent } from "@/lib/content/site-content";
 import { getEnrolView } from "@/lib/enrolments/requests";
@@ -56,11 +55,6 @@ export default async function EnrolPage({ params }: PageProps<"/student/enrol/[s
             <OpenWhatsApp href={buildWhatsAppLink(whatsapp.number, view.message)} courseId={course.id} note={noteEnrolRequest} />
             <p className="mt-6 text-sm font-semibold text-navy-900">Your message</p>
             <p className="mt-2 whitespace-pre-line rounded-xl bg-mist p-4 text-sm text-slate-700 [overflow-wrap:anywhere]">{view.message}</p>
-            {needsGuardianConsent(user, todayInIndia()) && (
-              <p className="mt-4 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm text-navy-900">
-                You&rsquo;re under 18, so we also need your parent or guardian to confirm your account. We&rsquo;ve emailed them a link.
-              </p>
-            )}
           </>
         )}
       </div>

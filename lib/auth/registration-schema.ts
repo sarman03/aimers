@@ -31,15 +31,7 @@ export function registrationSchema(opts: { examSlugs: string[]; today: string })
           const age = ageOn(d, opts.today);
           return age >= 10 && age <= 70;
         }, "Enter a valid date of birth"),
-      guardianName: optionalText(80),
-      guardianEmail: z.preprocess(blankToUndefined, z.string().trim().toLowerCase().pipe(z.email("Enter a valid email")).optional()),
       acceptTerms: z.preprocess((v) => v === "on" || v === true, z.literal(true, { error: "You must accept the terms and privacy policy" })),
-    })
-    .superRefine((v, ctx) => {
-      if (ageOn(v.dateOfBirth, opts.today) >= 18) return;
-      if (!v.guardianName) ctx.addIssue({ code: "custom", path: ["guardianName"], message: "A parent or guardian's name is required for students under 18" });
-      if (!v.guardianEmail) ctx.addIssue({ code: "custom", path: ["guardianEmail"], message: "A parent or guardian's email is required for students under 18" });
-      else if (v.guardianEmail === v.email) ctx.addIssue({ code: "custom", path: ["guardianEmail"], message: "Use your parent or guardian's own email" });
     });
 }
 

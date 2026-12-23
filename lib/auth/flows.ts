@@ -4,9 +4,7 @@ import { enqueueEmails } from "@/lib/email/queue";
 import { welcomeEmail } from "@/lib/email/templates";
 import { absoluteUrl } from "@/lib/seo";
 import type { Auth } from "./auth";
-import { isMinor, todayInIndia } from "./age";
 import { hashPassword, savePasswordHash } from "./passwords";
-import { requestGuardianConsent } from "./guardian-consent";
 import { isRole, type Role } from "./roles";
 import type { RegistrationInput } from "./registration-schema";
 
@@ -38,8 +36,6 @@ export async function registerStudent(
     targetYear: input.targetYear,
     coursePreference: input.coursePreference ?? null,
     dateOfBirth: input.dateOfBirth,
-    guardianName: input.guardianName ?? null,
-    guardianEmail: input.guardianEmail ?? null,
     termsAcceptedAt: now,
   };
   if (existing) await ctx.internalAdapter.updateUser(existing.user.id, fields);
@@ -93,18 +89,9 @@ export async function verifyOtp(
 
 type SignedInUser = Record<string, unknown> & { id: string; name: string };
 
-/** After any sign-in: a student under 18 without a guardian's consent gets the consent email sent (again). */
+/** The role a signed-in user lands as; anything unknown is treated as a student. */
 async function afterSignIn(user: SignedInUser): Promise<Role> {
-  const role = isRole(user.role) ? user.role : "student";
-  if (role === "student" && isMinor(user.dateOfBirth as string | undefined, todayInIndia()) && !user.guardianConsentAt) {
-    await requestGuardianConsent({
-      id: user.id,
-      name: user.name,
-      guardianName: user.guardianName as string | null,
-      guardianEmail: user.guardianEmail as string | null,
-    });
-  }
-  return role;
+  return isRole(user.role) ? user.role : "student";
 }
 
 /** Logs in with email and password; checkPassword has already checked both. Sets the session cookie. */

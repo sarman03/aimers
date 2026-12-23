@@ -60,7 +60,7 @@ describe("admin students", () => {
 
     const detail = await getStudentAdmin(s.studentId);
     expect(detail!.enrolments).toHaveLength(2);
-    expect(detail).toMatchObject({ name: "Simran Kaur", needsConsent: false });
+    expect(detail).toMatchObject({ name: "Simran Kaur" });
   });
 
   it("gives free access to the chosen courses without touching ones the student already has", async () => {
@@ -105,10 +105,7 @@ describe("admin students", () => {
     await expect(setStudentStatus(teacher!._id.toString(), "suspended", actor)).rejects.toThrow();
   });
 
-  it("shows minors who still need guardian consent", async () => {
-    const s = await setup();
-    await users().updateOne({ email: "simran@x.com" }, { $set: { dateOfBirth: "2014-05-01", guardianName: "Mum", guardianEmail: "mum@x.com" } });
-    expect((await getStudentAdmin(s.studentId))!.needsConsent).toBe(true);
+  it("returns null for an unknown student", async () => {
     expect(await getStudentAdmin("nope")).toBeNull();
   });
 });

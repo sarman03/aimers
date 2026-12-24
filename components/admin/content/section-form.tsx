@@ -26,15 +26,17 @@ export function SectionForm(props: Props) {
       {props.sectionKey === "hero" && (
         <>
           <TextField name="eyebrow" label="Small line above the headline" defaultValue={props.data.eyebrow} error={fe.eyebrow} />
-          <TextField name="headline" label="Headline" defaultValue={props.data.headline} required error={fe.headline} hint="The last word is underlined in gold." />
+          <TextField name="headline" label="Headline" defaultValue={props.data.headline} required error={fe.headline} />
           <TextArea name="description" label="Description" defaultValue={props.data.description} rows={3} required error={fe.description} />
+          <TextField name="dates" label="Dates line (optional)" defaultValue={props.data.dates} error={fe.dates} hint="Shown in gold above the buttons. Put · between two dates." />
+          <TextField name="audience" label="Who it is for (optional)" defaultValue={props.data.audience} error={fe.audience} />
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField name="primaryLabel" label="Main button text" defaultValue={props.data.primaryCta.label} required error={fe.primaryLabel} />
             <TextField name="primaryHref" label="Main button link" defaultValue={props.data.primaryCta.href} required error={fe.primaryHref} hint={LINK_HINT} />
             <TextField name="secondaryLabel" label="Second button text" defaultValue={props.data.secondaryCta.label} required error={fe.secondaryLabel} />
-            <TextField name="secondaryHref" label="Second button link" defaultValue={props.data.secondaryCta.href} required error={fe.secondaryHref} hint={LINK_HINT} />
+            <TextField name="secondaryHref" label="Second button link" defaultValue={props.data.secondaryCta.href} required error={fe.secondaryHref} hint={`${LINK_HINT} A wa.me link opens WhatsApp; change it here too if your number changes.`} />
           </div>
-          <TextArea name="highlights" label="Highlights" defaultValue={props.data.highlights.join("\n")} rows={4} error={fe.highlights} hint="One per line, up to 6. Shown with ticks under the buttons." />
+          <TextArea name="highlights" label="Highlights" defaultValue={props.data.highlights.join("\n")} rows={4} error={fe.highlights} hint="One per line, up to 6. Shown in the moving strip under the banner." />
         </>
       )}
       {props.sectionKey === "about" && (

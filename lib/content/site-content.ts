@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connectDB } from "@/lib/db/connect";
 import { SiteContent } from "@/lib/db/models";
 import type { EnquiryPurpose } from "@/lib/enquiries/purposes";
+import { buildWhatsAppLink } from "@/lib/whatsapp";
 import { CACHE_TAGS } from "./cache-tags";
 import type { WhyIcon } from "./why-icons";
 
@@ -10,7 +11,7 @@ export { WHY_ICONS, type WhyIcon } from "./why-icons";
 export type Cta = { label: string; href: string };
 
 export type SiteContentMap = {
-  hero: { eyebrow: string; headline: string; description: string; primaryCta: Cta; secondaryCta: Cta; highlights: string[] };
+  hero: { eyebrow: string; headline: string; description: string; dates: string; audience: string; primaryCta: Cta; secondaryCta: Cta; highlights: string[] };
   about: { title: string; intro: string; sections: { title: string; body: string }[] };
   visionMission: { vision: string; mission: string[] };
   whyChoose: { title: string; description: string; items: { icon: WhyIcon; title: string; description: string }[] };
@@ -22,12 +23,13 @@ export type SiteContentKey = keyof SiteContentMap;
 
 export const DEFAULT_SITE_CONTENT: SiteContentMap = {
   hero: {
-    eyebrow: "Aimers by Armaan Sood",
-    headline: "Aim higher. Crack your entrance exam with confidence.",
-    description:
-      "Live online classes, structured study material and a full online test series for PAU CET, BSET, PPMET and nursing entrance examinations.",
-    primaryCta: { label: "Explore Courses", href: "/courses" },
-    secondaryCta: { label: "Register Now", href: "/register" },
+    eyebrow: "Fateh Batch 2027",
+    headline: "Confused after 12th? Your PAU CET & BSET 2027 preparation starts here.",
+    description: "Live and recorded classes, chapter-wise tests, CET-based practice and personal mentorship.",
+    dates: "Launch: 29 December 2026 · Classes start: 12 January 2027",
+    audience: "For Class 12 students, students deciding after Class 12, and droppers.",
+    primaryCta: { label: "Join Fateh Batch", href: "/courses/pau-cet-complete-course-2027" },
+    secondaryCta: { label: "Talk on WhatsApp", href: buildWhatsAppLink("919041514900", "Hello Aimers, I want to know about Fateh Batch 2027 for PAU CET & BSET.") },
     highlights: ["Live interactive classes", "Chapter-wise & full-length tests", "Instant results & analysis", "1-year course access"],
   },
   about: {

@@ -15,12 +15,12 @@ describe("site section schemas", () => {
   it("shapes the hero exactly like SiteContentMap.hero", () => {
     expect(
       SECTION_SCHEMAS.hero.parse({
-        eyebrow: "Aimers", headline: "Crack PAU CET", description: "Live classes and tests.",
+        eyebrow: "Aimers", headline: "Crack PAU CET", description: "Live classes and tests.", dates: "Launch: 29 December 2026", audience: "",
         primaryLabel: "Explore Courses", primaryHref: "/courses", secondaryLabel: "Talk to us", secondaryHref: "https://wa.me/919876543210",
         highlights: "Live classes\n\nWeekly tests",
       }),
     ).toEqual({
-      eyebrow: "Aimers", headline: "Crack PAU CET", description: "Live classes and tests.",
+      eyebrow: "Aimers", headline: "Crack PAU CET", description: "Live classes and tests.", dates: "Launch: 29 December 2026", audience: "",
       primaryCta: { label: "Explore Courses", href: "/courses" }, secondaryCta: { label: "Talk to us", href: "https://wa.me/919876543210" },
       highlights: ["Live classes", "Weekly tests"],
     });

@@ -18,7 +18,11 @@ import { listFaqs, listFreeResources, listFreeVideos } from "@/lib/content/resou
 import { getSiteContent } from "@/lib/content/site-content";
 import { buildMetadata, organizationJsonLd } from "@/lib/seo";
 
-export const metadata = buildMetadata({ path: "/" });
+export const metadata = buildMetadata({
+  title: "Fateh Batch 2027: PAU CET & BSET Online Coaching in Punjab",
+  description: "Live and recorded classes, tests and personal mentorship for PAU CET and BSET 2027. Classes start 12 January 2027. PPMET and nursing courses too.",
+  path: "/",
+});
 
 export default async function HomePage() {
   const [hero, about, visionMission, whyChoose, contact, categories, courses, faculty, resources, faqs, reviews, videos, social] = await Promise.all([

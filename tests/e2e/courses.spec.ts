@@ -9,7 +9,9 @@ test("course detail shows validity, batch and syllabus, never a price, and Enrol
   await expect(page.getByRole("heading", { level: 2, name: "Syllabus" })).toBeVisible();
   const enrol = page.getByRole("button", { name: "Enrol", exact: true }).filter({ visible: true }).first();
   const dialog = page.getByRole("dialog", { name: "Create an account first" });
+  await expect(page.getByText("How to join").filter({ visible: true })).toHaveCount(1);
   await enrol.click();
+  await expect(dialog.getByText("Our team tells you the exact fee before you pay.")).toBeVisible();
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toHaveCount(0);
   await enrol.click();
@@ -65,8 +67,10 @@ test("login and register name the course the visitor chose, and only a real one"
   for (const path of ["/login", "/register"]) {
     await page.goto(`${path}?next=${encodeURIComponent("/student/enrol/pau-cet-complete-course-2027")}`);
     await expect(page.getByText("Selected course: PAU CET & BSET Course 2027")).toBeVisible();
+    await expect(page.getByText("How to join").filter({ visible: true })).toHaveCount(1);
     await page.goto(`${path}?next=${encodeURIComponent("/student/enrol/not-a-course")}`);
     await expect(page.getByRole("button", { name: /^(Log in|Create account)$/ })).toBeVisible();
     await expect(page.getByText("Selected course:")).toHaveCount(0);
+    await expect(page.getByText("How to join").filter({ visible: true })).toHaveCount(1);
   }
 });

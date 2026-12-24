@@ -7,6 +7,7 @@ import { PageHero } from "@/components/ui/page-hero";
 import { ExamIcon } from "@/components/features/public/exam-icon";
 import { buttonClasses } from "@/components/ui/button";
 import { EnrolButton } from "@/components/features/enrol/enrol-button";
+import { JoinSteps } from "@/components/features/enrol/join-steps";
 import { FacultyCard } from "@/components/features/public/faculty-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
@@ -161,6 +162,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             </div>
             <div className="p-6">
               <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />{formatValidity(course.validityDays)} from the date of activation.</p>
+              <JoinSteps className="mt-5 border-t border-navy-100 pt-5" />
               <EnrolButton slug={course.slug} className="mt-6 h-13 w-full" />
               {normalizeIndianNumber(whatsapp.number) && (
                 <a
@@ -172,7 +174,6 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                   Ask a question first
                 </a>
               )}
-              <p className="mt-4 text-[13px] text-slate-500">Create an account or log in, and we&rsquo;ll open WhatsApp with your details filled in. Our team shares the fee and activates your access after payment.</p>
             </div>
           </Reveal>
         </aside>

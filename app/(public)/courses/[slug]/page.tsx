@@ -97,8 +97,8 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                       </span>
                     </summary>
                     <ul className="grid gap-1.5 pb-5 pl-1 text-[15px] text-slate-600 sm:grid-cols-2">
-                      {s.items.map((i) => (
-                        <li key={i} className="flex gap-2.5"><span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-500" />{i}</li>
+                      {s.items.map((i, n) => (
+                        <li key={n} className="flex gap-2.5"><span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-500" />{i}</li>
                       ))}
                     </ul>
                   </details>

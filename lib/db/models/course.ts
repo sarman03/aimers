@@ -1,6 +1,7 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
 
-const syllabusSection = new Schema({ title: { type: String, required: true }, items: { type: [String], default: [] } }, { _id: false });
+/** One subject's topics in this course. The same subject can have a different syllabus in another course. */
+const syllabusSection = new Schema({ subject: { type: Schema.Types.ObjectId, ref: "Subject", required: true }, items: { type: [String], default: [] } }, { _id: false });
 
 const schema = new Schema(
   {

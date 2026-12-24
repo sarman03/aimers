@@ -6,13 +6,15 @@ import { FormAlert } from "@/components/admin/form-alert";
 import { ImageField } from "@/components/admin/image-field";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
+import { droppedSyllabus, SubjectSyllabus } from "@/components/admin/catalog/subject-syllabus";
 import type { CourseRow } from "@/lib/admin/catalog/courses";
-import { formatSyllabus } from "@/lib/admin/catalog/syllabus";
 
 type Opt = { value: string; label: string };
 
 export function CourseForm({ initial, categories, subjects, faculty }: { initial?: CourseRow; categories: Opt[]; subjects: Opt[]; faculty: Opt[] }) {
-  const { state, pending, fe, formProps } = useAdminAction(saveCourse);
+  const { state, pending, fe, formProps } = useAdminAction(saveCourse, {
+    confirm: (button) => droppedSyllabus(button?.closest("form"), subjects, initial?.syllabus),
+  });
   return (
     <form {...formProps} className="grid gap-6">
       <FormAlert state={state} />
@@ -44,16 +46,7 @@ export function CourseForm({ initial, categories, subjects, faculty }: { initial
       <fieldset className="grid gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
         <legend className="px-1 text-base font-bold">Content</legend>
         <TextArea name="highlights" label="Highlights" defaultValue={initial?.highlights.join("\n")} rows={5} error={fe.highlights} hint="One per line, up to 12." />
-        <TextArea
-          name="syllabus"
-          label="Syllabus"
-          defaultValue={initial ? formatSyllabus(initial.syllabus) : ""}
-          rows={10}
-          error={fe.syllabus}
-          hint='Start each section with "# Title", then one topic per line.'
-          placeholder={"# Biology\n- Cell structure\n- Genetics\n\n# Chemistry\n- Mole concept"}
-        />
-        <CheckboxGroup name="subjects" legend="Subjects" options={subjects} defaultValues={initial?.subjectIds} error={fe.subjects} />
+        <SubjectSyllabus subjects={subjects} chosen={initial?.subjectIds} syllabus={initial?.syllabus} errors={fe} />
         <CheckboxGroup name="faculty" legend="Faculty" options={faculty} defaultValues={initial?.facultyIds} error={fe.faculty} />
       </fieldset>
 

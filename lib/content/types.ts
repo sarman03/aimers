@@ -30,6 +30,7 @@ export type CourseSummary = {
   isFree: boolean;
 };
 
+/** One subject of the course and its topics. */
 export type SyllabusSection = { title: string; items: string[] };
 export type BatchSummary = { id: string; name: string; startDate: string; endDate: string | null };
 

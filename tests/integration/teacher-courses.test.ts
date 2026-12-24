@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { examWorld } from "../helpers/exams";
-import { FieldError, NotFoundError } from "@/lib/admin/errors";
+import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { createChapter, createTopic, listChapterTree } from "@/lib/admin/catalog/chapters";
 import { Chapter, Course, TeacherAssignment, Topic } from "@/lib/db/models";
-import { coTeachers, outlineSubject, saveCourseSyllabus, teacherCourses, teachesInCourse, teachesSubject, whyTeacherCannotDelete } from "@/lib/teaching/my-courses";
+import { coTeachers, outlineSubject, saveCourseSyllabus, syllabusSubjects, teacherCourses, teachesSubject, whyTeacherCannotDelete } from "@/lib/teaching/my-courses";
 
 beforeAll(startTestDB);
 afterAll(stopTestDB);
@@ -36,13 +36,40 @@ describe("a teacher's courses", () => {
     expect(await outlineSubject("topic", { id: "not-an-id" })).toBeNull();
   });
 
-  it("may rewrite the syllabus of courses they teach in", async () => {
+  it("may write the syllabus of their own subjects in the course only", async () => {
     const w = await examWorld();
-    expect(await teachesInCourse(w.teacher, w.course._id.toString())).toBe(true);
-    await saveCourseSyllabus(w.teacher, w.course._id.toString(), "# Biology\n- Cell\n- Genetics");
-    expect((await Course.findById(w.course._id).lean())!.syllabus).toEqual([{ title: "Biology", items: ["Cell", "Genetics"] }]);
-    await expect(saveCourseSyllabus(w.teacher, w.course._id.toString(), "- no heading")).rejects.toThrow(FieldError);
-    await expect(saveCourseSyllabus(w.teacher2, w.course._id.toString(), "# Hacked")).rejects.toThrow(NotFoundError);
+    const id = w.course._id.toString();
+    const [bio, chem] = [w.bio._id.toString(), w.chem._id.toString()];
+    // Biology isn't on the course's subject list yet, so there is nothing for them to write.
+    expect((await teacherCourses(w.teacher.id)).courses[0].syllabus).toEqual([]);
+    await expect(saveCourseSyllabus(w.teacher, id, { [bio]: "Cell" })).rejects.toThrow(NotFoundError);
+
+    await Course.updateOne({ _id: id }, { $set: { subjects: [bio, chem], syllabus: [{ subject: chem, items: ["Atoms"] }] } });
+    expect([...(await syllabusSubjects(w.teacher, id))]).toEqual([bio]);
+    expect((await syllabusSubjects(w.admin, id)).size).toBe(2);
+    await saveCourseSyllabus(w.teacher, id, { [bio]: "- Cell\n$Genetics" });
+    const saved = async () => (await Course.findById(id).lean())!.syllabus.map((s) => [s.subject.toString(), s.items]);
+    expect(await saved()).toEqual([[chem, ["Atoms"]], [bio, ["Cell", "$Genetics"]]]);
+    expect((await teacherCourses(w.teacher.id)).courses[0].syllabus).toEqual([{ subjectId: bio, name: "Biology", items: ["Cell", "$Genetics"] }]);
+
+    await expect(saveCourseSyllabus(w.teacher, id, { [chem]: "Mine now" })).rejects.toThrow(AdminRuleError);
+    await expect(saveCourseSyllabus(w.teacher, id, { [bio]: "x".repeat(201) })).rejects.toThrow(FieldError);
+    await expect(saveCourseSyllabus(w.teacher2, id, { [bio]: "Hacked" })).rejects.toThrow(NotFoundError);
+
+    await saveCourseSyllabus(w.teacher, id, { [bio]: "" });
+    expect(await saved()).toEqual([[chem, ["Atoms"]]]);
+  });
+
+  it("keeps both syllabuses when two teachers save at the same moment", async () => {
+    const w = await examWorld();
+    const id = w.course._id.toString();
+    await Course.updateOne({ _id: id }, { $set: { subjects: [w.bio._id, w.chem._id] } });
+    await TeacherAssignment.create({ teacher: w.teacher2.id, batch: w.b._id, subjects: [w.chem._id] });
+    await Promise.all([
+      saveCourseSyllabus(w.teacher, id, { [w.bio._id.toString()]: "Cell" }),
+      saveCourseSyllabus(w.teacher2, id, { [w.chem._id.toString()]: "Atoms" }),
+    ]);
+    expect((await Course.findById(id).lean())!.syllabus.map((s) => s.items[0]).sort()).toEqual(["Atoms", "Cell"]);
   });
 });
 

@@ -5,13 +5,14 @@ import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
 import { batchSchema, createBatch, deleteBatch, updateBatch } from "@/lib/admin/catalog/batches";
 import { courseSchema, createCourse, deleteCourse, getCourseAdmin, updateCourse } from "@/lib/admin/catalog/courses";
+import { syllabusTexts } from "@/lib/admin/catalog/syllabus";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
 import { deleteImageByUrl, ImageError, imageFromForm } from "@/lib/media/images";
 
 export async function saveCourse(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await adminActor();
-  const parsed = courseSchema.safeParse(formValues(fd, ["subjects", "faculty"]));
+  const parsed = courseSchema.safeParse({ ...formValues(fd, ["subjects", "faculty"]), syllabus: syllabusTexts(fd) });
   if (!parsed.success) return invalid(parsed.error);
   const id = String(fd.get("id") ?? "");
   const current = id ? ((await getCourseAdmin(id))?.thumbnail ?? null) : null;

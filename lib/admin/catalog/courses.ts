@@ -2,13 +2,12 @@ import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, ExamCategory } from "@/lib/db/models";
-import type { SyllabusSection } from "@/lib/content/types";
 import { deleteImageByUrl } from "@/lib/media/images";
 import { slugify } from "@/lib/slug";
 import type { Actor } from "../actor";
 import { AdminRuleError, FieldError, NotFoundError, rethrowDuplicate } from "../errors";
 import { checkbox, intField, linesToList, objectId, objectIdList, optionalInt, optionalSlug, optionalText, requiredText } from "../form-data";
-import { parseSyllabus } from "./syllabus";
+import { parseTopics, syllabusField, type SubjectTopics } from "./syllabus";
 
 export const courseSchema = z
   .object({
@@ -17,7 +16,8 @@ export const courseSchema = z
     examCategory: objectId,
     description: optionalText(2000),
     highlights: z.preprocess((v) => linesToList(typeof v === "string" ? v : ""), z.array(z.string().max(160)).max(12, "At most 12 highlights")),
-    syllabus: z.preprocess((v) => (typeof v === "string" ? v : ""), z.string().max(20000)),
+    /** Subject id → topics text (see syllabusTexts). Only the chosen subjects' topics are checked and kept. */
+    syllabus: z.record(z.string(), z.string()).default({}),
     subjects: objectIdList,
     faculty: objectIdList,
     isFree: checkbox,
@@ -29,17 +29,24 @@ export const courseSchema = z
     isPublished: checkbox,
   })
   .superRefine((v, ctx) => {
-    const parsed = parseSyllabus(v.syllabus);
-    if (parsed.error) ctx.addIssue({ code: "custom", path: ["syllabus"], message: parsed.error });
+    for (const id of v.subjects) {
+      const { error } = parseTopics(v.syllabus[id] ?? "");
+      if (error) ctx.addIssue({ code: "custom", path: [syllabusField(id)], message: error });
+    }
     if (!v.isFree && v.price < 1) ctx.addIssue({ code: "custom", path: ["price"], message: "Enter a price, or tick Free course" });
     if (v.mrp !== null && v.mrp < v.price) ctx.addIssue({ code: "custom", path: ["mrp"], message: "MRP must be at least the price" });
   })
-  .transform((v) => ({ ...v, price: v.isFree ? 0 : v.price, mrp: v.isFree ? null : v.mrp, syllabus: parseSyllabus(v.syllabus).sections }));
+  .transform((v) => ({
+    ...v,
+    price: v.isFree ? 0 : v.price,
+    mrp: v.isFree ? null : v.mrp,
+    syllabus: v.subjects.map((subject) => ({ subject, items: parseTopics(v.syllabus[subject] ?? "").items })).filter((s) => s.items.length > 0),
+  }));
 export type CourseInput = z.infer<typeof courseSchema>;
 
 export type CourseRow = {
   id: string; title: string; slug: string; examCategoryId: string; examCategoryName: string; description: string;
-  highlights: string[]; syllabus: SyllabusSection[]; subjectIds: string[]; facultyIds: string[]; thumbnail: string | null;
+  highlights: string[]; syllabus: SubjectTopics[]; subjectIds: string[]; facultyIds: string[]; thumbnail: string | null;
   price: number; mrp: number | null; validityDays: number; durationText: string; order: number; isPublished: boolean; isFree: boolean; batchCount: number;
 };
 
@@ -72,7 +79,7 @@ export async function listCoursesAdmin(): Promise<CourseRow[]> {
     examCategoryName: catName.get(c.examCategory.toString()) ?? "—",
     description: c.description ?? "",
     highlights: [...(c.highlights ?? [])],
-    syllabus: (c.syllabus ?? []).map((s) => ({ title: s.title, items: [...(s.items ?? [])] })),
+    syllabus: (c.syllabus ?? []).map((s) => ({ subjectId: String(s.subject), items: [...(s.items ?? [])] })),
     subjectIds: (c.subjects ?? []).map(String),
     facultyIds: (c.faculty ?? []).map(String),
     thumbnail: c.thumbnail ?? null,

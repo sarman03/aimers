@@ -67,7 +67,7 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 
 **Deleting:** an exam category that still has courses, a subject used by a course, or a course that still has batches cannot be deleted; the message explains what to do instead. Deleting a subject or a chapter also deletes the chapters and topics inside it. Deleting a faculty profile removes it from every course.
 
-**Syllabus format:** start each section with a `# Section title` line, then put one topic per line below it (a leading `-` is optional).
+**Syllabus:** kept per subject in each course. Tick the course's subjects and a box opens for each one: one topic per line. Unticking a subject and saving removes its syllabus from that course (the form asks first). Teachers write only the subjects they teach in that course (Teacher → My courses). The course page shows one part per subject; a subject with no topics yet is left out of it.
 
 **Images:** faculty photos and course cover images accept JPG, PNG or WebP up to 4 MB. They are resized (faculty 800 px, covers 1600 px), converted to WebP with photo metadata removed, stored in MongoDB (`mediaimages`), and served from `/media/<id>` with a one-year cache. Replacing or removing an image deletes the old one. Step 6 may move images to file storage; pages only use the URL, so nothing else changes.
 

@@ -40,7 +40,7 @@ export async function seed(options: SeedOptions = {}): Promise<SeedSummary> {
           examCategory: catId.get(category)!,
           subjects: subjectNames.map((n) => subjectId.get(n)!),
           faculty: founder ? [founder._id] : [],
-          syllabus: subjectNames.map((n) => ({ title: n, items: ["Detailed chapter list to be added by the admin"] })),
+          syllabus: subjectNames.map((n) => ({ subject: subjectId.get(n)!, items: ["Detailed chapter list to be added by the admin"] })),
           validityDays: 365,
           isPublished: true,
           isFree: false,

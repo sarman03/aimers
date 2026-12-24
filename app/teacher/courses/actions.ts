@@ -2,6 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { chapterSchema, createChapter, createTopic, deleteChapter, deleteTopic, updateChapter, updateTopic } from "@/lib/admin/catalog/chapters";
+import { syllabusTexts } from "@/lib/admin/catalog/syllabus";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { requireRole } from "@/lib/auth/session";
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
@@ -60,7 +61,7 @@ export async function removeOutlineItemTeacher(_prev: AdminFormState, fd: FormDa
 export async function saveSyllabusAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await teacher();
   try {
-    await saveCourseSyllabus(actor, String(fd.get("courseId") ?? ""), String(fd.get("syllabus") ?? "").slice(0, 20000));
+    await saveCourseSyllabus(actor, String(fd.get("courseId") ?? ""), syllabusTexts(fd));
   } catch (err) {
     return toFormError(err);
   }

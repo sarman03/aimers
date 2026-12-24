@@ -2,7 +2,6 @@ import { BookOpen, Users } from "lucide-react";
 import Link from "next/link";
 import { SyllabusForm } from "@/components/teacher/syllabus-form";
 import { EmptyState } from "@/components/ui/empty-state";
-import { formatSyllabus } from "@/lib/admin/catalog/syllabus";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { teacherCourses } from "@/lib/teaching/my-courses";
@@ -18,7 +17,7 @@ export default async function TeacherCoursesPage() {
     <>
       <h1 className="text-3xl font-extrabold">My courses</h1>
       <p className="mt-2 max-w-3xl text-slate-600">
-        The courses, batches and subjects you teach. You run the chapters and topics of your subjects, and the syllabus on each course page.
+        The courses, batches and subjects you teach. You run the chapters and topics of your subjects, and their syllabus on each course page.
       </p>
 
       {courses.length === 0 ? (
@@ -67,12 +66,16 @@ export default async function TeacherCoursesPage() {
                   </li>
                 ))}
               </ul>
-              <details className="mt-5 rounded-xl border border-navy-100 p-4" open={c.syllabus.length === 0}>
-                <summary className="min-h-11 cursor-pointer content-center font-semibold text-navy-900">
-                  Syllabus {c.syllabus.length > 0 ? `(${plural(c.syllabus.length, "section")})` : "(empty)"}
-                </summary>
-                <div className="mt-3"><SyllabusForm courseId={c.id} courseTitle={c.title} text={formatSyllabus(c.syllabus)} /></div>
-              </details>
+              {c.syllabus.length === 0 ? (
+                <p className="mt-5 text-sm text-slate-600">None of your subjects are on this course&rsquo;s subject list, so there is no syllabus for you to write here. The admin sets the list.</p>
+              ) : (
+                <details className="mt-5 rounded-xl border border-navy-100 p-4" open={c.syllabus.every((s) => s.items.length === 0)}>
+                  <summary className="min-h-11 cursor-pointer content-center font-semibold text-navy-900">
+                    Syllabus: {c.syllabus.map((s) => `${s.name} (${s.items.length > 0 ? plural(s.items.length, "topic") : "empty"})`).join(", ")}
+                  </summary>
+                  <div className="mt-3"><SyllabusForm courseId={c.id} courseTitle={c.title} subjects={c.syllabus} /></div>
+                </details>
+              )}
             </section>
           ))}
         </>

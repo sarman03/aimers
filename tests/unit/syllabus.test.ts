@@ -1,24 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { formatSyllabus, parseSyllabus } from "@/lib/admin/catalog/syllabus";
+import { formatTopics, parseTopics, syllabusField, syllabusTexts } from "@/lib/admin/catalog/syllabus";
 
-describe("syllabus text format", () => {
-  it("parses '# Section' headings with item lines", () => {
-    const text = "# Biology\n- Cell structure\nGenetics\n\n# Chemistry\n* Mole concept\n";
-    expect(parseSyllabus(text)).toEqual({
-      sections: [
-        { title: "Biology", items: ["Cell structure", "Genetics"] },
-        { title: "Chemistry", items: ["Mole concept"] },
-      ],
+describe("a subject's topics", () => {
+  it("takes one topic per line and drops blank lines and list marks", () => {
+    expect(parseTopics("- Cell structure\nGenetics\r\n\n* Plants\n• Animals\n# Ecology\n  \n1. Enzymes")).toEqual({
+      items: ["Cell structure", "Genetics", "Plants", "Animals", "Ecology", "1. Enzymes"],
     });
+    expect(parseTopics("   ").items).toEqual([]);
   });
 
-  it("explains items before any heading", () => {
-    expect(parseSyllabus("Cell structure").error).toMatch(/Start with a heading/);
+  it("limits the number and length of topics", () => {
+    expect(parseTopics("a\n".repeat(200)).error).toBeUndefined();
+    expect(parseTopics("a\n".repeat(201)).error).toMatch(/At most 200/);
+    expect(parseTopics("a".repeat(201)).error).toMatch(/one topic on each line/);
   });
 
   it("round-trips", () => {
-    const sections = [{ title: "Physics", items: ["Motion", "Work"] }];
-    expect(parseSyllabus(formatSyllabus(sections)).sections).toEqual(sections);
-    expect(parseSyllabus("   ").sections).toEqual([]);
+    expect(parseTopics(formatTopics(["Motion", "Work"])).items).toEqual(["Motion", "Work"]);
+  });
+
+  it("reads each subject's box from a form", () => {
+    const fd = new FormData();
+    fd.set("title", "x");
+    fd.set(syllabusField("abc"), "Cells");
+    fd.set(syllabusField("def"), "");
+    expect(syllabusTexts(fd)).toEqual({ abc: "Cells", def: "" });
   });
 });

@@ -15,6 +15,7 @@ async function makeCatalog() {
   const pau = await ExamCategory.create({ name: "PAU CET", shortName: "PAU CET", slug: "pau-cet", order: 1 });
   const hidden = await ExamCategory.create({ name: "Hidden", shortName: "H", slug: "hidden", order: 2, isPublished: false });
   const bio = await Subject.create({ name: "Biology" });
+  const [chem, physics] = await Subject.create([{ name: "Chemistry" }, { name: "Physics" }]);
   const teacher = await Faculty.create({ name: "Armaan Sood", slug: "armaan-sood", order: 1 });
   const course = await Course.create({
     title: "Complete Course",
@@ -22,9 +23,9 @@ async function makeCatalog() {
     examCategory: pau._id,
     price: 7999,
     mrp: 9999,
-    subjects: [bio._id],
+    subjects: [physics._id, chem._id, bio._id],
     faculty: [teacher._id],
-    syllabus: [{ title: "Biology", items: ["Genetics"] }],
+    syllabus: [{ subject: chem._id, items: ["Atoms"] }, { subject: bio._id, items: ["Genetics"] }],
     order: 2,
   });
   await Course.create({ title: "Crash Course", slug: "crash", examCategory: pau._id, price: 2999, order: 1 });
@@ -77,7 +78,9 @@ describe("catalog", () => {
     await makeCatalog();
     const c = await getCourse("complete");
     expect(c).not.toBeNull();
-    expect(c!.subjects).toEqual(["Biology"]);
+    expect(c!.subjects).toEqual(["Biology", "Chemistry", "Physics"]);
+    // In the subjects' order; Physics has no topics yet, so it is left out.
+    expect(c!.syllabus).toEqual([{ title: "Biology", items: ["Genetics"] }, { title: "Chemistry", items: ["Atoms"] }]);
     expect(c!.faculty.map((f) => f.slug)).toEqual(["armaan-sood"]);
     expect(c!.openBatches).toEqual([
       { id: expect.any(String), name: "Morning 2027", startDate: "2027-01-15T03:30:00.000Z", endDate: null },

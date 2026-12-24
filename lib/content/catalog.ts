@@ -82,10 +82,11 @@ export async function getCourse(slug: string): Promise<CourseDetail | null> {
     Batch.find({ course: c._id, isOpenForEnrolment: true }).sort({ startDate: 1 }).lean(),
   ]);
 
+  const topics = new Map((c.syllabus ?? []).map((s) => [String(s.subject), [...(s.items ?? [])]]));
   return {
     ...toCourseSummary(c, cat),
     highlights: [...(c.highlights ?? [])],
-    syllabus: (c.syllabus ?? []).map((s) => ({ title: s.title, items: [...(s.items ?? [])] })),
+    syllabus: subjects.map((s) => ({ title: s.name, items: topics.get(s._id.toString()) ?? [] })).filter((s) => s.items.length > 0),
     subjects: subjects.map((s) => s.name),
     faculty: faculty.map((f) => toFacultySummary(f)),
     openBatches: batches.map((b) => ({

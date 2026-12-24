@@ -92,7 +92,18 @@ test("create a course with a batch, publish it, then hide it", async () => {
   await textbox("Short description").fill("Complete preparation for bank PO exams.");
   await number("Price (₹)").fill("4999");
   await number("MRP (₹, optional)").fill("3999");
-  await textbox("Syllabus").fill("# Reasoning\n- Puzzles\n- Seating arrangement");
+  // A box opens for each ticked subject; unticking hides it and ticking again brings back what was typed.
+  const subject = (name: string) => page.getByRole("checkbox", { name, exact: true });
+  await expect(page.getByRole("textbox", { name: / syllabus$/ })).toHaveCount(0);
+  await subject("Biology").check();
+  await subject("Chemistry").check();
+  await expect(page.getByRole("textbox", { name: / syllabus$/ })).toHaveCount(2);
+  await textbox("Biology syllabus").fill("Cells\nGenetics");
+  await textbox("Chemistry syllabus").fill("Atoms\nSeating arrangement");
+  await subject("Biology").uncheck();
+  await expect(textbox("Biology syllabus")).toHaveCount(0);
+  await subject("Biology").check();
+  await expect(textbox("Biology syllabus")).toHaveValue("Cells\nGenetics");
   await page.getByRole("checkbox", { name: FACULTY, exact: true }).check();
   await page.getByRole("button", { name: "Create course" }).click();
   // MRP below price is rejected, focus moves to it, and what was typed is kept
@@ -117,9 +128,20 @@ test("create a course with a batch, publish it, then hide it", async () => {
   await expect(page.getByText(/₹|4,999/)).toHaveCount(0); // the price stays in the admin panel
   await expect(page.getByText("Morning batch").first()).toBeVisible();
   await expect(page.getByText(FACULTY).first()).toBeVisible();
-  await expect(page.getByText("Seating arrangement")).toBeAttached();
+  await expect(page.locator("main summary")).toHaveText(["Biology", "Chemistry"]);
+  await page.locator("main summary", { hasText: "Chemistry" }).click();
+  await expect(page.getByText("Seating arrangement")).toBeVisible();
 
+  // Unticking a subject that has a syllabus asks first, then removes it.
   await page.goBack();
+  await expect(heading(COURSE)).toBeVisible();
+  await page.getByRole("checkbox", { name: "Biology", exact: true }).uncheck();
+  await page.getByRole("button", { name: "Save course" }).click();
+  await expect(page.getByRole("dialog", { name: "Remove the Biology syllabus?" })).toBeVisible();
+  await confirmDialog(page, "Save and remove");
+  await expect(page.getByText("Saved. The website now shows these changes.")).toBeVisible();
+  expect(await (await page.request.get(`/courses/${COURSE_SLUG}`)).text()).not.toContain("Genetics");
+  await page.reload();
   await expect(heading(COURSE)).toBeVisible();
   await page.getByRole("checkbox", { name: "Published (visible on the website)" }).uncheck();
   await page.getByRole("button", { name: "Save course" }).click();

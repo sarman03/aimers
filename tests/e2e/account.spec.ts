@@ -106,12 +106,14 @@ test("a teacher sees their courses and runs their subject's chapters and the syl
 
   await page.goto("/teacher/courses");
   await expect(page.getByRole("heading", { level: 1, name: "My courses", exact: true })).toBeVisible();
-  const syllabus = page.getByLabel(/^Syllabus for/);
-  if (!(await syllabus.isVisible())) await page.locator("summary", { hasText: /^Syllabus/ }).click(); // open when it already has sections
-  await syllabus.fill(`# Chemistry\n- Atoms ${stamp}\n- Bonds`);
+  // A box for the subject they teach, and none for the course's other subjects.
+  const syllabus = page.getByLabel("Chemistry syllabus", { exact: true });
+  if (!(await syllabus.isVisible())) await page.locator("summary", { hasText: /^Syllabus/ }).click(); // closed when it already has topics
+  await expect(page.getByLabel(/ syllabus$/)).toHaveCount(1);
+  await syllabus.fill(`Atoms ${stamp}\nBonds`);
   await page.getByRole("button", { name: "Save syllabus" }).click();
   await expect(page.getByText("Syllabus saved.", { exact: false })).toBeVisible();
   await page.reload();
-  await expect(page.getByLabel(/^Syllabus for/)).toHaveValue(`# Chemistry\n- Atoms ${stamp}\n- Bonds`);
+  await expect(page.getByLabel("Chemistry syllabus", { exact: true })).toHaveValue(`Atoms ${stamp}\nBonds`);
   await page.close();
 });

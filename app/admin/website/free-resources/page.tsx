@@ -16,7 +16,7 @@ export default async function FreeResourcesAdminPage() {
     <>
       <PageHeader
         title="Free resources"
-        description="Shown on the Free resources page and the homepage; sample tests also appear on Test series."
+        description="Shown on the Free resources page and the homepage. Videos also appear on their exam's page, and sample tests on Test series."
         action={<ButtonLink href="/admin/website/free-resources/new"><Plus className="h-4 w-4" aria-hidden /> Add resource</ButtonLink>}
       />
       <Table caption="Free resources" head={<><Th>Title</Th><Th>Type</Th><Th>Order</Th><Th>Status</Th></>}>

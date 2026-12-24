@@ -8,7 +8,7 @@ export const instant = false;
 
 const LISTS = [
   { href: "/admin/website/faqs", label: "FAQs", description: "Questions and answers on the FAQ page." },
-  { href: "/admin/website/free-resources", label: "Free resources", description: "Demo lectures, sample tests, notes and articles." },
+  { href: "/admin/website/free-resources", label: "Free resources", description: "YouTube videos, demo lectures, sample tests, notes and articles." },
   { href: "/admin/website/testimonials", label: "Testimonials", description: "Student ranks and messages, shown once the student agrees." },
 ];
 

@@ -1,3 +1,5 @@
+import type { VideoGroup } from "./videos";
+
 export type ExamCategorySummary = { id: string; name: string; shortName: string; slug: string; description: string };
 
 export type FacultySummary = {
@@ -55,6 +57,10 @@ export type TestimonialItem = {
   screenshot: string | null;
 };
 
-export type FreeResourceType = "demo_lecture" | "sample_test" | "notes" | "article";
+export type FreeResourceType = "video" | "demo_lecture" | "sample_test" | "notes" | "article";
 export type FreeResourceItem = { id: string; type: FreeResourceType; title: string; description: string; url: string };
+export type FreeVideo = {
+  id: string; title: string; description: string; url: string; youtubeId: string; group: VideoGroup; duration: string;
+  exam: { name: string; slug: string } | null;
+};
 export type FaqItem = { id: string; question: string; answer: string; category: string };

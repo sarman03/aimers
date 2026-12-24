@@ -11,6 +11,7 @@ import { istDateTime, toDateInput } from "@/lib/admin/dates";
 import { addDays, weekStart } from "@/lib/calendar/range";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
+import { addFreeVideos } from "@/lib/seed/free-videos";
 import { seedUser } from "@/lib/seed/seed-users";
 
 /** A test-only course whose batch the classes, lectures, materials and tests specs share; the real seed has no such course. */
@@ -189,6 +190,7 @@ async function main() {
   await seedLogin({ email: "calendar-teacher@example.com", name: "Kiran Calendar", role: "teacher" }); // used only by calendar.spec.ts
   await seedLogin({ email: "calendar-student@example.com", name: "Chetan Student", role: "student" }); // used only by calendar.spec.ts
   await seedCalendar();
+  await addFreeVideos();
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

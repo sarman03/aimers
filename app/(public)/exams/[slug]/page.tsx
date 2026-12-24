@@ -8,6 +8,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
 import { getExamCategory, listCourses, listExamCategories } from "@/lib/content/catalog";
+import { listFreeVideos } from "@/lib/content/resources";
+import { VideoCard } from "@/components/features/videos/video-card";
+import { SectionTitle } from "@/components/public-ui/heading";
 import { buildMetadata } from "@/lib/seo";
 
 const PLACEHOLDER = "__placeholder__";
@@ -31,7 +34,7 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
   const { slug } = await params;
   const cat = slug === PLACEHOLDER ? null : await getExamCategory(slug);
   if (!cat) notFound();
-  const courses = await listCourses({ categorySlug: cat.slug });
+  const [courses, videos] = await Promise.all([listCourses({ categorySlug: cat.slug }), listFreeVideos({ examSlug: cat.slug })]);
 
   return (
     <>
@@ -61,6 +64,16 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
           </Stagger>
         )}
       </Container>
+      {videos.length > 0 && (
+        <section className="bg-mist py-16 sm:py-20">
+          <Container>
+            <SectionTitle title={`Free videos for ${cat.shortName}`} description="Watch these before you decide. No account needed." action={<ButtonLink href="/free-resources" variant="outline">All free resources</ButtonLink>} />
+            <Stagger className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {videos.slice(0, 6).map((v) => <StaggerItem key={v.id} className="h-full"><VideoCard video={v} showExam={false} /></StaggerItem>)}
+            </Stagger>
+          </Container>
+        </section>
+      )}
     </>
   );
 }

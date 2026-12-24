@@ -84,6 +84,34 @@ test("FAQ appears on the FAQ page and disappears when unpublished", async () => 
   await expect(page.getByText(question)).toHaveCount(0);
 });
 
+test("a YouTube video added by an admin shows on its exam page, and the channel gets a Subscribe button", async () => {
+  await page.route(/ytimg\.com/, (r) => r.abort());
+  await page.goto("/admin/website/free-resources/new");
+  await expect(heading("Add free resource")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Group" })).toHaveCount(0); // only videos have one
+  await page.getByRole("combobox", { name: "Type" }).selectOption({ label: "Free video" });
+  await textbox("Title").fill(`Counselling live ${stamp}`);
+  await textbox("Link").fill("https://www.youtube.com/@Aimersbyarmaansood");
+  await page.getByRole("combobox", { name: "Group" }).selectOption({ label: "Counselling and ranks" });
+  await page.getByRole("combobox", { name: "Exam (optional)" }).selectOption({ label: "PAU CET & BSET" });
+  await page.getByRole("spinbutton", { name: "Display order" }).fill("1000");
+  await page.getByRole("button", { name: "Add resource" }).click();
+  await expect(page.getByText("Paste the link of one YouTube video", { exact: false })).toBeVisible();
+  await textbox("Link").fill("https://youtu.be/RLQMKSG253A?si=x");
+  await page.getByRole("button", { name: "Add resource" }).click();
+  await expect(page.getByText("Created.")).toBeVisible();
+  await page.goto("/admin/website/sections/social");
+  await page.getByRole("textbox", { name: /YouTube/i }).fill("https://www.youtube.com/@Aimersbyarmaansood");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved. The website now shows these changes.")).toBeVisible();
+
+  await page.goto("/free-resources");
+  await expect(page.getByRole("link", { name: new RegExp(`^Play video: Counselling live ${stamp}`) })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Subscribe on YouTube/ })).toHaveAttribute("href", "https://www.youtube.com/@Aimersbyarmaansood?sub_confirmation=1");
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Subscribe on YouTube/ })).toBeVisible();
+});
+
 test("a testimonial cannot be published without consent", async () => {
   await page.goto("/admin/website/testimonials/new");
   await expect(heading("Add testimonial")).toBeVisible();

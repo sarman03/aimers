@@ -34,4 +34,14 @@ describe("free resources", () => {
     await deleteFreeResource(id, actor);
     expect(await FreeResource.countDocuments()).toBe(0);
   });
+
+  it("needs one YouTube video and a group for the video type", async () => {
+    const video = { type: "video", title: "Guide", url: "https://youtu.be/OP5XAqariiw", group: "prepare", exam: "", duration: "32:22" };
+    const issues = (over: object) => freeResourceSchema.safeParse({ ...video, ...over }).error?.issues.map((i) => i.path[0]);
+    expect(issues({})).toBeUndefined();
+    expect(issues({ url: "https://www.youtube.com/@Aimersbyarmaansood", group: "" })).toEqual(["url", "group"]);
+    expect(issues({ duration: "half an hour" })).toEqual(["duration"]);
+    const id = await createFreeResource(freeResourceSchema.parse(video), actor);
+    expect(await listFreeResourcesAdmin()).toMatchObject([{ id, group: "prepare", exam: null, duration: "32:22" }]);
+  });
 });

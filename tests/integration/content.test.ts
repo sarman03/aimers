@@ -3,7 +3,8 @@ import { Batch, Course, ExamCategory, Faculty, Faq, FreeResource, SiteContent, S
 import { DEFAULT_SITE_CONTENT, getSiteContent } from "@/lib/content/site-content";
 import { getCourse, getExamCategory, listCourses, listExamCategories } from "@/lib/content/catalog";
 import { getFaculty, listFaculty, listTestimonials } from "@/lib/content/people";
-import { listFaqs, listFreeResources } from "@/lib/content/resources";
+import { addFreeVideos } from "@/lib/seed/free-videos";
+import { listFaqs, listFreeResources, listFreeVideos } from "@/lib/content/resources";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 
 beforeAll(startTestDB);
@@ -119,5 +120,28 @@ describe("resources", () => {
     expect((await listFreeResources({ type: "notes" })).map((r) => r.title)).toEqual(["N"]);
     expect(await listFreeResources()).toHaveLength(2);
     expect((await listFaqs()).map((f) => f.question)).toEqual(["Q1", "Q2"]);
+  });
+
+  it("lists published videos in order, by exam, and apart from the other resources", async () => {
+    const exam = await ExamCategory.create({ name: "PPMET & Nursing", shortName: "PPMET", slug: "ppmet" });
+    const hidden = await ExamCategory.create({ name: "Hidden", shortName: "H", slug: "hidden", isPublished: false });
+    const video = { type: "video", group: "prepare" } as const;
+    await FreeResource.create({ ...video, title: "Second", url: "https://youtu.be/JVbb1LLF4t0", order: 2, exam: hidden._id });
+    await FreeResource.create({ ...video, title: "First", url: "https://youtu.be/OP5XAqariiw", order: 1, exam: exam._id, duration: "32:22" });
+    await FreeResource.create({ ...video, title: "Draft", url: "https://youtu.be/IdShAl4bDeY", isPublished: false });
+    await FreeResource.create({ type: "notes", title: "N", url: "https://x" });
+    const all = await listFreeVideos();
+    expect(all.map((v) => v.title)).toEqual(["First", "Second"]);
+    expect(all[0]).toMatchObject({ youtubeId: "OP5XAqariiw", exam: { name: "PPMET", slug: "ppmet" }, duration: "32:22" });
+    expect(all[1].exam).toBeNull(); // no link to an exam page that isn't published
+    expect((await listFreeVideos({ examSlug: "ppmet" })).map((v) => v.title)).toEqual(["First"]);
+    expect((await listFreeResources()).map((r) => r.title)).toEqual(["N"]);
+  });
+
+  it("adds the starting videos once, keeping later edits", async () => {
+    expect(await addFreeVideos()).toHaveLength(12);
+    await FreeResource.updateOne({ title: /PPMET 2027/ }, { $set: { title: "Renamed", isPublished: false } });
+    expect(await addFreeVideos()).toEqual([]);
+    expect(await FreeResource.countDocuments({ title: "Renamed", isPublished: false })).toBe(1);
   });
 });

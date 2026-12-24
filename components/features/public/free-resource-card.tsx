@@ -2,13 +2,14 @@ import { ArrowUpRight, ClipboardCheck, FileText, Newspaper, Play } from "lucide-
 import type { FreeResourceItem, FreeResourceType } from "@/lib/content/types";
 
 export const FREE_RESOURCE_LABELS: Record<FreeResourceType, string> = {
+  video: "Free video",
   demo_lecture: "Demo lecture",
   sample_test: "Sample test",
   notes: "Free notes",
   article: "Article",
 };
 
-const ICONS = { demo_lecture: Play, sample_test: ClipboardCheck, notes: FileText, article: Newspaper } as const;
+const ICONS = { video: Play, demo_lecture: Play, sample_test: ClipboardCheck, notes: FileText, article: Newspaper } as const;
 
 /** A free resource that opens in a new tab: type icon, type label, title and a short description. */
 export function FreeResourceCard({ r }: { r: FreeResourceItem }) {

@@ -5,6 +5,7 @@ import { WhyChoose } from "@/components/features/home/why-choose";
 import { AboutPreview } from "@/components/features/home/about-preview";
 import { FacultyPreview } from "@/components/features/home/faculty-preview";
 import { FreeResourcesPreview } from "@/components/features/home/free-resources-preview";
+import { FreeVideosPreview } from "@/components/features/home/free-videos-preview";
 import { EnquirySection } from "@/components/features/home/enquiry-section";
 import { ExamStrip } from "@/components/features/home/exam-strip";
 import { FaqPreview } from "@/components/features/home/faq-preview";
@@ -13,14 +14,14 @@ import { HowItWorks } from "@/components/features/home/how-it-works";
 import { JsonLd } from "@/components/seo/json-ld";
 import { listCourses, listExamCategories } from "@/lib/content/catalog";
 import { listFaculty, listTestimonials } from "@/lib/content/people";
-import { listFaqs, listFreeResources } from "@/lib/content/resources";
+import { listFaqs, listFreeResources, listFreeVideos } from "@/lib/content/resources";
 import { getSiteContent } from "@/lib/content/site-content";
 import { buildMetadata, organizationJsonLd } from "@/lib/seo";
 
 export const metadata = buildMetadata({ path: "/" });
 
 export default async function HomePage() {
-  const [hero, about, visionMission, whyChoose, contact, categories, courses, faculty, resources, faqs, reviews] = await Promise.all([
+  const [hero, about, visionMission, whyChoose, contact, categories, courses, faculty, resources, faqs, reviews, videos, social] = await Promise.all([
     getSiteContent("hero"),
     getSiteContent("about"),
     getSiteContent("visionMission"),
@@ -32,12 +33,14 @@ export default async function HomePage() {
     listFreeResources(),
     listFaqs(),
     listTestimonials(),
+    listFreeVideos(),
+    getSiteContent("social"),
   ]);
   const [founder = null, ...team] = faculty;
   const counts = [
     { label: categories.length === 1 ? "Exam covered" : "Exams covered", value: categories.length },
     { label: courses.length === 1 ? "Course" : "Courses", value: courses.length },
-    { label: resources.length === 1 ? "Free resource" : "Free resources", value: resources.length },
+    { label: resources.length + videos.length === 1 ? "Free resource" : "Free resources", value: resources.length + videos.length },
   ];
 
   return (
@@ -49,6 +52,7 @@ export default async function HomePage() {
       <HowItWorks />
       <StudentReviews reviews={reviews} />
       <ExamCategories categories={categories} courses={courses} />
+      <FreeVideosPreview videos={videos} channel={social.youtube} />
       <WhyChoose content={whyChoose} />
       <AboutPreview about={about} visionMission={visionMission} founder={founder} counts={counts} />
       <FacultyPreview faculty={team.slice(0, 5)} />

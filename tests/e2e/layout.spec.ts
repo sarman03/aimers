@@ -88,12 +88,13 @@ test("the footer email stays on one line", async ({ page }) => {
   }
 });
 
-test("the refund policy is final; the policies still waiting for approval say so", async ({ page }) => {
+test("the policies are final, with no draft notice", async ({ page }) => {
   await page.goto("/refund-policy");
   await expect(page.getByRole("heading", { level: 2, name: "Full refund" })).toBeVisible();
   await expect(page.getByText(/draft policy/i)).toHaveCount(0);
-  for (const path of ["/privacy", "/terms"]) {
+  for (const [path, title] of [["/privacy", "Privacy Policy"], ["/terms", "Terms & Conditions"]]) {
     await page.goto(path);
-    await expect(page.getByText(/draft policy/i)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByText(/draft policy/i)).toHaveCount(0);
   }
 });

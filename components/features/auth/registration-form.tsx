@@ -8,7 +8,7 @@ import { keepValues } from "@/components/ui/keep-values";
 import { toast } from "@/components/ui/toast";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
 import { courseSlugFromNext } from "@/lib/auth/enrol-path";
-import { QUALIFICATIONS, STREAM_OPTIONS } from "@/lib/auth/registration-schema";
+import { MIN_AGE, QUALIFICATIONS, STREAM_OPTIONS } from "@/lib/auth/registration-schema";
 import { PASSWORD_MIN } from "@/lib/auth/password-rules";
 import { CodeStep } from "./code-step";
 import { PasswordInput } from "./password-input";
@@ -100,6 +100,7 @@ export function RegistrationForm({ exams, courses, years, defaultYear }: FormPro
       <Field label="Mobile number" name="mobile" error={fe.mobile}><input {...a("mobile")} type="tel" inputMode="tel" autoComplete="tel-national" required className={inputClass} /></Field>
       <Field label="Date of birth" name="dateOfBirth" error={fe.dateOfBirth}>
         <input {...a("dateOfBirth")} type="date" required value={dob} onChange={(e) => setDob(e.target.value)} className={inputClass} />
+        {!fe.dateOfBirth && <p className="mt-1 text-xs text-slate-600">You must be at least {MIN_AGE} to join.</p>}
       </Field>
       <Field label="City" name="city" error={fe.city}><input {...a("city")} autoComplete="address-level2" required className={inputClass} /></Field>
       <Field label="State" name="state" error={fe.state}><input {...a("state")} autoComplete="address-level1" defaultValue="Punjab" required className={inputClass} /></Field>

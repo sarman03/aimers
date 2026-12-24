@@ -80,10 +80,17 @@ test("a mistake at sign-up keeps everything else that was typed", async ({ page 
   await expect(page.getByLabel(/I agree to the Terms/)).toBeChecked();
 });
 
+test("someone under 16 cannot register", async ({ page }, info) => {
+  await fillRegistration(page, unique("young", info.project.name), `${new Date().getFullYear() - 14}-06-01`);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("You must be at least 16 to join Aimers")).toBeVisible();
+  await expect(page.getByLabel("6-digit code")).toHaveCount(0);
+});
+
 test("a student under 18 registers like anyone else", async ({ page }, info) => {
   const email = unique("minor", info.project.name);
   const since = new Date(Date.now() - 1000);
-  await fillRegistration(page, email, "2011-02-02");
+  await fillRegistration(page, email, "2010-02-02");
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByLabel("6-digit code").fill(await latestCode(page.request, email, since));
   await page.getByRole("button", { name: "Verify and continue" }).click();

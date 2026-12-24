@@ -7,6 +7,9 @@ export const STREAMS = ["Medical", "Non-Medical", "Agriculture", "Other"] as con
 /** For the forms: a Class 10 student has no stream yet. */
 export const STREAM_OPTIONS = STREAMS.map((s) => ({ value: s, label: s === "Other" ? "Other / not chosen yet" : s }));
 
+/** Aimers does not take students younger than this. */
+export const MIN_AGE = 16;
+
 const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const optionalText = (max: number) => z.preprocess(blankToUndefined, z.string().trim().max(max).optional());
 
@@ -33,8 +36,9 @@ export function registrationSchema(opts: { examSlugs: string[]; today: string })
         .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth")
         .refine((d) => {
           const age = ageOn(d, opts.today);
-          return age >= 10 && age <= 70;
-        }, "Enter a valid date of birth"),
+          return age >= 0 && age <= 70;
+        }, "Enter a valid date of birth")
+        .refine((d) => ageOn(d, opts.today) >= MIN_AGE, `You must be at least ${MIN_AGE} to join Aimers`),
       acceptTerms: z.preprocess((v) => v === "on" || v === true, z.literal(true, { error: "You must accept the terms and privacy policy" })),
     });
 }

@@ -6,12 +6,11 @@ export const metadata = buildMetadata({ title: "Terms & Conditions", path: "/ter
 export default function TermsPage() {
   return (
     <LegalPage
-      draft
       title="Terms & Conditions"
-      updated="23 December 2026"
+      updated="25 December 2026"
       sections={[
         { heading: "Acceptance", body: ["By creating an account or purchasing a course on Aimers, you agree to these terms."] },
-        { heading: "Accounts", body: ["Each account is personal to one student. You must not share your login, class links, study material or test content with anyone else. We may suspend accounts that are shared or misused."] },
+        { heading: "Accounts", body: ["You must be at least 16 years old to create an account. Each account is personal to one student. You must not share your login, class links, study material or test content with anyone else. We may suspend accounts that are shared or misused."] },
         { heading: "Courses and validity", body: ["Course access is valid for the period shown on the course page — one year from activation unless stated otherwise. Access ends automatically when the validity period expires."] },
         { heading: "Content and intellectual property", body: ["All lectures, notes, tests and other material on Aimers are owned by Aimers or its faculty and are provided for your personal learning only. Copying, recording, redistributing or reselling any content is prohibited."] },
         { heading: "Live classes", body: ["Live classes are conducted on third-party platforms such as Google Meet. Schedules may change; we will inform you of any rescheduling or cancellation through the platform."] },

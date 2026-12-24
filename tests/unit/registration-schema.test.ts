@@ -40,6 +40,12 @@ describe("registrationSchema", () => {
     expect(schema.safeParse({ ...adult, dateOfBirth: "2010-01-01" }).success).toBe(true);
   });
 
+  it("takes students from their 16th birthday, and tells younger ones why not", () => {
+    expect(schema.safeParse({ ...adult, dateOfBirth: "2010-12-16" }).success).toBe(true);
+    const young = schema.safeParse({ ...adult, dateOfBirth: "2010-12-17" });
+    expect(young.error?.issues.map((i) => i.message)).toEqual(["You must be at least 16 to join Aimers"]);
+  });
+
   it("rejects impossible birth dates and past target years", () => {
     expect(schema.safeParse({ ...adult, dateOfBirth: "2025-01-01" }).success).toBe(false);
     expect(schema.safeParse({ ...adult, targetYear: "2020" }).success).toBe(false);

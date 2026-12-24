@@ -6,6 +6,7 @@ import { absoluteUrl } from "@/lib/seo";
 import type { Auth } from "./auth";
 import { hashPassword, savePasswordHash } from "./passwords";
 import { isRole, type Role } from "./roles";
+import { blockedLoginMessage } from "./single-login";
 import type { RegistrationInput } from "./registration-schema";
 
 const OTP_MESSAGES: Record<string, string> = {
@@ -95,11 +96,13 @@ async function afterSignIn(user: SignedInUser): Promise<Role> {
 }
 
 /** Logs in with email and password; checkPassword has already checked both. Sets the session cookie. */
-export async function signInWithPassword(auth: Auth, input: { email: string; password: string }, headers: Headers): Promise<{ ok: true; role: Role } | { ok: false; message: string }> {
+export async function signInWithPassword(auth: Auth, input: { email: string; password: string }, headers: Headers): Promise<{ ok: true; role: Role } | { ok: false; message: string; /** Already logged in on another device. */ blocked?: boolean }> {
   try {
     const res = await auth.api.signInEmail({ body: { email: input.email, password: input.password }, headers });
     return { ok: true, role: await afterSignIn(res.user as SignedInUser) };
   } catch (err) {
+    const blocked = blockedLoginMessage(err);
+    if (blocked) return { ok: false, message: blocked, blocked: true };
     console.error("signInWithPassword failed", err);
     return { ok: false, message: GENERIC };
   }

@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
+    "sign-out-students": "node --env-file=.env.local --import tsx scripts/sign-out-students.ts",
     "restore": "node --env-file=.env.local --import tsx scripts/restore-backup.ts"
   },
   "dependencies": {

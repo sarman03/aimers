@@ -8,14 +8,14 @@ import { GrantForm } from "@/components/admin/students/grant-form";
 import { ButtonLink } from "@/components/ui/button";
 import { accessOptions } from "@/lib/admin/catalog/access";
 import { listPaymentsAdmin } from "@/lib/admin/payments/payments";
-import { getStudentAdmin, siblingBatchOptions } from "@/lib/admin/students/students";
+import { activeLogin, getStudentAdmin, siblingBatchOptions } from "@/lib/admin/students/students";
 import { todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
 import { ResultsTable } from "@/components/reports/results-table";
 import { pct } from "@/components/reports/area-table";
 import { studentPerformance } from "@/lib/reports/student";
-import { setStudentStatusAction } from "../actions";
+import { setStudentStatusAction, signOutStudentAction } from "../actions";
 
 export const instant = false;
 
@@ -25,11 +25,12 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
   const s = await getStudentAdmin(id);
   if (!s) notFound();
   const courseIds = [...new Set(s.enrolments.map((e) => e.courseId))];
-  const [payments, access, siblings, performance] = await Promise.all([
+  const [payments, access, siblings, performance, login] = await Promise.all([
     listPaymentsAdmin({ status: "all", studentId: id }),
     accessOptions(),
     Promise.all(courseIds.map(async (c) => [c, await siblingBatchOptions(c)] as const)),
     studentPerformance(id),
+    activeLogin(id),
   ]);
   const siblingMap = new Map(siblings);
   const today = todayInIndia();
@@ -42,6 +43,7 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
     ["Target exam", s.targetExam || "—"],
     ["Date of birth", s.dateOfBirth ? formatDate(s.dateOfBirth) : "—"],
     ["Joined", formatDate(s.joined)],
+    ["Logged in on", login ? `${login.device}, since ${formatDate(login.since)}` : "Not logged in"],
   ];
   return (
     <>
@@ -53,6 +55,16 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
           <h1 className="text-3xl font-extrabold">{s.name || s.email}</h1>
           <StatusPill on={!suspended} onLabel="Active account" offLabel="Suspended" />
         </div>
+        <div className="flex flex-wrap items-start gap-3">
+        {login && (
+          <ActionButton
+            action={signOutStudentAction}
+            fields={{ id: s.id }}
+            confirmText={`Log ${s.name || s.email} out of ${login.device}? They can then log in on another device. A test in progress there is interrupted, but saved answers are kept.`}
+          >
+            Log out device
+          </ActionButton>
+        )}
         <ActionButton
           action={setStudentStatusAction}
           fields={{ id: s.id, status: suspended ? "active" : "suspended" }}
@@ -61,6 +73,7 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
         >
           {suspended ? "Reactivate account" : "Suspend account"}
         </ActionButton>
+        </div>
       </div>
 
       <dl className="mt-6 grid gap-x-6 gap-y-3 rounded-2xl border border-navy-100 bg-white p-5 sm:grid-cols-2 lg:grid-cols-3">

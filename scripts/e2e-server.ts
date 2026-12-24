@@ -156,6 +156,8 @@ async function main() {
   await seedLogin({ email: "reports-low@example.com", name: "Rohan Student", role: "student" }); // used only by reports.spec.ts (never logs in)
   await seedUser({ email: "no-password@example.com", name: "Nina Teacher", role: "teacher" }); // has no password yet; used only by auth.spec.ts
   await seedReports();
+  await seedLogin({ email: "one-device@example.com", name: "Omkar Student", role: "student" }); // used only by single-login.spec.ts
+  await seedLogin({ email: "one-device-admin@example.com", name: "Oni Admin", role: "admin" }); // used only by single-login.spec.ts
   await seedLogin({ email: "settings-admin@example.com", name: "Sana Admin", role: "admin" }); // used only by account.spec.ts
   await seedLogin({ email: "settings-student@example.com", name: "Simran Student", role: "student" }); // used only by account.spec.ts
   await seedLogin({ email: "settings-teacher@example.com", name: "Satnam Teacher", role: "teacher" }); // used only by account.spec.ts

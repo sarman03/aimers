@@ -153,7 +153,7 @@ describe("login forms", () => {
 
   it("Settings changes the password after checking the current one, and signs out other devices", async () => {
     const { auth } = setup();
-    const id = await makeUser(auth, "s@x.com", "old-pass-1");
+    const id = await makeUser(auth, "s@x.com", "old-pass-1", { role: "teacher" }); // students can't have a second device
     await logIn(start, form({ email: "s@x.com", password: "old-pass-1" }));
     await logIn(start, form({ email: "s@x.com", password: "old-pass-1" })); // a second device
     const sessions = mongoose.connection.db!.collection("sessions");

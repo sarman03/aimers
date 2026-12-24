@@ -2,10 +2,10 @@ import type { Auth } from "./auth";
 import type { Ticket } from "./ticket";
 
 /**
- * TEMPORARY, for testing before launch: the emailed code is also shown in the browser console, on the live site too.
- * While this is true the code proves nothing about who owns an email address. Set it to false before real students join.
+ * For testing only: when true, the emailed code is also shown in the browser console, on the live site too, so the code
+ * proves nothing about who owns an email address. Keep it false now that real students can join.
  */
-export const SHOW_CODES_IN_BROWSER = true;
+export const SHOW_CODES_IN_BROWSER = false;
 
 const latest = new Map<string, string>();
 

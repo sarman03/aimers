@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { adminActor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
-import { enrolmentUpdateSchema, grantAccess, grantAccessSchema, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
+import { enrolmentUpdateSchema, grantAccess, grantAccessSchema, setStudentStatus, signOutStudent, updateEnrolment } from "@/lib/admin/students/students";
 
 const DONE: Record<string, string> = {
   extend: "Validity updated.",
@@ -50,4 +50,15 @@ export async function setStudentStatusAction(_prev: AdminFormState, fd: FormData
   }
   refresh();
   return { ok: true, at: Date.now(), message: status === "suspended" ? "Account suspended and signed out." : "Account reactivated." };
+}
+
+export async function signOutStudentAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
+  const actor = await adminActor();
+  try {
+    await signOutStudent(String(fd.get("id")), actor);
+  } catch (err) {
+    return toFormError(err);
+  }
+  refresh();
+  return { ok: true, at: Date.now(), message: "Logged out. The student can now log in on another device." };
 }

@@ -17,6 +17,8 @@ import { AdminRuleError, FieldError, NotFoundError } from "../errors";
 import { objectId } from "../form-data";
 import { setAccountStatus, usersCollection } from "./accounts";
 
+export { activeLogin, signOutStudent } from "./accounts";
+
 const PAGE_SIZE = 25;
 const DAY = 86_400_000;
 const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

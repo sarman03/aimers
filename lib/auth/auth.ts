@@ -8,6 +8,7 @@ import { connectDB } from "@/lib/db/connect";
 import { otpEmail } from "@/lib/email/templates";
 import { sendEmail } from "@/lib/email/send";
 import { checkOtpSendAllowed } from "./otp-throttle";
+import { claimLogin, ensureSingleLoginIndex } from "./single-login";
 import { rememberCode } from "./testing-codes";
 
 export const THROTTLE_MESSAGES = {
@@ -56,7 +57,13 @@ export function createAuth(opts: CreateAuthOptions) {
     },
     // Logging in is email and password (lib/auth/actions.ts). Accounts are made only by the site's own forms.
     emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 8, maxPasswordLength: 128 },
-    session: { modelName: "sessions", expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
+    session: {
+      modelName: "sessions",
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+      // The student's id, unique in the database: see single-login.ts. Empty for staff.
+      additionalFields: { singleLogin: { type: "string", required: false, input: false, returned: false } },
+    },
     verification: { modelName: "verifications" },
     account: { modelName: "accounts" },
     rateLimit: { storage: "database", modelName: "authRateLimits", customRules: { "/sign-in/email-otp": { window: 60, max: 10 } } },
@@ -77,6 +84,10 @@ export function createAuth(opts: CreateAuthOptions) {
           before: async (session, ctx) => {
             const user = await ctx?.context.internalAdapter.findUserById(session.userId);
             if ((user as { status?: string } | null)?.status === "suspended") return false;
+            if (!ctx || !user) return; // made by a script (load tests), not by someone logging in
+            const browserToken = (await ctx.getSignedCookie(ctx.context.authCookies.sessionToken.name, ctx.context.secret)) || null;
+            const provedEmail = ctx.path === "/sign-in/email-otp";
+            return { data: { ...session, ...(await claimLogin(opts.db, user, { browserToken, provedEmail })) } };
           },
         },
       },
@@ -106,12 +117,12 @@ const g = globalThis as unknown as { _aimersAuth?: Promise<Auth> };
 /** App singleton. Shares the Mongoose connection's database so there is only one connection pool. */
 export function getAuth(): Promise<Auth> {
   g._aimersAuth ??= connectDB()
-    .then((m) =>
-      createAuth({
-        db: m.connection.db!,
-        sendOtp: ({ email, otp }) => sendEmail({ to: email, ...otpEmail(otp) }),
-      }),
-    )
+    .then(async (m) => {
+      const db = m.connection.db!;
+      // Logging in still checks for another device without the index, so a failure here must not take the site down.
+      await ensureSingleLoginIndex(db).catch((err) => console.error("single-login index could not be created", err));
+      return createAuth({ db, sendOtp: ({ email, otp }) => sendEmail({ to: email, ...otpEmail(otp) }) });
+    })
     .catch((err) => {
       g._aimersAuth = undefined;
       throw err;

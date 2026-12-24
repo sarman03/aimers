@@ -24,6 +24,8 @@ export type OtpFormState = {
   fieldErrors?: Record<string, string>;
   /** Set after a successful login: where the browser should go next. */
   goTo?: string;
+  /** The password was right, but the student is logged in on another device. */
+  blocked?: boolean;
   /** Testing only, see testing-codes.ts. */
   testCode?: string;
 };
@@ -47,7 +49,7 @@ async function readTicket(auth: Auth): Promise<Ticket | null> {
   return openTicket(String((await auth.$context).secret), (await cookies()).get(TICKET_COOKIE)?.value);
 }
 
-/** Logging in: email and password, nothing else. Codes are only for signing up and for a forgotten password. */
+/** Logging in: email and password. Codes are only for signing up, a forgotten password, and leaving a device that is out of reach. */
 export async function logIn(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
   const email = emailSchema.safeParse(fd.get("email"));
   const password = String(fd.get("password") ?? "");
@@ -59,8 +61,23 @@ export async function logIn(_prev: OtpFormState, fd: FormData): Promise<OtpFormS
   const checked = await checkPassword(auth, input, clientIp(h));
   if (!checked.ok) return { step: "email", email: email.data, error: checked.message };
   const res = await signInWithPassword(auth, input, h);
-  if (!res.ok) return { step: "email", email: email.data, error: res.message };
+  if (!res.ok) {
+    if (res.blocked) await saveTicket(auth, { email: email.data, purpose: "switch" });
+    return { step: "email", email: email.data, error: res.message, blocked: res.blocked };
+  }
   return finish(email.data, res.role, fd);
+}
+
+/** "Can't reach that device?": emails a code that logs the other device out. Works only after the right password. */
+export async function requestDeviceSwitch(): Promise<OtpFormState> {
+  const auth = await getAuth();
+  const ticket = await readTicket(auth);
+  if (ticket?.purpose !== "switch") return { step: "email", error: "This took too long. Please log in again." };
+  const { email } = ticket;
+  const sent = await requestOtp(auth, email, await requestHeaders());
+  if (!sent.ok && sent.message !== THROTTLE_MESSAGES.too_soon) return { step: "email", email, error: sent.message };
+  const message = `We've sent a 6-digit code to ${email}. Entering it logs you out on the other device.`;
+  return { step: "code", email, message: sent.ok ? message : ALREADY_SENT, testCode: await codeForBrowser(auth, email, "switch") };
 }
 
 export type ChangePasswordState = { error?: string; done?: boolean };
@@ -90,11 +107,11 @@ export async function resendCode(_prev: OtpFormState, fd: FormData): Promise<Otp
   return { step: "code", email: ticket.email, message: "We've sent a new code. It is valid for 10 minutes.", testCode: await codeForBrowser(auth, ticket.email, ticket.purpose) };
 }
 
-/** The last step of signing up: the emailed code proves the address, then the password chosen there is saved. */
+/** The last step of signing up (the code proves the address, then the password chosen there is saved) or of switching device. */
 export async function verifyLoginCode(_prev: OtpFormState, fd: FormData): Promise<OtpFormState> {
   const auth = await getAuth();
   const ticket = await readTicket(auth);
-  if (ticket?.purpose !== "register") return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
+  if (ticket?.purpose !== "register" && ticket?.purpose !== "switch") return { step: "code", email: String(fd.get("email") ?? ""), error: EXPIRED };
   const otp = otpSchema.safeParse(fd.get("otp"));
   if (!otp.success) return { step: "code", email: ticket.email, error: "Enter the 6-digit code from the email." };
   const res = await verifyOtp(auth, { email: ticket.email, otp: otp.data, passwordHash: ticket.passwordHash }, await requestHeaders());

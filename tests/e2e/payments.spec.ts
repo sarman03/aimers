@@ -36,7 +36,8 @@ test("a student enrols through WhatsApp and an admin unlocks all courses from th
   const student = await browser.newPage();
   const message = await catchWhatsApp(student);
   await student.goto(`/courses/${COURSE}`);
-  await student.getByRole("link", { name: "Enrol on WhatsApp" }).click();
+  await student.getByRole("button", { name: "Enrol", exact: true }).filter({ visible: true }).click();
+  await student.getByRole("dialog").getByRole("link", { name: "Log in" }).click();
   await student.getByLabel("Email address").fill(BUYER);
   await student.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
   await student.getByRole("button", { name: "Log in", exact: true }).click();

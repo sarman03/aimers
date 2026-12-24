@@ -81,7 +81,7 @@ export const SEED_COURSES: SeedCourse[] = [
 
 export const SEED_FAQS = [
   { category: "Admissions", order: 1, question: "How do I enrol in a course?",
-    answer: "Create a free account, open the course you want and press Enrol on WhatsApp. We open WhatsApp with your details filled in; send the message and our team shares the fee and payment details. Your access is activated once we confirm your payment." },
+    answer: "Create a free account, open the course you want and press Enrol. We open WhatsApp with your details filled in; send the message and our team shares the fee and payment details. Your access is activated once we confirm your payment." },
   { category: "Admissions", order: 2, question: "How do I pay the course fee?",
     answer: "Our team sends you a payment QR on WhatsApp. Once we verify your payment, we activate your course and email you a receipt." },
   { category: "Courses", order: 3, question: "How long can I access my course?",

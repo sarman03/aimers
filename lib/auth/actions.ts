@@ -26,6 +26,8 @@ export type OtpFormState = {
   goTo?: string;
   /** The password was right, but the student is logged in on another device. */
   blocked?: boolean;
+  /** Signing up with an email that already has an account. */
+  accountExists?: boolean;
   /** Testing only, see testing-codes.ts. */
   testCode?: string;
 };
@@ -162,7 +164,7 @@ export async function submitRegistration(_prev: OtpFormState, fd: FormData): Pro
   }
   const auth = await getAuth();
   const reg = await registerStudent(auth, parsed.data);
-  if (!reg.ok) return { step: "email", error: "This email is already registered. Please log in instead." };
+  if (!reg.ok) return { step: "email", error: "An account already exists with this email. Please log in instead.", accountExists: true };
   await saveTicket(auth, { email: parsed.data.email, purpose: "register", passwordHash: await hashPassword(auth, parsed.data.password) });
   const sent = await requestOtp(auth, parsed.data.email, await requestHeaders());
   if (!sent.ok) return { step: "code", email: parsed.data.email, error: sent.message };

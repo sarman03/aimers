@@ -5,7 +5,8 @@ import { CalendarDays, Check, Plus, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { PageHero } from "@/components/ui/page-hero";
 import { ExamIcon } from "@/components/features/public/exam-icon";
-import { ButtonLink, buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
+import { EnrolButton } from "@/components/features/enrol/enrol-button";
 import { FacultyCard } from "@/components/features/public/faculty-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
@@ -14,7 +15,6 @@ import { formatDate, formatValidity } from "@/lib/format";
 import { buildMetadata, courseJsonLd } from "@/lib/seo";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
 import { Reveal } from "@/components/motion/motion";
-import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
 
 const PLACEHOLDER = "__placeholder__";
 const H2 = "font-display text-2xl font-bold text-navy-900 sm:text-3xl";
@@ -39,7 +39,6 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
   const course = slug === PLACEHOLDER ? null : await getCourse(slug);
   if (!course) notFound();
   const whatsapp = await getSiteContent("whatsapp");
-  const enrolHref = `/student/enrol/${course.slug}`;
   const nextBatch = course.openBatches[0];
 
   return (
@@ -162,7 +161,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             </div>
             <div className="p-6">
               <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />{formatValidity(course.validityDays)} from the date of activation.</p>
-              <ButtonLink href={enrolHref} variant="cta" size="lg" className="mt-6 h-13 w-full"><WhatsAppIcon className="h-5 w-5" /> Enrol on WhatsApp</ButtonLink>
+              <EnrolButton slug={course.slug} className="mt-6 h-13 w-full" />
               {normalizeIndianNumber(whatsapp.number) && (
                 <a
                   href={buildWhatsAppLink(whatsapp.number, `${whatsapp.messages.course} (${course.title})`)}
@@ -173,7 +172,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                   Ask a question first
                 </a>
               )}
-              <p className="mt-4 text-[13px] text-slate-500">Log in and we&rsquo;ll open WhatsApp with your details filled in. Our team shares the fee and activates your access after payment.</p>
+              <p className="mt-4 text-[13px] text-slate-500">Create an account or log in, and we&rsquo;ll open WhatsApp with your details filled in. Our team shares the fee and activates your access after payment.</p>
             </div>
           </Reveal>
         </aside>
@@ -186,7 +185,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             <p className="truncate font-display text-base font-bold text-navy-900">{nextBatch?.name ?? course.title}</p>
             <p className="truncate text-xs text-slate-600">{nextBatch ? `Starts ${formatDate(nextBatch.startDate)}` : formatValidity(course.validityDays)}</p>
           </div>
-          <ButtonLink href={enrolHref} variant="cta" size="lg" className="shrink-0 px-5"><WhatsAppIcon className="h-5 w-5" /> Enrol now</ButtonLink>
+          <EnrolButton slug={course.slug} className="shrink-0 px-8" />
         </div>
       </div>
     </>

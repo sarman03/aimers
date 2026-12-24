@@ -1,13 +1,23 @@
 import { expect, test } from "@playwright/test";
 
-test("course detail shows validity, batch and syllabus, never a price, and Enrol asks for login first", async ({ page }) => {
+test("course detail shows validity, batch and syllabus, never a price, and Enrol asks for an account first", async ({ page }) => {
   await page.goto("/courses/pau-cet-complete-course-2027");
   expect(await page.content()).not.toMatch(/₹|9,999|"price"/);
   await expect(page.getByText("1 year access from the date of activation.")).toBeVisible();
   await expect(page.getByText("10 months")).toHaveCount(0);
   await expect(page.getByText("Fateh Batch 2027").first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Syllabus" })).toBeVisible();
-  await page.getByRole("link", { name: "Enrol on WhatsApp" }).click();
+  const enrol = page.getByRole("button", { name: "Enrol", exact: true }).filter({ visible: true }).first();
+  const dialog = page.getByRole("dialog", { name: "Create an account first" });
+  await enrol.click();
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
+  await enrol.click();
+  await dialog.getByRole("link", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/register\?next=%2Fstudent%2Fenrol%2Fpau-cet-complete-course-2027/);
+  await page.goBack();
+  await enrol.click();
+  await dialog.getByRole("link", { name: "Log in" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fstudent%2Fenrol%2Fpau-cet-complete-course-2027/);
   // New students keep their course when they register instead.
   await expect(page.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/register?next=%2Fstudent%2Fenrol%2Fpau-cet-complete-course-2027");
@@ -18,7 +28,7 @@ test("mobile shows a sticky enrol bar; desktop does not", async ({ page, isMobil
   const bar = page.locator("[data-mobile-cta]");
   if (isMobile) {
     await expect(bar).toBeVisible();
-    await expect(bar.getByRole("link", { name: "Enrol now" })).toBeVisible();
+    await expect(bar.getByRole("button", { name: "Enrol", exact: true })).toBeVisible();
   } else {
     await expect(bar).toBeHidden();
   }

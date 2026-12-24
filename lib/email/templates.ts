@@ -152,7 +152,7 @@ export function teacherWelcomeEmail(args: { teacherName: string; email: string; 
   });
 }
 
-/** To the team: a student pressed "Enrol on WhatsApp". */
+/** To the team: a student pressed "Enrol". */
 export function enrolmentRequestAlert(args: { studentName: string; mobile: string; email: string; city: string; courseTitle: string; link: string }): Template {
   return renderEmail({
     subject: `New enrolment request: ${args.studentName}, ${args.courseTitle}`,
@@ -160,7 +160,7 @@ export function enrolmentRequestAlert(args: { studentName: string; mobile: strin
     heading: "New enrolment request",
     audience: "team",
     paragraphs: [
-      [{ b: args.studentName }, " pressed \"Enrol on WhatsApp\". If their message hasn't arrived, you can contact them with these details."],
+      [{ b: args.studentName }, " pressed \"Enrol\". If their message hasn't arrived, you can contact them with these details."],
     ],
     details: [["Course", args.courseTitle], ["Mobile", args.mobile], ["Email", args.email], ["City", args.city]],
     button: { href: args.link, label: "Open enrolment requests" },

@@ -31,7 +31,7 @@ export default async function EnrolmentRequestsPage({ searchParams }: PageProps<
   const href = (s: string, p = 1) => `/admin/enrolments?status=${s}${p > 1 ? `&page=${p}` : ""}`;
   return (
     <>
-      <PageHeader title="Enrolment requests" description="Students who pressed “Enrol on WhatsApp”. They may not have sent the message. Collect the payment, then activate their access." />
+      <PageHeader title="Enrolment requests" description="Students who pressed “Enrol”. They may not have sent the message. Collect the payment, then activate their access." />
       <nav aria-label="Request status" className="mb-6 flex flex-wrap gap-2">
         {TABS.map((t) => {
           const active = t.value === status;
@@ -48,7 +48,7 @@ export default async function EnrolmentRequestsPage({ searchParams }: PageProps<
         })}
       </nav>
       {rows.length === 0 ? (
-        <EmptyState title="Nothing here" description={status === "new" ? "No new requests. Students appear here when they press “Enrol on WhatsApp”." : "No requests with this status."} />
+        <EmptyState title="Nothing here" description={status === "new" ? "No new requests. Students appear here when they press “Enrol”." : "No requests with this status."} />
       ) : (
         <ul className="grid gap-4">
           {rows.map((r) => (

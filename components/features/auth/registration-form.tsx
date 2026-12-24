@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useActionState, useState, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useActionState, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
 import { QUALIFICATIONS } from "@/lib/auth/registration-schema";
 import { PASSWORD_MIN } from "@/lib/auth/password-rules";
@@ -39,6 +40,10 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
   const [dob, setDob] = useState("");
   const [restart, setRestart] = useState(false);
   const fe = state.fieldErrors ?? {};
+  // Each submit returns a new state, so trying the same email again shows the message again.
+  useEffect(() => {
+    if (state.accountExists && state.error) toast(state.error, "error");
+  }, [state]);
 
   if (state.step === "code" && state.email && !restart) {
     return (

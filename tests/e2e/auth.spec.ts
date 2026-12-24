@@ -77,6 +77,14 @@ test("a student under 18 registers like anyone else", async ({ page }, info) => 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome, Asha");
 });
 
+test("signing up with an email that already has an account says so in a toast and offers login", async ({ page }) => {
+  await fillRegistration(page, "Teacher@example.com", "2004-04-04");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status").getByText("An account already exists with this email. Please log in instead.")).toBeVisible();
+  await expect(page).toHaveURL(/\/register$/);
+  await expect(page.locator("form").getByRole("link", { name: "Log in" })).toBeVisible();
+});
+
 test("a wrong sign-up code shows a helpful error", async ({ page }, info) => {
   await fillRegistration(page, unique("wrongcode", info.project.name), "2004-04-04");
   await page.getByRole("button", { name: "Create account" }).click();

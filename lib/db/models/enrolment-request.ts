@@ -2,7 +2,7 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 
 export const REQUEST_STATUSES = ["new", "activated", "dismissed"] as const;
 
-/** A student pressed "Enrol on WhatsApp" for a course. One per student and course; pressing again reopens and counts it. */
+/** A student pressed "Enrol" for a course. One per student and course; pressing again reopens and counts it. */
 const schema = new Schema(
   {
     student: { type: Schema.Types.ObjectId, required: true },

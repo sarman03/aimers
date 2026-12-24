@@ -6,6 +6,7 @@ export const metadata = buildMetadata({ title: "Privacy Policy", path: "/privacy
 export default function PrivacyPage() {
   return (
     <LegalPage
+      draft
       title="Privacy Policy"
       updated="25 December 2026"
       sections={[

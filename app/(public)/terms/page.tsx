@@ -6,6 +6,7 @@ export const metadata = buildMetadata({ title: "Terms & Conditions", path: "/ter
 export default function TermsPage() {
   return (
     <LegalPage
+      draft
       title="Terms & Conditions"
       updated="23 December 2026"
       sections={[

@@ -19,8 +19,8 @@ import { getSiteContent } from "@/lib/content/site-content";
 import { buildMetadata, organizationJsonLd } from "@/lib/seo";
 
 export const metadata = buildMetadata({
-  title: "Fateh Batch 2027: PAU CET & BSET Online Coaching in Punjab",
-  description: "Live and recorded classes, tests and personal mentorship for PAU CET and BSET 2027. Classes start 12 January 2027. PPMET and nursing courses too.",
+  title: "Fateh Batch 2027: PAU CET, BSET & PPMET Online Coaching in Punjab",
+  description: "Live and recorded classes, tests and personal mentorship for PAU CET, BSET, PPMET and nursing entrance exams 2027. Classes start 12 January 2027.",
   path: "/",
 });
 

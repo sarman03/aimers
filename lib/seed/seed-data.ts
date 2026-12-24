@@ -80,6 +80,22 @@ export const SEED_COURSES: SeedCourse[] = [
 ];
 
 export const SEED_FAQS = [
+  { category: "Admissions", order: 0, question: "When does Fateh Batch start?",
+    answer: "Fateh Batch 2027 launches on 29 December 2026. Classes start on 12 January 2027." },
+  { category: "Admissions", order: 0, question: "Who can join Fateh Batch?",
+    answer: "Class 12 students, students deciding what to do after Class 12, and droppers preparing for PAU CET, BSET or PPMET 2027." },
+  { category: "Admissions", order: 2, question: "When will I know the fee?",
+    answer: "Our team tells you the exact fee on WhatsApp before you pay. Creating an account is free." },
+  { category: "Courses", order: 3, question: "Which subjects are covered?",
+    answer: "The PAU CET & BSET course covers Physics, Chemistry, Biology and Mathematics. The PPMET & Nursing course covers Physics, Chemistry, Biology, Nursing, Aptitude and English." },
+  { category: "Courses", order: 3, question: "If I join one course, do I get the others?",
+    answer: "Yes. Enrolling in any one course unlocks all current Aimers courses at no extra cost." },
+  { category: "Courses", order: 3, question: "Can I see how you teach before joining?",
+    answer: "Yes. Our Free Resources page has free guidance videos by Armaan Sood, and you don't need an account to watch them." },
+  { category: "Classes", order: 4, question: "Are classes live or recorded?",
+    answer: "Both. You join live classes on Google Meet, and the course also includes recorded lectures." },
+  { category: "Tests", order: 5, question: "How will I know if I am improving?",
+    answer: "You see your score straight after each test, with your accuracy by subject and chapter." },
   { category: "Admissions", order: 1, question: "How do I enrol in a course?",
     answer: "Create a free account, open the course you want and press Enrol. We open WhatsApp with your details filled in; send the message and our team shares the fee and payment details. Your access is activated once we confirm your payment." },
   { category: "Admissions", order: 2, question: "How do I pay the course fee?",

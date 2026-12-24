@@ -39,7 +39,7 @@ test("edit the homepage banner", async () => {
   await textbox("Main button link").fill("javascript:alert(1)");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(textbox("Main button link")).toBeFocused();
-  await textbox("Main button link").fill("/courses/pau-cet-complete-course-2027"); // home.spec.ts follows it
+  await textbox("Main button link").fill("/courses"); // home.spec.ts follows it
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved. The website now shows these changes.")).toBeVisible();
 

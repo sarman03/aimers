@@ -24,12 +24,12 @@ export type SiteContentKey = keyof SiteContentMap;
 export const DEFAULT_SITE_CONTENT: SiteContentMap = {
   hero: {
     eyebrow: "Fateh Batch 2027",
-    headline: "Confused after 12th? Your PAU CET & BSET 2027 preparation starts here.",
-    description: "Live and recorded classes, chapter-wise tests, CET-based practice and personal mentorship.",
+    headline: "Confused after 12th? Your PAU CET, BSET & PPMET 2027 preparation starts here.",
+    description: "Live and recorded classes, chapter-wise tests, exam-based practice and personal mentorship.",
     dates: "Launch: 29 December 2026 · Classes start: 12 January 2027",
     audience: "For Class 12 students, students deciding after Class 12, and droppers.",
-    primaryCta: { label: "Join Fateh Batch", href: "/courses/pau-cet-complete-course-2027" },
-    secondaryCta: { label: "Talk on WhatsApp", href: buildWhatsAppLink("919041514900", "Hello Aimers, I want to know about Fateh Batch 2027 for PAU CET & BSET.") },
+    primaryCta: { label: "Join Fateh Batch", href: "/courses" },
+    secondaryCta: { label: "Talk on WhatsApp", href: buildWhatsAppLink("919041514900", "Hello Aimers, I want to know about Fateh Batch 2027 for PAU CET, BSET or PPMET.") },
     highlights: ["Live interactive classes", "Chapter-wise & full-length tests", "Instant results & analysis", "1-year course access"],
   },
   about: {

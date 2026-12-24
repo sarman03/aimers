@@ -6,7 +6,7 @@ type Section = { heading: string; body: string[] };
 const anchor = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 
 /** Policy pages: plain readable text with a sticky list of sections on desktop. No scroll animation (they are for reading). */
-export function LegalPage({ title, updated, sections }: { title: string; updated: string; sections: Section[] }) {
+export function LegalPage({ title, updated, sections, draft = false }: { title: string; updated: string; sections: Section[]; /** Not approved yet: shows a notice. */ draft?: boolean }) {
   return (
     <>
       <PageHero title={title} description={`Last updated: ${updated}`} />
@@ -24,9 +24,9 @@ export function LegalPage({ title, updated, sections }: { title: string; updated
           </ol>
         </nav>
         <div className="max-w-3xl">
-          <p className="mb-10 rounded-[20px] bg-gold-50 px-5 py-4 text-[15px] text-gold-700 ring-1 ring-inset ring-gold-300/60">
+          {draft && <p className="mb-10 rounded-[20px] bg-gold-50 px-5 py-4 text-[15px] text-gold-700 ring-1 ring-inset ring-gold-300/60">
             Draft policy — to be reviewed by Aimers&apos; legal adviser before launch.
-          </p>
+          </p>}
           {sections.map((s) => (
             <section key={s.heading} id={anchor(s.heading)} className="mb-10 scroll-mt-28">
               <h2 className="font-display text-2xl font-bold text-navy-900">{s.heading}</h2>

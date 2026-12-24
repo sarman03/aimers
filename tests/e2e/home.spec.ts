@@ -16,7 +16,7 @@ test("homepage shows the main sections and links to courses", async ({ page }) =
 test("the first screen names Fateh Batch, its dates and who it is for, with both ways to act", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 360, height: 780 });
   await page.goto("/");
-  await expect(page).toHaveTitle(/Fateh Batch 2027.*PAU CET & BSET/);
+  await expect(page).toHaveTitle(/Fateh Batch 2027.*PAU CET, BSET & PPMET/);
   const hero = page.locator("main section").first();
   for (const text of ["Fateh Batch 2027", "Launch: 29 December 2026", "Classes start: 12 January 2027", /^For Class 12 students/]) {
     await expect(hero.getByText(text, typeof text === "string" ? { exact: true } : {})).toBeInViewport({ ratio: 1 });
@@ -27,5 +27,5 @@ test("the first screen names Fateh Batch, its dates and who it is for, with both
   await expect(whatsapp).toBeInViewport({ ratio: 1 });
   await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\/919041514900\?text=.*Fateh%20Batch%202027/);
   await hero.getByRole("link", { name: "Join Fateh Batch" }).click();
-  await expect(page).toHaveURL(/\/courses\/pau-cet-complete-course-2027$/);
+  await expect(page).toHaveURL(/\/courses$/);
 });

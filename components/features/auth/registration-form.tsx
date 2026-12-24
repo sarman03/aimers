@@ -35,7 +35,7 @@ function LoginLink() {
   return <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={loginLinkClass}>Log in</Link>;
 }
 
-export function RegistrationForm({ exams, years }: { exams: Option[]; years: number[] }) {
+export function RegistrationForm({ exams, years, defaultYear }: { exams: Option[]; years: number[]; defaultYear: number }) {
   const [state, action, pending] = useActionState<OtpFormState, FormData>(submitRegistration, { step: "email" });
   const [dob, setDob] = useState("");
   const [restart, setRestart] = useState(false);
@@ -88,7 +88,7 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
         </select>
       </Field>
       <Field label="Target year" name="targetYear" error={fe.targetYear}>
-        <select {...a("targetYear")} required defaultValue={String(years[1] ?? years[0])} className={inputClass}>
+        <select {...a("targetYear")} required defaultValue={String(defaultYear)} className={inputClass}>
           {years.map((y) => <option key={y}>{y}</option>)}
         </select>
       </Field>

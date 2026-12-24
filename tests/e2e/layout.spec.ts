@@ -13,7 +13,7 @@ test("header navigation reaches every main section", async ({ page, isMobile }) 
 
 test("on phones the WhatsApp button hides while the menu is open, so Login and Register stay clear", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only: desktop has no slide-in menu");
-  await page.goto("/login");
+  await page.goto("/about");
   const whatsapp = page.getByRole("button", { name: "Chat on WhatsApp" });
   await expect(whatsapp).toBeVisible();
   await page.getByRole("button", { name: "Open menu" }).click();
@@ -24,7 +24,7 @@ test("on phones the WhatsApp button hides while the menu is open, so Login and R
 });
 
 test("WhatsApp button offers four enquiry purposes with wa.me links", async ({ page }) => {
-  await page.goto("/login");
+  await page.goto("/about");
   await page.getByRole("button", { name: /chat on whatsapp/i }).click();
   const menu = page.getByRole("menu", { name: /whatsapp/i });
   for (const label of ["New admission", "Course enquiry", "Existing student support", "General enquiry"]) {
@@ -39,5 +39,51 @@ test("footer shows legal links", async ({ page }) => {
   const footer = page.getByRole("contentinfo");
   for (const label of ["Privacy Policy", "Terms & Conditions", "Refund Policy"]) {
     await expect(footer.getByRole("link", { name: label })).toBeVisible();
+  }
+});
+
+test("the phone menu fills the screen after scrolling too", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only: desktop has no slide-in menu");
+  await page.goto("/about");
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect(page.getByRole("banner")).toHaveAttribute("data-surface", "light");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu" });
+  expect((await menu.boundingBox())!.height).toBeGreaterThan(600);
+  for (const label of ["Home", "About Us", "Courses", "Test Series", "Study Material", "Free Resources", "Contact Us", "Login", "Register Now"]) {
+    await expect(menu.getByRole("link", { name: label, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await menu.getByRole("link", { name: "Courses", exact: true }).click();
+  await expect(page).toHaveURL(/\/courses$/);
+  await expect(menu).toBeHidden();
+});
+
+test("on phones the WhatsApp button leaves the forms and the footer links clear", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only: on desktop there is room beside the form");
+  for (const path of ["/login", "/register"]) {
+    await page.goto(path);
+    await expect(page.locator(".whatsapp-fab")).toBeHidden();
+  }
+  for (const path of ["/about", "/courses/pau-cet-complete-course-2027"]) {
+    await page.goto(path);
+    const button = page.getByRole("button", { name: "Chat on WhatsApp" });
+    await expect(button).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const link = page.getByRole("contentinfo").getByRole("link", { name: "Refund Policy" });
+    await expect.poll(async () => {
+      const [l, b] = [(await link.boundingBox())!, (await button.boundingBox())!];
+      return l.y + l.height <= b.y;
+    }).toBe(true);
+  }
+});
+
+test("the footer email stays on one line", async ({ page }) => {
+  await page.goto("/about");
+  const email = page.getByRole("contentinfo").locator('a[href^="mailto:"]');
+  for (const width of [360, 640, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    // The live address, longer than the test one.
+    const lines = await email.evaluate((a) => { a.textContent = "aimersbyarmaansood@gmail.com"; return a.getClientRects().length === 1 && a.getBoundingClientRect().height < 30; });
+    expect(lines, `at ${width}px`).toBe(true);
   }
 });

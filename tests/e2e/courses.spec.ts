@@ -57,5 +57,16 @@ test("the offer ribbon sits above the header and course cards show no price", as
   const ribbon = page.getByRole("link", { name: /One Enrolment, Complete Access/ });
   await expect(ribbon).toBeVisible();
   expect((await ribbon.boundingBox())!.y).toBeLessThan((await page.getByRole("banner").boundingBox())!.y);
+  expect(await ribbon.evaluate((a) => a.scrollWidth <= a.clientWidth)).toBe(true); // nothing cut off
   expect(await page.content()).not.toContain("₹");
+});
+
+test("login and register name the course the visitor chose, and only a real one", async ({ page }) => {
+  for (const path of ["/login", "/register"]) {
+    await page.goto(`${path}?next=${encodeURIComponent("/student/enrol/pau-cet-complete-course-2027")}`);
+    await expect(page.getByText("Selected course: PAU CET & BSET Course 2027")).toBeVisible();
+    await page.goto(`${path}?next=${encodeURIComponent("/student/enrol/not-a-course")}`);
+    await expect(page.getByRole("button", { name: /^(Log in|Create account)$/ })).toBeVisible();
+    await expect(page.getByText("Selected course:")).toHaveCount(0);
+  }
 });

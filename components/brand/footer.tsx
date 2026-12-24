@@ -42,7 +42,7 @@ export function Footer({ categories, contact, social, hasReviews }: Props) {
 
   const linkClass = "inline-flex min-h-10 items-center text-navy-100/75 transition-colors hover:text-gold-200 sm:min-h-0 sm:py-1";
   return (
-    <footer data-surface="dark" className="night grain relative overflow-hidden text-navy-100">
+    <footer data-surface="dark" className="site-footer night grain relative overflow-hidden text-navy-100">
       <Container className="relative">
         <div className="flex flex-col gap-6 border-b border-white/10 py-12 sm:flex-row sm:items-center sm:justify-between sm:py-14">
           <p className="max-w-xl font-display text-3xl font-bold leading-tight text-white sm:text-4xl">
@@ -53,7 +53,7 @@ export function Footer({ categories, contact, social, hasReviews }: Props) {
             <ButtonLink href="/contact" variant="glass" size="lg">Talk to us</ButtonLink>
           </div>
         </div>
-        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr_1.2fr]">
+        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.8fr_1.1fr_1.5fr]">
           <div>
             <Logo variant="light" size="lg" />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-navy-100/70">
@@ -94,7 +94,7 @@ export function Footer({ categories, contact, social, hasReviews }: Props) {
                 <li className="flex gap-2.5"><Phone aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold-200" /><a className="hover:text-gold-200" href={`tel:${contact.phone.replace(/\s/g, "")}`}>{contact.phone}</a></li>
               )}
               {contact.email && (
-                <li className="flex gap-2.5"><Mail aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold-200" /><a className="break-all hover:text-gold-200" href={`mailto:${contact.email}`}>{contact.email}</a></li>
+                <li className="flex gap-2.5"><Mail aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold-200" /><a className="min-w-0 break-words hover:text-gold-200" href={`mailto:${contact.email}`}>{contact.email}</a></li>
               )}
               {contact.address && (
                 <li className="flex gap-2.5"><MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-gold-200" /><span>{contact.address}</span></li>

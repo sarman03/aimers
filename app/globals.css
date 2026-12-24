@@ -198,9 +198,14 @@
 html:has(#nl-badge-frame) .whatsapp-fab { bottom: 6.5rem; }
 @media (width < 64rem) {
   body:has([data-mobile-cta]) .whatsapp-fab { bottom: 6.5rem; }
-  body:has([data-mobile-cta]) main { padding-bottom: 5.5rem; }
+  /* Room under the footer, so its last links can scroll clear of the button (and of the buy bar). */
+  .site-footer { padding-bottom: 5.5rem; }
+  html:has(#nl-badge-frame) .site-footer,
+  body:has([data-mobile-cta]) .site-footer { padding-bottom: 10.5rem; }
   /* The open menu has Login and Register in the same corner. */
-  body:has(#mobile-nav) .whatsapp-fab { visibility: hidden; }
+  body:has(#mobile-nav) .whatsapp-fab,
+  /* Login, Register and Set your password: the button would sit on the form fields. */
+  body:has([data-auth-card]) .whatsapp-fab { visibility: hidden; }
 }
 
 /* Loading feedback (components/ui/navigation-feedback.tsx, use-admin-action.ts). A busy button or menu item swaps its

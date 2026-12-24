@@ -69,12 +69,6 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
     >
       <Field label="Full name" name="name" error={fe.name}><input {...a("name")} autoComplete="name" required className={inputClass} /></Field>
       <Field label="Email address" name="email" error={fe.email}><input {...a("email")} type="email" autoComplete="email" required className={inputClass} /></Field>
-      <div className="sm:col-span-2">
-        <Field label="Password" name="password" error={fe.password}>
-          <PasswordInput {...a("password")} autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={128} className={inputClass} />
-        </Field>
-        <p className="mt-1 text-xs text-slate-600">At least {PASSWORD_MIN} characters. You&apos;ll use it with your email to log in.</p>
-      </div>
       <Field label="Mobile number" name="mobile" error={fe.mobile}><input {...a("mobile")} type="tel" inputMode="tel" autoComplete="tel-national" required className={inputClass} /></Field>
       <Field label="Date of birth" name="dateOfBirth" error={fe.dateOfBirth}>
         <input {...a("dateOfBirth")} type="date" required value={dob} onChange={(e) => setDob(e.target.value)} className={inputClass} />
@@ -99,6 +93,12 @@ export function RegistrationForm({ exams, years }: { exams: Option[]; years: num
         </select>
       </Field>
       <Field label="Course preference (optional)" name="coursePreference" error={fe.coursePreference}><input {...a("coursePreference")} className={inputClass} /></Field>
+      <div className="sm:col-span-2">
+        <Field label="Password" name="password" error={fe.password}>
+          <PasswordInput {...a("password")} autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={128} className={inputClass} />
+        </Field>
+        <p className="mt-1 text-xs text-slate-600">Create your own password for your Aimers account. Use at least {PASSWORD_MIN} characters.</p>
+      </div>
 
       <div className="sm:col-span-2">
         <label className="flex items-start gap-3">

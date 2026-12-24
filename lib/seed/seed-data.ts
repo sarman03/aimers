@@ -52,11 +52,11 @@ type SeedCourse = {
   batch: { name: string; startDate: string };
 };
 
-const commonHighlights = [
+const highlightsFor = (exam: string) => [
   "Live interactive classes on Google Meet",
   "Recorded lectures",
   "Chapter-wise and full-length online tests",
-  "CET-based practice",
+  `${exam}-based practice`,
   "Personal mentorship",
   "Instant results with performance analysis",
   "Downloadable study material",
@@ -66,14 +66,14 @@ export const SEED_COURSES: SeedCourse[] = [
   {
     slug: "pau-cet-complete-course-2027", title: "PAU CET & BSET Course 2027", category: "pau-cet",
     description: "Complete preparation for PAU CET and BSET 2027 with live classes, recorded lectures, chapter-wise tests and personal mentorship.",
-    highlights: commonHighlights, subjects: ["Physics", "Chemistry", "Biology", "Mathematics"],
+    highlights: highlightsFor("CET"), subjects: ["Physics", "Chemistry", "Biology", "Mathematics"],
     price: 9999, mrp: 14999, durationText: "10 months", order: 1,
     batch: { name: "Fateh Batch 2027", startDate: "2027-01-12T00:00:00+05:30" },
   },
   {
     slug: "ppmet-complete-course-2027", title: "PPMET & Nursing Course 2027", category: "ppmet",
     description: "Complete preparation for PPMET and nursing entrance exams 2027 with live classes, recorded lectures, chapter-wise tests and personal mentorship.",
-    highlights: commonHighlights, subjects: ["Physics", "Chemistry", "Biology", "Nursing", "Aptitude", "English"],
+    highlights: highlightsFor("PPMET"), subjects: ["Physics", "Chemistry", "Biology", "Nursing", "Aptitude", "English"],
     price: 9999, mrp: 14999, durationText: "10 months", order: 1,
     batch: { name: "Fateh Batch 2027", startDate: "2027-01-12T00:00:00+05:30" },
   },

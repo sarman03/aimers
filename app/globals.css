@@ -199,6 +199,8 @@ html:has(#nl-badge-frame) .whatsapp-fab { bottom: 6.5rem; }
 @media (width < 64rem) {
   body:has([data-mobile-cta]) .whatsapp-fab { bottom: 6.5rem; }
   body:has([data-mobile-cta]) main { padding-bottom: 5.5rem; }
+  /* The open menu has Login and Register in the same corner. */
+  body:has(#mobile-nav) .whatsapp-fab { visibility: hidden; }
 }
 
 /* Loading feedback (components/ui/navigation-feedback.tsx, use-admin-action.ts). A busy button or menu item swaps its

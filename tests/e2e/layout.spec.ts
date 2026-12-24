@@ -11,6 +11,18 @@ test("header navigation reaches every main section", async ({ page, isMobile }) 
   await expect(page.getByRole("link", { name: /register now/i }).first()).toBeVisible();
 });
 
+test("on phones the WhatsApp button hides while the menu is open, so Login and Register stay clear", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phones only: desktop has no slide-in menu");
+  await page.goto("/login");
+  const whatsapp = page.getByRole("button", { name: "Chat on WhatsApp" });
+  await expect(whatsapp).toBeVisible();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name: "Register Now" })).toBeVisible();
+  await expect(whatsapp).toBeHidden();
+  await page.getByRole("button", { name: "Close menu" }).click();
+  await expect(whatsapp).toBeVisible();
+});
+
 test("WhatsApp button offers four enquiry purposes with wa.me links", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("button", { name: /chat on whatsapp/i }).click();

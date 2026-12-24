@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import type { TestimonialItem } from "@/lib/content/types";
+import { SUPPORT_LABELS, type TestimonialItem } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 import { OriginalMessage } from "./original-message";
 
@@ -13,6 +13,9 @@ export function ReviewCard({ t, lead = false }: { t: TestimonialItem; lead?: boo
       data-surface={lead ? "dark" : undefined}
       className={cn("group flex h-full flex-col rounded-[20px] p-6", lead ? "night text-white" : "bg-white text-navy-900 ring-1 ring-inset ring-navy-100")}
     >
+      {t.support && (
+        <p className={cn("mb-4 self-start rounded-full px-3 py-1 text-[13px] font-semibold", lead ? "bg-white/10 text-gold-200" : "bg-gold-50 text-gold-700")}>{SUPPORT_LABELS[t.support]}</p>
+      )}
       {t.rank !== null && (
         <div className="mb-5 flex flex-wrap items-end gap-x-5 gap-y-2 font-display tabular-nums">
           {t.previousRank !== null && (
@@ -56,7 +59,7 @@ export function RankRow({ items }: { items: TestimonialItem[] }) {
     <ul aria-label="More ranks" className="mt-5 flex flex-wrap gap-2.5">
       {items.map((t) => (
         <li key={t.id} className="rounded-full bg-white px-4 py-2 text-[15px] text-navy-900 ring-1 ring-inset ring-navy-100">
-          <b className="font-display font-bold tabular-nums">Rank {t.rank}</b>{t.achievement && ` (${t.achievement})`} · {t.studentName}
+          <b className="font-display font-bold tabular-nums">Rank {t.rank}</b>{t.achievement && ` (${t.achievement})`} · {t.studentName}{t.support && ` · ${SUPPORT_LABELS[t.support]}`}
         </li>
       ))}
     </ul>

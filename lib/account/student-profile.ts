@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Actor } from "@/lib/admin/actor";
 import { NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
-import { QUALIFICATIONS } from "@/lib/auth/registration-schema";
+import { QUALIFICATIONS, STREAMS } from "@/lib/auth/registration-schema";
 import { connectDB } from "@/lib/db/connect";
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
@@ -23,9 +23,11 @@ export function studentProfileSchema(opts: { examSlugs: string[]; today: string 
     state: z.string().trim().min(2, "Enter your state").max(60),
     pincode: z.preprocess(blank, z.string().trim().regex(/^[1-9]\d{5}$/, "Enter a 6-digit PIN code").optional()).transform((v) => v ?? ""),
     qualification: z.enum(QUALIFICATIONS, { error: "Choose your current qualification" }),
+    /** Optional here: accounts made before December 2026 have none. */
+    stream: z.union([z.literal(""), z.enum(STREAMS)], { error: "Choose your stream" }).default(""),
     targetExam: z.string().refine((v) => opts.examSlugs.includes(v), "Choose your target exam"),
     targetYear: z.coerce.number({ error: "Choose a year" }).int().min(year - 1, "Choose a recent year").max(year + 4),
-    coursePreference: optional(120, "Course preference"),
+    coursePreference: optional(160, "Course preference"),
   });
 }
 export type StudentProfileInput = z.output<ReturnType<typeof studentProfileSchema>>;
@@ -42,6 +44,7 @@ export async function getStudentProfile(userId: string): Promise<StudentProfile>
   return {
     name: str(u.name), email: str(u.email), image: str(u.image) || null, mobile: str(u.mobile), address: str(u.address), city: str(u.city),
     state: str(u.state), pincode: str(u.pincode), qualification: (str(u.qualification) || "Other") as StudentProfileInput["qualification"],
+    stream: str(u.stream) as StudentProfileInput["stream"],
     targetExam: str(u.targetExam), targetYear: Number(u.targetYear) || 0, coursePreference: str(u.coursePreference),
     dateOfBirth: str(u.dateOfBirth),
   };

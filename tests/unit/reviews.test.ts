@@ -3,7 +3,7 @@ import { groupReviews } from "@/lib/content/reviews";
 import type { TestimonialItem } from "@/lib/content/types";
 
 const item = (id: string, o: Partial<TestimonialItem> = {}): TestimonialItem => ({
-  id, studentName: id, photo: null, exam: "BSET", year: 2026, achievement: "", rank: null, previousRank: null, previousExam: "", quote: "Q", quoteEnglish: "", screenshot: null, ...o,
+  id, studentName: id, photo: null, exam: "BSET", year: 2026, achievement: "", support: "", rank: null, previousRank: null, previousExam: "", quote: "Q", quoteEnglish: "", screenshot: null, ...o,
 });
 
 describe("groupReviews", () => {

@@ -23,6 +23,7 @@ async function fillRegistration(page: Page, email: string, dob: string) {
   await page.getByLabel("Date of birth").fill(dob);
   await page.getByLabel("City").fill("Ludhiana");
   await page.getByLabel("Current qualification").selectOption("12th pass");
+  await page.getByLabel("Stream").selectOption("Medical");
   await page.getByLabel("Target exam").selectOption({ label: "PAU CET & BSET" });
   await page.getByLabel(/I agree to the Terms/).check();
 }
@@ -64,6 +65,19 @@ test("an adult registers with an email code and lands on the student dashboard",
   await page.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
   expect(await lastSent()).toBe(before);
+});
+
+test("a mistake at sign-up keeps everything else that was typed", async ({ page }) => {
+  await fillRegistration(page, "mistake@example.com", "2004-04-04");
+  await page.getByLabel("Mobile number").fill("12345");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByText("Enter a valid 10-digit Indian mobile number")).toBeVisible();
+  await expect(page.getByLabel("Mobile number")).toBeFocused();
+  await expect(page.getByLabel("Mobile number")).toHaveValue("12345");
+  await expect(page.getByLabel("Full name")).toHaveValue("Asha Rani");
+  await expect(page.getByLabel("Stream")).toHaveValue("Medical");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue(E2E_PASSWORD);
+  await expect(page.getByLabel(/I agree to the Terms/)).toBeChecked();
 });
 
 test("a student under 18 registers like anyone else", async ({ page }, info) => {

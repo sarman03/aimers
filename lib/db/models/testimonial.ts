@@ -7,6 +7,8 @@ const schema = new Schema(
     exam: { type: String, required: true },
     year: { type: Number, required: true },
     achievement: { type: String, default: "" },
+    /** What they took with Aimers (SUPPORT_LABELS in lib/content/types.ts); empty until an admin says. */
+    support: { type: String, enum: ["", "full_course", "test_series", "counselling"], default: "" },
     rank: { type: Number, default: null },
     // An earlier, weaker rank, shown as "1152 → 35".
     previousRank: { type: Number, default: null },

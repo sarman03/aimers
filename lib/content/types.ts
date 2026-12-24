@@ -42,6 +42,10 @@ export type CourseDetail = CourseSummary & {
   openBatches: BatchSummary[];
 };
 
+/** What the student took with Aimers. Empty: not recorded, so no label is shown. */
+export const SUPPORT_LABELS = { full_course: "Full course", test_series: "Test series", counselling: "Counselling guidance" } as const;
+export type SupportType = keyof typeof SUPPORT_LABELS | "";
+
 export type TestimonialItem = {
   id: string;
   studentName: string;
@@ -50,6 +54,7 @@ export type TestimonialItem = {
   year: number;
   /** A short note, e.g. "SC category". */
   achievement: string;
+  support: SupportType;
   rank: number | null;
   previousRank: number | null;
   previousExam: string;

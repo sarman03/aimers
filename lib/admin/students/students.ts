@@ -71,7 +71,7 @@ export type AdminEnrolment = {
 };
 
 export type StudentDetail = {
-  id: string; name: string; email: string; mobile: string; city: string; state: string; qualification: string; targetExam: string;
+  id: string; name: string; email: string; mobile: string; city: string; state: string; qualification: string; stream: string; targetExam: string; coursePreference: string;
   dateOfBirth: string | null;
   status: string; joined: string; enrolments: AdminEnrolment[];
 };
@@ -96,7 +96,9 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
     city: String(u.city ?? ""),
     state: String(u.state ?? ""),
     qualification: String(u.qualification ?? ""),
+    stream: String(u.stream ?? ""),
     targetExam: String(u.targetExam ?? ""),
+    coursePreference: String(u.coursePreference ?? ""),
     dateOfBirth: u.dateOfBirth ? String(u.dateOfBirth) : null,
     status: String(u.status ?? "active"),
     joined: (u.createdAt instanceof Date ? u.createdAt : new Date()).toISOString(),

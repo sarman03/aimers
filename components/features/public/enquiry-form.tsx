@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { submitEnquiry, type EnquiryFormState } from "@/lib/enquiries/actions";
 import { ENQUIRY_PURPOSES, ENQUIRY_PURPOSE_LABELS, type EnquiryPurpose } from "@/lib/enquiries/purposes";
+import { keepValues } from "@/components/ui/keep-values";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +36,7 @@ export function EnquiryForm({ source, defaultPurpose = "admission" }: { source: 
   }
 
   return (
-    <form action={action} noValidate className="space-y-4">
+    <form action={action} onSubmit={keepValues(action)} noValidate className="space-y-4">
       <input type="hidden" name="source" value={source} />
       <div className="hidden" aria-hidden>
         <label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>

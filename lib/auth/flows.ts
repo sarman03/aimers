@@ -33,6 +33,7 @@ export async function registerStudent(
     city: input.city,
     state: input.state,
     qualification: input.qualification,
+    stream: input.stream,
     targetExam: input.targetExam,
     targetYear: input.targetYear,
     coursePreference: input.coursePreference ?? null,

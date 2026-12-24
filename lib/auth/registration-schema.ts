@@ -3,6 +3,9 @@ import { ageOn } from "./age";
 import { passwordSchema } from "./password-rules";
 
 export const QUALIFICATIONS = ["Class 10", "Class 11", "Class 12", "12th pass", "Graduate", "Other"] as const;
+export const STREAMS = ["Medical", "Non-Medical", "Agriculture", "Other"] as const;
+/** For the forms: a Class 10 student has no stream yet. */
+export const STREAM_OPTIONS = STREAMS.map((s) => ({ value: s, label: s === "Other" ? "Other / not chosen yet" : s }));
 
 const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const optionalText = (max: number) => z.preprocess(blankToUndefined, z.string().trim().max(max).optional());
@@ -21,9 +24,10 @@ export function registrationSchema(opts: { examSlugs: string[]; today: string })
       city: z.string().trim().min(2, "Enter your city").max(60),
       state: z.string().trim().min(2, "Enter your state").max(60),
       qualification: z.enum(QUALIFICATIONS, { error: "Choose your current qualification" }),
+      stream: z.enum(STREAMS, { error: "Choose your stream" }),
       targetExam: z.string().refine((v) => opts.examSlugs.includes(v), "Choose your target exam"),
       targetYear: z.coerce.number().int().min(year, "Choose this year or later").max(year + 4),
-      coursePreference: optionalText(120),
+      coursePreference: optionalText(160),
       dateOfBirth: z
         .string()
         .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter your date of birth")

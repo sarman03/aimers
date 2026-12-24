@@ -24,6 +24,9 @@ describe("student settings", () => {
     expect(schema.parse(base)).toMatchObject({ mobile: "9876543210", targetYear: 2027, pincode: "141002" });
     const r = schema.safeParse({ ...base, mobile: "12345", pincode: "12", targetExam: "other", name: "" });
     expect(Object.keys(r.error!.flatten().fieldErrors).sort()).toEqual(["mobile", "name", "pincode", "targetExam"]);
+    expect(schema.parse(base).stream).toBe(""); // accounts from before the question existed can still save
+    expect(schema.parse({ ...base, stream: "Medical" }).stream).toBe("Medical");
+    expect(schema.safeParse({ ...base, stream: "Arts" }).success).toBe(false);
     expect(schema.parse({ ...base, pincode: "", address: " " })).toMatchObject({ pincode: "", address: "" });
   });
 

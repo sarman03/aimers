@@ -5,7 +5,7 @@ import { registrationSchema } from "@/lib/auth/registration-schema";
 const schema = registrationSchema({ examSlugs: ["pau-cet", "ppmet"], today: "2026-12-16" });
 const adult = {
   name: "Asha Rani", email: "Asha@Example.com", password: "asha pass 1", mobile: "98765 43210", city: "Ludhiana", state: "Punjab",
-  qualification: "12th pass", targetExam: "pau-cet", targetYear: "2027", coursePreference: "",
+  qualification: "12th pass", stream: "Medical", targetExam: "pau-cet", targetYear: "2027", coursePreference: "",
   dateOfBirth: "2005-05-05", acceptTerms: "on",
 };
 const fieldsOf = (r: { error?: z.ZodError }) => Object.keys(z.flattenError(r.error!).fieldErrors);
@@ -29,6 +29,11 @@ describe("registrationSchema", () => {
     expect(fieldsOf(schema.safeParse({ ...adult, password: undefined }))).toEqual(["password"]);
     expect(fieldsOf(schema.safeParse({ ...adult, password: "a".repeat(129) }))).toEqual(["password"]);
     expect(schema.parse({ ...adult, password: " Asha pass " }).password).toBe(" Asha pass ");
+  });
+
+  it("needs a stream from the list", () => {
+    expect(fieldsOf(schema.safeParse({ ...adult, stream: undefined }))).toEqual(["stream"]);
+    expect(fieldsOf(schema.safeParse({ ...adult, stream: "Arts" }))).toEqual(["stream"]);
   });
 
   it("accepts under-18s with no extra details", () => {

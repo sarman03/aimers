@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useActionState, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Suspense, useActionState, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { keepValues } from "@/components/ui/keep-values";
 import { toast } from "@/components/ui/toast";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
-import { QUALIFICATIONS } from "@/lib/auth/registration-schema";
+import { courseSlugFromNext } from "@/lib/auth/enrol-path";
+import { QUALIFICATIONS, STREAM_OPTIONS } from "@/lib/auth/registration-schema";
 import { PASSWORD_MIN } from "@/lib/auth/password-rules";
 import { CodeStep } from "./code-step";
 import { PasswordInput } from "./password-input";
@@ -35,14 +37,36 @@ function LoginLink() {
   return <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={loginLinkClass}>Log in</Link>;
 }
 
-export function RegistrationForm({ exams, years, defaultYear }: { exams: Option[]; years: number[]; defaultYear: number }) {
+type Course = { slug: string; title: string };
+
+function CourseSelect({ courses, selected = "" }: { courses: Course[]; selected?: string }) {
+  return (
+    <select id="coursePreference" name="coursePreference" defaultValue={selected} className={inputClass}>
+      <option value="">Not sure yet</option>
+      {courses.map((c) => <option key={c.slug} value={c.title}>{c.title}</option>)}
+    </select>
+  );
+}
+
+/** Starts on the course the visitor pressed Enrol on. */
+function CourseSelectFromNext({ courses }: { courses: Course[] }) {
+  const slug = courseSlugFromNext(useSearchParams().get("next"));
+  return <CourseSelect courses={courses} selected={courses.find((c) => c.slug === slug)?.title} />;
+}
+
+type FormProps = { exams: Option[]; courses: Course[]; years: number[]; defaultYear: number };
+
+export function RegistrationForm({ exams, courses, years, defaultYear }: FormProps) {
   const [state, action, pending] = useActionState<OtpFormState, FormData>(submitRegistration, { step: "email" });
   const [dob, setDob] = useState("");
+  const form = useRef<HTMLFormElement>(null);
   const [restart, setRestart] = useState(false);
   const fe = state.fieldErrors ?? {};
   // Each submit returns a new state, so trying the same email again shows the message again.
   useEffect(() => {
     if (state.accountExists && state.error) toast(state.error, "error");
+    // The button is at the bottom of a long form: go up to the first field to correct.
+    if (state.fieldErrors) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [state]);
 
   if (state.step === "code" && state.email && !restart) {
@@ -59,12 +83,16 @@ export function RegistrationForm({ exams, years, defaultYear }: { exams: Option[
     "aria-describedby": fe[name] ? `${name}-error` : undefined,
   });
 
+  const send = (fd: FormData) => {
+    setRestart(false);
+    action(fd);
+  };
+
   return (
     <form
-      action={(fd) => {
-        setRestart(false);
-        return action(fd);
-      }}
+      ref={form}
+      action={send}
+      onSubmit={keepValues(send)}
       className="grid gap-4 sm:grid-cols-2"
     >
       <Field label="Full name" name="name" error={fe.name}><input {...a("name")} autoComplete="name" required className={inputClass} /></Field>
@@ -81,6 +109,12 @@ export function RegistrationForm({ exams, years, defaultYear }: { exams: Option[
           {QUALIFICATIONS.map((q) => <option key={q}>{q}</option>)}
         </select>
       </Field>
+      <Field label="Stream" name="stream" error={fe.stream}>
+        <select {...a("stream")} required defaultValue="" className={inputClass}>
+          <option value="" disabled>Choose…</option>
+          {STREAM_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+        </select>
+      </Field>
       <Field label="Target exam" name="targetExam" error={fe.targetExam}>
         <select {...a("targetExam")} required defaultValue="" className={inputClass}>
           <option value="" disabled>Choose…</option>
@@ -92,7 +126,11 @@ export function RegistrationForm({ exams, years, defaultYear }: { exams: Option[
           {years.map((y) => <option key={y}>{y}</option>)}
         </select>
       </Field>
-      <Field label="Course preference (optional)" name="coursePreference" error={fe.coursePreference}><input {...a("coursePreference")} className={inputClass} /></Field>
+      <div className="sm:col-span-2">
+        <Field label="Course you are interested in" name="coursePreference" error={fe.coursePreference}>
+          <Suspense fallback={<CourseSelect courses={courses} />}><CourseSelectFromNext courses={courses} /></Suspense>
+        </Field>
+      </div>
       <div className="sm:col-span-2">
         <Field label="Password" name="password" error={fe.password}>
           <PasswordInput {...a("password")} autoComplete="new-password" required minLength={PASSWORD_MIN} maxLength={128} className={inputClass} />

@@ -60,6 +60,7 @@ export async function listTestimonials(opts: { limit?: number } = {}): Promise<T
     exam: t.exam,
     year: t.year,
     achievement: t.achievement ?? "",
+    support: t.support ?? "",
     rank: t.rank ?? null,
     previousRank: t.previousRank ?? null,
     previousExam: t.previousExam ?? "",

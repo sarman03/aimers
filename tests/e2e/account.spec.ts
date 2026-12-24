@@ -37,6 +37,8 @@ test("a student updates their details and photo from Settings", async ({ browser
   await page.getByLabel("State").fill("Punjab");
   await page.getByLabel("PIN code (optional)").fill("12");
   await page.getByLabel("Current qualification").selectOption("Class 12");
+  await page.getByLabel("Stream").selectOption("Non-Medical");
+  await page.getByLabel("Course you are interested in").selectOption("PAU CET & BSET Course 2027");
   await page.getByLabel("Target exam").selectOption({ index: 1 });
   await page.getByLabel("Target year").selectOption({ index: 2 });
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -46,6 +48,8 @@ test("a student updates their details and photo from Settings", async ({ browser
   await expect(page.getByText("Saved. Your details are up to date.")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Address (optional)")).toHaveValue(`House ${stamp}, Model Town`);
+  await expect(page.getByLabel("Stream")).toHaveValue("Non-Medical");
+  await expect(page.getByLabel("Course you are interested in")).toHaveValue("PAU CET & BSET Course 2027");
   // The account menu now shows the photo instead of initials.
   await expect(page.getByRole("button", { name: "Account menu for Simran Student" }).locator("img")).toBeVisible();
 

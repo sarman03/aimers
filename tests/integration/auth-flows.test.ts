@@ -12,7 +12,7 @@ beforeEach(clearTestDB);
 
 const h = () => new Headers({ "x-forwarded-for": "10.0.0.2" });
 const input: RegistrationInput = {
-  name: "Asha", email: "asha@x.com", password: "asha-pass-1", mobile: "9876543210", city: "Ludhiana", state: "Punjab", qualification: "12th pass",
+  name: "Asha", email: "asha@x.com", password: "asha-pass-1", mobile: "9876543210", city: "Ludhiana", state: "Punjab", qualification: "12th pass", stream: "Agriculture",
   targetExam: "pau-cet", targetYear: 2027, coursePreference: undefined, dateOfBirth: "2005-05-05", acceptTerms: true,
 };
 

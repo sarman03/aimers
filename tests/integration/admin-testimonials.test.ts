@@ -27,10 +27,16 @@ describe("testimonials", () => {
     expect(testimonialSchema.safeParse({ ...base, quote: "Q", previousRank: "1152" }).error?.issues[0].path).toEqual(["rank"]);
   });
 
+  it("records what the student took, or nothing", () => {
+    expect(input().support).toBe("");
+    expect(input({ support: "test_series" }).support).toBe("test_series");
+    expect(testimonialSchema.safeParse({ studentName: "A", exam: "BSET", year: "2026", quote: "Q", support: "other" }).success).toBe(false);
+  });
+
   it("creates, updates, lists and deletes with audit", async () => {
-    const id = await createTestimonial(input({ rank: "35", previousRank: "1152", previousExam: "PAU CET" }), { photo: "/media/aaaaaaaaaaaaaaaaaaaaaaaa", screenshot: null }, actor);
-    await updateTestimonial(id, input({ achievement: "Rank 9", isPublished: undefined }), { photo: null, screenshot: null }, actor);
-    expect(await listTestimonialsAdmin()).toMatchObject([{ id, achievement: "Rank 9", isPublished: false, photo: null, year: 2026 }]);
+    const id = await createTestimonial(input({ rank: "35", previousRank: "1152", previousExam: "PAU CET", support: "test_series" }), { photo: "/media/aaaaaaaaaaaaaaaaaaaaaaaa", screenshot: null }, actor);
+    await updateTestimonial(id, input({ achievement: "Rank 9", support: "full_course", isPublished: undefined }), { photo: null, screenshot: null }, actor);
+    expect(await listTestimonialsAdmin()).toMatchObject([{ id, achievement: "Rank 9", support: "full_course", isPublished: false, photo: null, year: 2026 }]);
     await deleteTestimonial(id, actor);
     expect(await Testimonial.countDocuments()).toBe(0);
     expect(await AuditLog.countDocuments({ targetType: "testimonial" })).toBe(3);

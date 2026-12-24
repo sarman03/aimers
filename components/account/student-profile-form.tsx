@@ -10,11 +10,13 @@ import type { StudentProfile } from "@/lib/account/student-profile";
 
 type Option = { value: string; label: string };
 
-export function StudentProfileForm({ action, profile, exams, qualifications, years }: {
+export function StudentProfileForm({ action, profile, exams, qualifications, streams, courses, years }: {
   action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
   profile: StudentProfile;
   exams: Option[];
   qualifications: Option[];
+  streams: Option[];
+  courses: Option[];
   years: Option[];
 }) {
   const { state, pending, fe, formProps } = useAdminAction(action);
@@ -31,9 +33,10 @@ export function StudentProfileForm({ action, profile, exams, qualifications, yea
       <TextField name="state" label="State" defaultValue={profile.state} required autoComplete="address-level1" error={fe.state} />
       <TextField name="pincode" label="PIN code (optional)" defaultValue={profile.pincode} autoComplete="postal-code" error={fe.pincode} />
       <SelectField name="qualification" label="Current qualification" options={qualifications} defaultValue={profile.qualification} required error={fe.qualification} />
+      <SelectField name="stream" label="Stream" options={streams} defaultValue={profile.stream} clearable error={fe.stream} />
       <SelectField name="targetExam" label="Target exam" options={exams} defaultValue={profile.targetExam} required placeholder="Choose an exam" error={fe.targetExam} />
       <SelectField name="targetYear" label="Target year" options={years} defaultValue={String(profile.targetYear || "")} required placeholder="Choose a year" error={fe.targetYear} />
-      <TextField className="sm:col-span-2" name="coursePreference" label="Course preference (optional)" defaultValue={profile.coursePreference} error={fe.coursePreference} />
+      <SelectField name="coursePreference" label="Course you are interested in" options={courses} defaultValue={profile.coursePreference} clearable placeholder="Not sure yet" error={fe.coursePreference} />
       <div className="sm:col-span-2"><SubmitButton pending={pending}>Save changes</SubmitButton></div>
     </form>
   );

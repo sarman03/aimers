@@ -52,7 +52,7 @@ describe("passwords", () => {
     const { auth, sent } = setup();
     const input = registrationSchema({ examSlugs: ["pau-cet"], today: "2026-12-16" }).parse({
       name: "Asha", email: "asha@x.com", password: "asha-pass-1", mobile: "9876543210", city: "Ludhiana", state: "Punjab",
-      qualification: "12th pass", targetExam: "pau-cet", targetYear: "2027", coursePreference: "", dateOfBirth: "2005-05-05", acceptTerms: "on",
+      qualification: "12th pass", stream: "Medical", targetExam: "pau-cet", targetYear: "2027", coursePreference: "", dateOfBirth: "2005-05-05", acceptTerms: "on",
     });
     await registerStudent(auth, input);
     expect(await checkPassword(auth, input, "ip")).toEqual({ ok: false, message: WRONG_LOGIN }); // not before the email is proved

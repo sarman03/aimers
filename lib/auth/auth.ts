@@ -44,6 +44,7 @@ export function createAuth(opts: CreateAuthOptions) {
         city: { type: "string", required: false, input: false },
         state: { type: "string", required: false, input: false },
         qualification: { type: "string", required: false, input: false },
+        stream: { type: "string", required: false, input: false },
         targetExam: { type: "string", required: false, input: false },
         targetYear: { type: "number", required: false, input: false },
         coursePreference: { type: "string", required: false, input: false },

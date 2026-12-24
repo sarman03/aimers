@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { UploadError, createUploadIntent } from "@/lib/storage/uploads";
 
-/** Returns a short-lived URL the browser PUTs a PDF or lecture video to. Staff only; the file never passes through this server. */
+/** Returns a short-lived URL the browser PUTs a study material file or lecture video to. Staff only; the file never passes through this server. */
 export async function POST(req: Request): Promise<Response> {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Your session has ended. Log in again." }, { status: 401 });

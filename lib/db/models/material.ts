@@ -3,7 +3,7 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 export const MATERIAL_TYPES = ["notes", "practice_paper", "pyq", "important_questions", "revision", "other"] as const;
 export type MaterialType = (typeof MATERIAL_TYPES)[number];
 
-/** A PDF in the private bucket. fileKey is never sent to a browser; downloads go through /api/materials/[id]/download. */
+/** A file in the private bucket (types: lib/storage/formats.ts). fileKey is never sent to a browser; downloads go through /api/materials/[id]/download. */
 const schema = new Schema(
   {
     title: { type: String, required: true, trim: true },

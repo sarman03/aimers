@@ -33,7 +33,23 @@ test.afterAll(async () => {
 test("admin uploads a PDF for the batch; a fake PDF is refused", async () => {
   const page = admin;
   await expect(page.getByRole("heading", { level: 1, name: "Upload material", exact: true })).toBeVisible();
-  const file = page.getByLabel("PDF file");
+  const file = page.getByLabel("File", { exact: true });
+
+  // A type that isn't allowed: a toast and the field both list what is.
+  await file.setInputFiles({ name: "app.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") });
+  await expect(page.getByRole("listitem").filter({ hasText: /can't be uploaded here\. Allowed for study material: PDF, Word, PowerPoint/ })).toBeVisible();
+  // On a slow connection the bar moves, and Cancel stops the upload.
+  const net = await page.context().newCDPSession(page);
+  const speed = (bytesPerSec: number) => net.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: bytesPerSec });
+  await net.send("Network.enable");
+  await speed(400_000);
+  await file.setInputFiles({ name: "big.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(4_000_000, 65) });
+  const bar = page.getByRole("progressbar", { name: "Uploading big.pdf" });
+  await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow"))).toBeGreaterThan(5);
+  await expect(page.getByText(/MB of 3\.8 MB, less than a minute left/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(bar).toHaveCount(0);
+  await speed(-1);
 
   await file.setInputFiles({ name: "fake.pdf", mimeType: "application/pdf", buffer: Buffer.from("MZ this is not a pdf") });
   await expect(page.getByText("Uploaded fake.pdf")).toBeVisible();
@@ -42,7 +58,7 @@ test("admin uploads a PDF for the batch; a fake PDF is refused", async () => {
   const batches = page.getByRole("group", { name: "Batches" }).getByRole("checkbox", { name: /University Entrance/ });
   for (const box of await batches.all()) await box.check();
   await page.getByRole("button", { name: "Save material" }).click();
-  await expect(page.getByText("This file is not a valid PDF.")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: /renamed from another type\. Allowed for study material/ })).toBeVisible();
 
   await file.setInputFiles({ name: "soil.pdf", mimeType: "application/pdf", buffer: PDF });
   await expect(page.getByText("Uploaded soil.pdf")).toBeVisible();

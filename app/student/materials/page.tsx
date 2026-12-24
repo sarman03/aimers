@@ -40,7 +40,7 @@ export default async function StudentMaterialsPage({ searchParams }: PageProps<"
   return (
     <>
       <h1 className="text-3xl font-extrabold">Study material</h1>
-      <p className="mt-2 text-slate-600">Notes, practice papers and previous years&rsquo; papers for your batches. Downloads open as PDFs.</p>
+      <p className="mt-2 text-slate-600">Notes, practice papers and previous years&rsquo; papers for your batches. PDFs and images open in your browser; other files download.</p>
       {notice && <p role="status" className="mt-6 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-semibold text-navy-900">{notice}</p>}
 
       <form method="get" action="/student/materials" role="search" aria-label="Filter study material" className="mt-6 grid gap-3 rounded-2xl border border-navy-100 bg-white p-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto] lg:items-end">
@@ -81,7 +81,7 @@ export default async function StudentMaterialsPage({ searchParams }: PageProps<"
                 <p className="mt-1 text-sm text-slate-600">{[m.subject, m.chapter].filter(Boolean).join(" › ")}</p>
                 {m.description && <p className="mt-2 text-sm text-slate-700">{m.description}</p>}
                 <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
-                  <span className="text-xs text-slate-600">PDF · {formatFileSize(m.fileSize)} · {formatDate(m.createdAt)}</span>
+                  <span className="text-xs text-slate-600">{m.format} · {formatFileSize(m.fileSize)} · {formatDate(m.createdAt)}</span>
                   <a href={`/api/materials/${m.id}/download`} target="_blank" rel="noopener" className={buttonClasses()}>
                     <Download className="h-4 w-4" aria-hidden /> Download<span className="sr-only"> {m.title}</span>
                   </a>

@@ -23,9 +23,9 @@ export default async function MaterialsPage({ searchParams }: PageProps<"/admin/
   return (
     <>
       {notice && <p role="status" className="mb-4 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm font-semibold text-navy-900">{notice}</p>}
-      <PageHeader title="Study materials" description="PDF notes, practice papers and previous years’ papers. Students in a material’s batches can download it while their enrolment is active." action={<ButtonLink href={`${BASE}/new`}>Upload material</ButtonLink>} />
+      <PageHeader title="Study materials" description="Notes, practice papers and previous years’ papers. Students in a material’s batches can download it while their enrolment is active." action={<ButtonLink href={`${BASE}/new`}>Upload material</ButtonLink>} />
       <MaterialFiltersForm base={BASE} filters={filters} subjects={options.subjects} batches={options.batches} />
-      <StaffMaterialsTable rows={rows} base={BASE} emptyText="Upload a PDF to share it with a batch." />
+      <StaffMaterialsTable rows={rows} base={BASE} emptyText="Upload a file to share it with a batch." />
       <Pager page={filters.page ?? 1} pages={pages} href={(p) => filtersHref(BASE, filters, p)} />
     </>
   );

@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClasses } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { MATERIAL_TYPE_LABELS, formatFileSize } from "@/lib/materials/labels";
+import { formatLabel } from "@/lib/storage/formats";
 import type { MaterialFilters, StaffMaterialRow } from "@/lib/materials/materials";
 
 const TYPES = Object.entries(MATERIAL_TYPE_LABELS).map(([value, label]) => ({ value, label }));
@@ -49,7 +50,7 @@ export function StaffMaterialsTable({ rows, base, emptyText }: { rows: StaffMate
             ) : (
               <span className="font-semibold">{m.title}</span>
             )}
-            <span className="block text-xs text-slate-600">{[m.subject, m.chapter, m.topic].filter(Boolean).join(" › ")} · {formatFileSize(m.fileSize)} · {formatDate(m.createdAt)}</span>
+            <span className="block text-xs text-slate-600">{[m.subject, m.chapter, m.topic].filter(Boolean).join(" › ")} · {formatLabel(m.fileName)} · {formatFileSize(m.fileSize)} · {formatDate(m.createdAt)}</span>
           </Td>
           <Td className="whitespace-nowrap">{m.typeLabel}</Td>
           <Td>{m.batches.length ? m.batches.map((b) => b.label).join(", ") : <span className="text-slate-600">All students</span>}</Td>

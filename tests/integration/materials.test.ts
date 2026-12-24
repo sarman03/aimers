@@ -11,6 +11,7 @@ import {
   createMaterial, deleteMaterial, getMaterialForStaff, listMaterialsForStaff, materialFormOptions, materialSchema, updateMaterial, type MaterialInput,
 } from "@/lib/materials/materials";
 import { storage } from "@/lib/storage";
+import { CONTENT_TYPES } from "@/lib/storage/formats";
 import { createUploadIntent } from "@/lib/storage/uploads";
 
 let dir = "";
@@ -28,9 +29,9 @@ beforeEach(clearTestDB);
 const DAY = 86_400_000;
 const PDF = new TextEncoder().encode("%PDF-1.7\nhello\n%%EOF\n");
 
-async function uploaded(user: { id: string; role: "admin" | "teacher" }) {
-  const { key, url } = await createUploadIntent(user, { fileName: "scan_001.pdf", size: PDF.byteLength, contentType: "application/pdf" });
-  const res = await PUT(new Request(new URL(url, "http://localhost"), { method: "PUT", body: PDF as BodyInit, duplex: "half" } as RequestInit));
+async function uploaded(user: { id: string; role: "admin" | "teacher" }, body = PDF, fileName = "scan_001.pdf", contentType = "application/pdf") {
+  const { key, url } = await createUploadIntent(user, { fileName, size: body.byteLength, contentType });
+  const res = await PUT(new Request(new URL(url, "http://localhost"), { method: "PUT", body: body as BodyInit, duplex: "half" } as RequestInit));
   expect(res.status).toBe(200);
   return key;
 }
@@ -147,6 +148,14 @@ describe("student access", () => {
 
     await Enrolment.updateOne({ student: s.student.id }, { $set: { validUntil: new Date(Date.now() - 1000) } });
     expect((await listMaterialsForStudent(s.student.id)).items.map((i) => i.title)).toEqual(["Syllabus"]);
+  });
+
+  it("names downloads after the title, with the file's own type", async () => {
+    const s = await setup();
+    const fileKey = await uploaded(s.admin, new Uint8Array([0x50, 0x4b, 3, 4, 1, 2]), "ch1.PPTX", CONTENT_TYPES.pptx);
+    const id = await createMaterial(s.input({ fileKey }), s.admin);
+    expect(await canDownload(s.student, id)).toMatchObject({ ok: true, fileName: "Cell notes.pptx" });
+    expect((await listMaterialsForStudent(s.student.id)).items[0].format).toBe("PowerPoint");
   });
 
   it("decides downloads for every role", async () => {

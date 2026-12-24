@@ -3,6 +3,7 @@ import type { Role } from "@/lib/auth/roles";
 import { activeBatchIds } from "@/lib/classes/student";
 import { connectDB } from "@/lib/db/connect";
 import { Chapter, Course, Enrolment, MATERIAL_TYPES, Material, Subject, TeacherAssignment, type MaterialDoc } from "@/lib/db/models";
+import { formatLabel, uploadExt } from "@/lib/storage/formats";
 import { MATERIAL_TYPE_LABELS } from "./labels";
 
 export type DownloadDecision = { ok: true; fileKey: string; fileName: string } | { ok: false; reason: "not_found" | "forbidden" };
@@ -32,12 +33,12 @@ export async function canDownload(user: { id: string; role: Role }, id: string, 
 
 /** The title makes a better download name than whatever the uploader's file was called. */
 function downloadName(title: string, fileName: string): string {
-  return title.trim() ? `${title.trim()}.pdf` : fileName;
+  return title.trim() ? `${title.trim()}.${uploadExt("material", fileName) ?? "pdf"}` : fileName;
 }
 
 export type StudentMaterialView = {
   id: string; title: string; description: string; type: MaterialDoc["type"]; typeLabel: string;
-  subject: string; chapter: string; fileSize: number; isFree: boolean; createdAt: string;
+  subject: string; chapter: string; format: string; fileSize: number; isFree: boolean; createdAt: string;
 };
 
 export type StudentMaterialFilters = { course?: string; subject?: string; type?: string; q?: string };
@@ -75,6 +76,7 @@ export async function listMaterialsForStudent(studentId: string, f: StudentMater
     typeLabel: MATERIAL_TYPE_LABELS[d.type],
     subject: s.get(d.subject.toString()) ?? "",
     chapter: d.chapter ? (ch.get(d.chapter.toString()) ?? "") : "",
+    format: formatLabel(d.fileName),
     fileSize: d.fileSize,
     isFree: d.isFree ?? false,
     createdAt: d.createdAt.toISOString(),

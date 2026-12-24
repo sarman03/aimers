@@ -39,7 +39,22 @@ test("admin uploads a lecture video for the batch; other files are refused", asy
   await expect(page.getByRole("heading", { level: 1, name: "Upload lecture", exact: true })).toBeVisible();
   const file = page.getByLabel("Video file");
   await file.setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") });
-  await expect(page.getByText(/Only MP4 or WebM videos can be uploaded/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Allowed for lectures: MP4, MOV or WebM, up to 2 GB." })).toBeVisible();
+  await file.setInputFiles({ name: "class.mkv", mimeType: "video/x-matroska", buffer: Buffer.from("x") });
+  await expect(page.getByRole("listitem").filter({ hasText: /Remux Recordings.*Allowed for lectures/ })).toBeVisible();
+
+  // On a slow connection the bar moves, and Cancel stops the upload.
+  const net = await page.context().newCDPSession(page);
+  const speed = (bytesPerSec: number) => net.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: bytesPerSec });
+  await net.send("Network.enable");
+  await speed(400_000);
+  await file.setInputFiles({ name: "big.mp4", mimeType: "video/mp4", buffer: Buffer.alloc(4_000_000, 65) });
+  const bar = page.getByRole("progressbar", { name: "Uploading big.mp4" });
+  await expect.poll(async () => Number(await bar.getAttribute("aria-valuenow"))).toBeGreaterThan(5);
+  await expect(page.getByText(/MB of 3\.8 MB, less than a minute left/)).toBeVisible();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(bar).toHaveCount(0);
+  await speed(-1);
 
   await file.setInputFiles({ name: "soil.webm", mimeType: "video/webm", buffer: VIDEO });
   await expect(page.getByText(/^Uploaded soil\.webm/)).toBeVisible();

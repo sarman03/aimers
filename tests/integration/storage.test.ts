@@ -6,8 +6,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { GET, PUT } from "@/app/api/storage/local/route";
 import { UploadIntent } from "@/lib/db/models";
-import { MAX_PDF_BYTES, newKey, storage, storageMode } from "@/lib/storage";
+import { MAX_MATERIAL_BYTES, newKey, storage, storageMode } from "@/lib/storage";
 import { r2Driver } from "@/lib/storage/r2";
+import { CONTENT_TYPES, type FileExt } from "@/lib/storage/formats";
 import { safeFileName } from "@/lib/storage/types";
 import { UploadError, claimUpload, createUploadIntent } from "@/lib/storage/uploads";
 
@@ -98,13 +99,13 @@ describe("R2 driver", () => {
 });
 
 describe("upload intents", () => {
-  it("accepts staff PDFs up to 50 MB only", async () => {
+  it("accepts staff files of the allowed types, up to 50 MB", async () => {
     const student = { id: new mongoose.Types.ObjectId().toString(), role: "student" as const };
     const ok = { fileName: "x.pdf", size: 1000, contentType: "application/pdf" };
     await expect(createUploadIntent(student, ok)).rejects.toMatchObject({ status: 403 });
-    await expect(createUploadIntent(admin, { ...ok, contentType: "image/png" })).rejects.toThrow("Only PDF files");
-    await expect(createUploadIntent(admin, { ...ok, fileName: "x.exe" })).rejects.toThrow("Only PDF files");
-    await expect(createUploadIntent(admin, { ...ok, size: MAX_PDF_BYTES + 1 })).rejects.toThrow("50 MB");
+    await expect(createUploadIntent(admin, { ...ok, contentType: "image/png" })).rejects.toThrow("Allowed for study material: PDF, Word");
+    await expect(createUploadIntent(admin, { ...ok, fileName: "x.exe" })).rejects.toThrow("Allowed for study material: PDF, Word");
+    await expect(createUploadIntent(admin, { ...ok, size: MAX_MATERIAL_BYTES + 1 })).rejects.toThrow("50 MB");
     await expect(createUploadIntent(admin, { ...ok, size: 0 })).rejects.toBeInstanceOf(UploadError);
     const r = await createUploadIntent(teacher, ok);
     expect(r.key).toMatch(/^materials\/\d{4}\/[A-Za-z0-9_-]{24}\.pdf$/);
@@ -121,13 +122,43 @@ describe("upload intents", () => {
     await expect(claimUpload(admin.id, pending.key)).rejects.toThrow("didn't finish uploading");
 
     const fake = await upload(admin, new TextEncoder().encode("MZ not a pdf at all"));
-    await expect(claimUpload(admin.id, fake.key)).rejects.toThrow("not a valid PDF");
+    await expect(claimUpload(admin.id, fake.key)).rejects.toThrow("renamed from another type. Allowed for study material");
     expect(await storage().head(fake.key)).toBeNull();
+  });
+
+  const bytes = (...b: number[]) => new Uint8Array([...b, ...new Array(40).fill(65)]);
+  const ZIP = bytes(0x50, 0x4b, 3, 4);
+  const OLE = bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
+  const samples: [string, FileExt, Uint8Array, "inline" | "attachment"][] = [
+    ["a.docx", "docx", ZIP, "attachment"], ["a.pptx", "pptx", ZIP, "attachment"], ["a.xlsx", "xlsx", ZIP, "attachment"], ["a.zip", "zip", ZIP, "attachment"],
+    ["a.doc", "doc", OLE, "attachment"], ["a.ppt", "ppt", OLE, "attachment"], ["a.xls", "xls", OLE, "attachment"],
+    ["a.JPEG", "jpg", bytes(0xff, 0xd8, 0xff), "inline"], ["a.png", "png", bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), "inline"],
+    ["a.webp", "webp", new TextEncoder().encode("RIFF1234WEBPVP8 "), "inline"], ["a.txt", "txt", new TextEncoder().encode("नोट्स"), "inline"],
+  ];
+  const send = async (name: string, ext: FileExt, body: Uint8Array) => {
+    const { key, url } = await createUploadIntent(admin, { fileName: name, size: body.byteLength, contentType: CONTENT_TYPES[ext] });
+    expect((await put(url, body)).status).toBe(200);
+    return key;
+  };
+  it.each(samples)("stores and serves %s", async (name, ext, body, disposition) => {
+    const key = await send(name, ext, body);
+    expect(key.endsWith(`.${ext}`)).toBe(true);
+    await claimUpload(admin.id, key);
+    const got = await GET(new Request(new URL(await storage().presignGet(key, { fileName: "Notes", ttlSec: 60 }), BASE)));
+    expect(got.headers.get("content-disposition")).toBe(`${disposition}; filename="Notes.${ext}"`);
+    expect(got.headers.get("content-type")).toBe(ext === "txt" ? "text/plain; charset=utf-8" : CONTENT_TYPES[ext]);
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(body);
+  });
+  it.each(samples)("refuses a program renamed to %s", async (name, ext) => {
+    const key = await send(name, ext, new Uint8Array([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xff, 0xff]));
+    await expect(claimUpload(admin.id, key)).rejects.toThrow("renamed from another type");
+    expect(await storage().head(key)).toBeNull();
   });
 
   it("makes file names safe for headers", () => {
     expect(safeFileName('Bio "notes"/ch1.pdf')).toBe("Bio notes ch1.pdf");
     expect(safeFileName("रसायन")).toBe("document.pdf");
+    expect(safeFileName("रसायन.docx", "docx")).toBe("document.docx");
     expect(safeFileName("Physics")).toBe("Physics.pdf");
   });
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import sharp from "sharp";
 import { confirmDialog } from "./helpers/confirm";
 import { E2E_PASSWORD } from "./helpers/login";
 
@@ -53,6 +54,36 @@ test("editing saves a new version and keeps the old one", async () => {
   await expect(page.getByText("Version 2", { exact: true })).toBeVisible();
   await page.getByText(/^Version 1/).click();
   await expect(page.getByText("Golgi body").last()).toBeVisible();
+});
+
+test("a question and its options can have images; other files are refused with the allowed types", async () => {
+  const page = admin;
+  await page.goto("/admin/questions/new");
+  await page.getByLabel("Question", { exact: true }).fill(`Pick the picture ${Date.now()}`);
+  await page.getByLabel("Subject", { exact: true }).selectOption({ label: "Biology" });
+  const bad = { name: "a.gif", mimeType: "image/gif", buffer: Buffer.from("GIF89a") };
+  await page.locator('input[type="file"]').nth(1).setInputFiles(bad);
+  await expect(page.getByRole("listitem").filter({ hasText: "Allowed for images: JPG, PNG or WebP, up to 4 MB." }).last()).toBeVisible();
+  // Named like an image but isn't one: the server refuses it.
+  await page.locator('input[type="file"]').nth(1).setInputFiles({ ...bad, name: "a.png", mimeType: "image/png" });
+  await expect(page.getByRole("listitem").filter({ hasText: "isn't a supported image. Allowed for images" }).last()).toBeVisible();
+
+  const files = await Promise.all((["png", "jpeg", "webp"] as const).map(async (f, i) => ({
+    name: `p.${f}`, mimeType: `image/${f}`, buffer: await sharp({ create: { width: 60 + i, height: 40, channels: 3, background: "#0b1f4b" } }).toFormat(f).toBuffer(),
+  })));
+  const labels = ["Question image", "Option A image", "Option B image"];
+  for (const [i, f] of files.entries()) {
+    await page.locator('input[type="file"]').nth(i).setInputFiles(f);
+    await expect(page.getByAltText(`${labels[i]} (preview)`)).toBeVisible();
+  }
+  await page.getByLabel("Option A is correct").check();
+  await page.getByRole("button", { name: "Save question" }).click();
+  await expect(page).toHaveURL(/\/admin\/questions\/[a-f0-9]{24}/);
+  await page.reload();
+  for (const [i, label] of labels.entries()) {
+    const img = page.getByAltText(`${label} (preview)`);
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(60 + i);
+  }
 });
 
 test("CSV import previews row problems and imports the good rows", async () => {

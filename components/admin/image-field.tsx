@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useEffect, useId, useState } from "react";
-
-const MAX = 4 * 1024 * 1024;
+import { toast } from "@/components/ui/toast";
+import { IMAGE_TYPES, imageProblem } from "@/lib/storage/formats";
 
 export function ImageField({ name, label, current, hint, error }: { name: string; label: string; current: string | null; hint: string; error?: string }) {
   const id = `${useId()}${name}`; // see fields.tsx: ids must stay unique while Next keeps hidden pages mounted
@@ -24,7 +24,7 @@ export function ImageField({ name, label, current, hint, error }: { name: string
             id={id}
             name={name}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={IMAGE_TYPES.join(",")}
             aria-invalid={message ? true : undefined}
             aria-describedby={`${id}-hint${message ? ` ${id}-error` : ""}`}
             className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-navy-900 file:px-4 file:font-semibold file:text-white"
@@ -32,10 +32,12 @@ export function ImageField({ name, label, current, hint, error }: { name: string
               const f = e.currentTarget.files?.[0];
               setLocalError(null);
               if (!f) return setPreview(null);
-              if (f.size > MAX) {
+              const problem = imageProblem(f);
+              if (problem) {
                 e.currentTarget.value = "";
                 setPreview(null);
-                return setLocalError("Images must be 4 MB or smaller.");
+                toast(problem, "error");
+                return setLocalError(problem);
               }
               setPreview(URL.createObjectURL(f));
             }}

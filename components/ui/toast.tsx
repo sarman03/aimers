@@ -10,6 +10,8 @@ type Tone = "success" | "error";
 type Toast = { id: number; text: string; tone: Tone };
 
 const SHOW_MS = 6000;
+/** Problems take longer to read, and say what to do. */
+const SHOW_ERROR_MS = 12_000;
 let toasts: Toast[] = [];
 let nextId = 1;
 const listeners = new Set<() => void>();
@@ -33,7 +35,7 @@ export function toast(text: string, tone: Tone = "success"): void {
 
 function ToastItem({ t }: { t: Toast }) {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const start = () => { timer.current = setTimeout(() => dismissToast(t.id), SHOW_MS); };
+  const start = () => { timer.current = setTimeout(() => dismissToast(t.id), t.tone === "error" ? SHOW_ERROR_MS : SHOW_MS); };
   const stop = () => clearTimeout(timer.current);
   useEffect(() => {
     start();

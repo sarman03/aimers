@@ -172,7 +172,7 @@ async function removeQuietly(key: string) {
 
 export async function createMaterial(input: MaterialInput, actor: Actor): Promise<string> {
   await connectDB();
-  if (!input.fileKey) throw new FieldError("file", "Choose a PDF to upload");
+  if (!input.fileKey) throw new FieldError("file", "Choose a file to upload");
   await checkRefs(input);
   await checkScope(actor, input);
   const file = await claimFile(actor, input.fileKey);

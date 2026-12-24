@@ -2,8 +2,8 @@
 
 import { ImagePlus, Trash2 } from "lucide-react";
 import { useId, useRef, useState } from "react";
-
-const MAX = 4 * 1024 * 1024;
+import { toast } from "@/components/ui/toast";
+import { IMAGE_TYPES, imageProblem } from "@/lib/storage/formats";
 
 /**
  * Uploads an image as soon as it is chosen (POST /api/uploads/image) and keeps only its URL in a hidden field, so a
@@ -18,20 +18,26 @@ export function QuestionImageField({ name, label, value, onChange }: { name: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const fail = (message: string) => {
+    setError(message);
+    toast(message, "error");
+    if (input.current) input.current.value = "";
+  };
+
   async function upload(file: File) {
     setError(null);
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setError("Use a JPG, PNG or WebP image.");
-    if (file.size > MAX) return setError("Images must be 4 MB or smaller.");
+    const problem = imageProblem(file);
+    if (problem) return fail(problem);
     setBusy(true);
     try {
       const body = new FormData();
       body.append("file", file);
       const res = await fetch("/api/uploads/image", { method: "POST", body });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !json.url) setError(json.error ?? "The image didn't upload. Try again.");
+      if (!res.ok || !json.url) fail(json.error ?? "The image didn't upload. Try again.");
       else onChange(json.url);
     } catch {
-      setError("Couldn't reach the server. Check your connection and try again.");
+      fail("Couldn't reach the server. Check your connection and try again.");
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -49,7 +55,7 @@ export function QuestionImageField({ name, label, value, onChange }: { name: str
         ref={input}
         id={id}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept={IMAGE_TYPES.join(",")}
         className="sr-only"
         onChange={(e) => {
           const f = e.target.files?.[0];

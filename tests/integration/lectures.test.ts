@@ -48,19 +48,20 @@ async function world() {
 }
 
 describe("video uploads", () => {
-  it("accepts staff MP4 and WebM videos up to 2 GB, and keeps PDFs for materials", async () => {
+  it("accepts staff MP4, MOV and WebM videos up to 2 GB, and keeps documents for materials", async () => {
     const w = await world();
     const ok = { fileName: "Lecture 1.mp4", size: 1000, contentType: "video/mp4", purpose: "lecture" };
     const r = await createUploadIntent(w.teacher, ok);
     expect(r.key).toMatch(/^lectures\/\d{4}\/[A-Za-z0-9_-]{24}\.mp4$/);
     expect(r.maxBytes).toBe(MAX_VIDEO_BYTES);
     expect((await createUploadIntent(w.admin, { ...ok, fileName: "a.webm", contentType: "video/webm" })).key).toMatch(/\.webm$/);
-    await expect(createUploadIntent(w.admin, { ...ok, fileName: "a.mkv", contentType: "video/x-matroska" })).rejects.toThrow("Only MP4 or WebM");
-    await expect(createUploadIntent(w.admin, { ...ok, fileName: "a.webm" })).rejects.toThrow("Only MP4 or WebM"); // type and name disagree
+    await expect(createUploadIntent(w.admin, { ...ok, fileName: "a.mkv", contentType: "video/x-matroska" })).rejects.toThrow(/Remux Recordings.*Allowed for lectures: MP4, MOV or WebM, up to 2 GB/);
+    expect((await createUploadIntent(w.admin, { ...ok, fileName: "IMG_1.MOV", contentType: "video/quicktime" })).key).toMatch(/\.mov$/);
+    await expect(createUploadIntent(w.admin, { ...ok, fileName: "a.webm" })).rejects.toThrow("Allowed for lectures"); // type and name disagree
     await expect(createUploadIntent(w.admin, { ...ok, size: MAX_VIDEO_BYTES + 1 })).rejects.toThrow("2 GB");
     await expect(createUploadIntent(w.student, ok)).rejects.toMatchObject({ status: 403 });
     // A video can't be uploaded as a material.
-    await expect(createUploadIntent(w.admin, { ...ok, purpose: "material" })).rejects.toThrow("Only PDF files");
+    await expect(createUploadIntent(w.admin, { ...ok, purpose: "material" })).rejects.toThrow("Allowed for study material");
   });
 
   it("claims only real videos, for the purpose they were uploaded for", async () => {
@@ -71,8 +72,16 @@ describe("video uploads", () => {
     const webm = await uploaded(w.admin, WEBM, "a.webm", "video/webm");
     expect((await claimUpload(w.admin.id, webm, "lecture")).size).toBe(WEBM.byteLength);
     const fake = await uploaded(w.admin, new TextEncoder().encode("this is not a video at all, honest"));
-    await expect(claimUpload(w.admin.id, fake, "lecture")).rejects.toThrow("not a valid MP4 or WebM");
+    await expect(claimUpload(w.admin.id, fake, "lecture")).rejects.toThrow("renamed from another type. Allowed for lectures");
     expect(await storage().head(fake)).toBeNull();
+    // MKV and WebM start with the same four bytes.
+    const mkv = await uploaded(w.admin, new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0xa3, 0x42, 0x82, 0x88, ...new TextEncoder().encode("matroska")]), "a.webm", "video/webm");
+    await expect(claimUpload(w.admin.id, mkv, "lecture")).rejects.toThrow("renamed from another type");
+    // MOV is served as MP4, which every browser accepts.
+    const mov = await uploaded(w.admin, new Uint8Array([0, 0, 0, 0x14, ...new TextEncoder().encode("ftypqt  ")]), "a.mov", "video/quicktime");
+    await claimUpload(w.admin.id, mov, "lecture");
+    const served = await GET(new Request(new URL(await storage().presignGet(mov, { fileName: "A", ttlSec: 60 }), "http://localhost")));
+    expect(served.headers.get("content-type")).toBe("video/mp4");
   });
 
   it("serves byte ranges from the local store, so videos can seek", async () => {

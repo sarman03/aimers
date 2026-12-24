@@ -5,11 +5,9 @@ import type { StorageDriver } from "./types";
 
 import type { FileExt } from "./types";
 
+export { MAX_MATERIAL_BYTES, MAX_VIDEO_BYTES } from "./formats";
 export { safeFileName, type FileExt, type StorageDriver } from "./types";
 
-export const MAX_PDF_BYTES = 50 * 1024 * 1024;
-/** One presigned PUT (R2 allows up to 5 GB). An hour of 720p screen recording is usually 300–600 MB. */
-export const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
 /** Video links must outlast a viewing session (the player fetches a new one if it expires mid-lecture). */
 export const VIDEO_URL_TTL_SEC = 4 * 60 * 60;
 export const UPLOAD_URL_TTL_SEC = 15 * 60;

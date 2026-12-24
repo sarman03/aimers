@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckboxField, CheckboxGroup, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/toast";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import { MATERIAL_TYPE_LABELS } from "@/lib/materials/labels";
 import type { MaterialFormOptions, StaffMaterialRow } from "@/lib/materials/materials";
@@ -18,6 +19,10 @@ export function MaterialForm({ action, initial, options }: {
   options: MaterialFormOptions;
 }) {
   const { state, pending, fe, formProps } = useAdminAction(action);
+  // The server found a problem with the uploaded file itself.
+  useEffect(() => {
+    if (state.fieldErrors?.file) toast(state.fieldErrors.file, "error");
+  }, [state]);
   const [subjectId, setSubjectId] = useState(initial?.subjectId ?? "");
   const [chapterId, setChapterId] = useState(initial?.chapterId ?? "");
   const [uploading, setUploading] = useState(false);

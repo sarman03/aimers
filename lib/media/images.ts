@@ -3,8 +3,9 @@ import mongoose from "mongoose";
 import sharp from "sharp";
 import { connectDB } from "@/lib/db/connect";
 import { MediaImage } from "@/lib/db/models";
+import { IMAGES_ALLOWED, MAX_IMAGE_BYTES } from "@/lib/storage/formats";
 
-export const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = MAX_IMAGE_BYTES;
 const ACCEPTED = new Set(["jpeg", "png", "webp"]);
 const URL_RE = /^\/media\/([a-f0-9]{24})(?:-[a-f0-9]{24})?$/;
 const PARAM_RE = /^([a-f0-9]{24})(?:-([a-f0-9]{24}))?$/;
@@ -24,13 +25,13 @@ export async function processImage(input: Buffer, maxEdge: number): Promise<{ da
       .toBuffer({ resolveWithObject: true });
     return { data, width: info.width, height: info.height };
   } catch {
-    throw new ImageError("This file is not a supported image. Use a JPG, PNG or WebP file.");
+    throw new ImageError(`This file is damaged, or isn't a supported image. ${IMAGES_ALLOWED}`);
   }
 }
 
 /** Stores the image and returns its URL. With `private`, the URL carries a random token and the bare id is refused. */
 export async function saveImage(file: File, opts: { maxEdge: number; actorId: string | null; private?: boolean }): Promise<string> {
-  if (file.size > MAX_UPLOAD_BYTES) throw new ImageError("Images must be 4 MB or smaller.");
+  if (file.size > MAX_UPLOAD_BYTES) throw new ImageError(`This image is too big. ${IMAGES_ALLOWED}`);
   const out = await processImage(Buffer.from(await file.arrayBuffer()), opts.maxEdge);
   await connectDB();
   const doc = await MediaImage.create({
@@ -77,7 +78,7 @@ export async function imageFromForm(
 ): Promise<{ url: string | null; uploaded: string | null; replaced: string | null }> {
   const file = fd.get(name);
   if (file instanceof File && file.size > 0) {
-    if (file.size > MAX_UPLOAD_BYTES) throw new ImageError("Images must be 4 MB or smaller.");
+    if (file.size > MAX_UPLOAD_BYTES) throw new ImageError(`This image is too big. ${IMAGES_ALLOWED}`);
     const uploaded = await saveImage(file, opts);
     return { url: uploaded, uploaded, replaced: current };
   }

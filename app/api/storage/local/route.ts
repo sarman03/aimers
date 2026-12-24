@@ -1,9 +1,9 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
-import { MAX_PDF_BYTES, MAX_VIDEO_BYTES, storageMode } from "@/lib/storage";
+import { MAX_MATERIAL_BYTES, MAX_VIDEO_BYTES, storageMode } from "@/lib/storage";
 import { localPath, verifyLocal, writeLocal } from "@/lib/storage/local";
-import { CONTENT_TYPES, KEY_RE, contentDisposition, extOf } from "@/lib/storage/types";
+import { KEY_RE, contentDisposition, extOf, isVideo, servedType } from "@/lib/storage/types";
 
 /** The development stand-in for R2's presigned URLs. Off (404) whenever R2 is configured. */
 function params(req: Request) {
@@ -20,7 +20,7 @@ export async function PUT(req: Request): Promise<Response> {
   if (!KEY_RE.test(p.key) || !verifyLocal({ method: "PUT", key: p.key, exp: p.exp, extra: p.size }, p.sig)) return text("This upload link is invalid or has expired.", 403);
   const size = Number(p.size);
   const declared = Number(req.headers.get("content-length") ?? size);
-  const max = extOf(p.key) === "pdf" ? MAX_PDF_BYTES : MAX_VIDEO_BYTES;
+  const max = isVideo(extOf(p.key)) ? MAX_VIDEO_BYTES : MAX_MATERIAL_BYTES;
   if (!Number.isInteger(size) || size <= 0 || size > max || declared > size) return text("File too large.", 413);
   if (!req.body) return text("Empty upload.", 400);
   try {
@@ -45,7 +45,7 @@ export async function GET(req: Request): Promise<Response> {
   }
   const ext = extOf(p.key);
   const headers: Record<string, string> = {
-    "content-type": CONTENT_TYPES[ext],
+    "content-type": servedType(ext),
     "content-disposition": contentDisposition(p.name, ext),
     "accept-ranges": "bytes",
     "cache-control": "private, no-store",

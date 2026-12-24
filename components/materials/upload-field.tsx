@@ -1,19 +1,20 @@
 "use client";
 
-import { FileText, X } from "lucide-react";
+import { FileText } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { toast } from "@/components/ui/toast";
+import { UploadProgress } from "@/components/ui/upload-progress";
 import { formatFileSize } from "@/lib/materials/labels";
-
-const MAX = 50 * 1024 * 1024;
+import { CONTENT_TYPES, UPLOAD_RULES, acceptFor, uploadExt, uploadProblem } from "@/lib/storage/formats";
 
 type Upload =
   | { phase: "idle" }
-  | { phase: "uploading"; name: string; size: number; percent: number }
+  | { phase: "uploading"; name: string; size: number; loaded: number; elapsedMs: number }
   | { phase: "done"; name: string; size: number; key: string }
   | { phase: "error"; message: string };
 
 /**
- * Sends the chosen PDF straight to storage: asks the server for a short-lived upload link, then PUTs the file to it
+ * Sends the chosen file straight to storage: asks the server for a short-lived upload link, then PUTs the file to it
  * with a progress bar. The form then submits only the storage key, which the server checks before saving.
  */
 export function UploadField({ current, error, onBusyChange }: { current?: { name: string; size: number }; error?: string; onBusyChange: (busy: boolean) => void }) {
@@ -24,22 +25,24 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
 
   const fail = (message: string) => {
     setUp({ phase: "error", message });
+    toast(message, "error");
     onBusyChange(false);
     if (input.current) input.current.value = "";
   };
 
   async function start(file: File) {
-    if (file.type !== "application/pdf" || !/\.pdf$/i.test(file.name)) return fail("Only PDF files can be uploaded.");
-    if (file.size > MAX) return fail("PDFs must be 50 MB or smaller.");
-    if (file.size === 0) return fail("This file is empty.");
+    const problem = uploadProblem("material", file);
+    if (problem) return fail(problem);
+    // Browsers report some types differently, or not at all (Word files on a computer without Office): go by the name.
+    const type = CONTENT_TYPES[uploadExt("material", file.name)!];
     onBusyChange(true);
-    setUp({ phase: "uploading", name: file.name, size: file.size, percent: 0 });
+    setUp({ phase: "uploading", name: file.name, size: file.size, loaded: 0, elapsedMs: 0 });
     let presign: { key?: string; url?: string; error?: string };
     try {
       const res = await fetch("/api/uploads/presign", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ fileName: file.name, size: file.size, contentType: file.type }),
+        body: JSON.stringify({ fileName: file.name, size: file.size, contentType: type, purpose: "material" }),
       });
       presign = await res.json();
       if (!res.ok || !presign.key || !presign.url) return fail(presign.error ?? "Couldn't start the upload. Try again.");
@@ -50,9 +53,10 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
     const req = new XMLHttpRequest();
     xhr.current = req;
     req.open("PUT", url);
-    req.setRequestHeader("content-type", "application/pdf");
+    req.setRequestHeader("content-type", type);
+    const startedAt = Date.now();
     req.upload.onprogress = (e) => {
-      if (e.lengthComputable) setUp({ phase: "uploading", name: file.name, size: file.size, percent: Math.round((e.loaded / e.total) * 100) });
+      if (e.lengthComputable) setUp({ phase: "uploading", name: file.name, size: file.size, loaded: e.loaded, elapsedMs: Date.now() - startedAt });
     };
     req.onload = () => {
       xhr.current = null;
@@ -74,6 +78,14 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
     req.send(file);
   }
 
+  // Leaving the page cancels the upload: ask first.
+  useEffect(() => {
+    if (up.phase !== "uploading") return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [up.phase]);
+
   // A file chosen before the page had finished loading fired no change event here: start it now.
   useEffect(() => {
     const file = input.current?.files?.[0];
@@ -86,7 +98,7 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
   const describedBy = [`${id}-hint`, message ? `${id}-error` : ""].filter(Boolean).join(" ");
   return (
     <div>
-      <label htmlFor={id} className="text-sm font-semibold text-navy-900">{current ? "Replace file (optional)" : "PDF file"}</label>
+      <label htmlFor={id} className="text-sm font-semibold text-navy-900">{current ? "Replace file (optional)" : "File"}</label>
       {current && up.phase !== "done" && (
         <p className="mt-1 flex items-center gap-2 text-sm text-slate-700">
           <FileText className="h-4 w-4 shrink-0 text-navy-700" aria-hidden /> Current: <span className="[overflow-wrap:anywhere]">{current.name}</span> ({formatFileSize(current.size)})
@@ -96,7 +108,7 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
         ref={input}
         id={id}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={acceptFor("material")}
         disabled={up.phase === "uploading"}
         aria-describedby={describedBy}
         aria-invalid={message ? true : undefined}
@@ -106,17 +118,9 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
         }}
         className="mt-1.5 block w-full rounded-lg border border-navy-200 bg-white text-sm text-navy-900 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-navy-900 file:px-4 file:font-semibold file:text-white hover:file:bg-navy-800 disabled:opacity-60"
       />
-      <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">PDF only, up to 50 MB. The file is stored privately; students get a link that works for 5 minutes.</p>
+      <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">{UPLOAD_RULES.material.allowed} The file is stored privately; students get a link that works for 5 minutes.</p>
       {up.phase === "uploading" && (
-        <div className="mt-3 flex items-center gap-3">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-navy-100">
-            <div className="h-full rounded-full bg-gold-500 transition-[width]" style={{ width: `${up.percent}%` }} />
-          </div>
-          <span role="status" className="w-28 text-sm text-navy-900">Uploading {up.percent}%</span>
-          <button type="button" onClick={() => xhr.current?.abort()} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-navy-900 hover:bg-navy-50">
-            <X className="h-4 w-4" aria-hidden /> Cancel
-          </button>
-        </div>
+        <UploadProgress name={up.name} loaded={up.loaded} total={up.size} elapsedMs={up.elapsedMs} onCancel={() => xhr.current?.abort()} />
       )}
       {up.phase === "done" && (
         <>

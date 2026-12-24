@@ -1,16 +1,16 @@
 "use client";
 
-import { Film, X } from "lucide-react";
+import { Film } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { toast } from "@/components/ui/toast";
+import { UploadProgress } from "@/components/ui/upload-progress";
 import { formatDuration } from "@/lib/lectures/labels";
 import { formatFileSize } from "@/lib/materials/labels";
-
-const MAX = 2 * 1024 * 1024 * 1024;
-const TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm" };
+import { CONTENT_TYPES, UPLOAD_RULES, acceptFor, uploadExt, uploadProblem } from "@/lib/storage/formats";
 
 type Upload =
   | { phase: "idle" }
-  | { phase: "uploading"; name: string; size: number; loaded: number }
+  | { phase: "uploading"; name: string; size: number; loaded: number; elapsedMs: number }
   | { phase: "done"; name: string; size: number; key: string }
   | { phase: "error"; message: string };
 
@@ -54,18 +54,17 @@ export function VideoUploadField({ current, error, onBusyChange }: {
 
   const fail = (message: string) => {
     setUp({ phase: "error", message });
+    toast(message, "error");
     onBusyChange(false);
     if (input.current) input.current.value = "";
   };
 
   async function start(file: File) {
-    const ext = file.name.toLowerCase().split(".").pop() ?? "";
-    const type = TYPES[ext];
-    if (!type || (file.type && file.type !== type)) return fail("Only MP4 or WebM videos can be uploaded. Save or convert the recording as MP4.");
-    if (file.size > MAX) return fail("Videos must be 2 GB or smaller. Record at 720p, or split long lectures into parts.");
-    if (file.size === 0) return fail("This file is empty.");
+    const problem = uploadProblem("lecture", file);
+    if (problem) return fail(problem);
+    const type = CONTENT_TYPES[uploadExt("lecture", file.name)!];
     onBusyChange(true);
-    setUp({ phase: "uploading", name: file.name, size: file.size, loaded: 0 });
+    setUp({ phase: "uploading", name: file.name, size: file.size, loaded: 0, elapsedMs: 0 });
     setDuration(await readDuration(file));
     let presign: { key?: string; url?: string; error?: string };
     try {
@@ -84,8 +83,9 @@ export function VideoUploadField({ current, error, onBusyChange }: {
     xhr.current = req;
     req.open("PUT", url);
     req.setRequestHeader("content-type", type);
+    const startedAt = Date.now();
     req.upload.onprogress = (e) => {
-      if (e.lengthComputable) setUp({ phase: "uploading", name: file.name, size: file.size, loaded: e.loaded });
+      if (e.lengthComputable) setUp({ phase: "uploading", name: file.name, size: file.size, loaded: e.loaded, elapsedMs: Date.now() - startedAt });
     };
     req.onload = () => {
       xhr.current = null;
@@ -117,7 +117,6 @@ export function VideoUploadField({ current, error, onBusyChange }: {
 
   const message = up.phase === "error" ? up.message : error;
   const describedBy = [`${id}-hint`, message ? `${id}-error` : ""].filter(Boolean).join(" ");
-  const percent = up.phase === "uploading" ? Math.round((up.loaded / up.size) * 100) : 0;
   return (
     <div>
       <label htmlFor={id} className="text-sm font-semibold text-navy-900">{current ? "Replace video (optional)" : "Video file"}</label>
@@ -131,7 +130,7 @@ export function VideoUploadField({ current, error, onBusyChange }: {
         ref={input}
         id={id}
         type="file"
-        accept="video/mp4,video/webm,.mp4,.webm"
+        accept={acceptFor("lecture")}
         disabled={up.phase === "uploading"}
         aria-describedby={describedBy}
         aria-invalid={message ? true : undefined}
@@ -142,22 +141,15 @@ export function VideoUploadField({ current, error, onBusyChange }: {
         className="mt-1.5 block w-full rounded-lg border border-navy-200 bg-white text-sm text-navy-900 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-navy-900 file:px-4 file:font-semibold file:text-white hover:file:bg-navy-800 disabled:opacity-60"
       />
       <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">
-        MP4 (best) or WebM, up to 2 GB. An hour at 720p is usually 300 to 600 MB. Stored privately; only students with access can play it.
+        {UPLOAD_RULES.lecture.allowed} MP4 (H.264) is best. An hour at 720p is usually 300 to 600 MB. Stored privately; only students with access can play it.
       </p>
       {up.phase === "uploading" && (
-        <div className="mt-3">
-          <div className="flex items-center gap-3">
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-navy-100">
-              <div className="h-full rounded-full bg-gold-500 transition-[width]" style={{ width: `${percent}%` }} />
-            </div>
-            <button type="button" onClick={() => xhr.current?.abort()} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-sm font-semibold text-navy-900 hover:bg-navy-50">
-              <X className="h-4 w-4" aria-hidden /> Cancel
-            </button>
-          </div>
-          <p role="status" className="mt-1 text-sm text-navy-900">
-            Uploading {percent}% ({formatFileSize(up.loaded)} of {formatFileSize(up.size)}). Keep this page open.
-          </p>
-        </div>
+        <UploadProgress name={up.name} loaded={up.loaded} total={up.size} elapsedMs={up.elapsedMs} onCancel={() => xhr.current?.abort()} />
+      )}
+      {(up.phase === "uploading" || up.phase === "done") && /\.mov$/i.test(up.name) && (
+        <p className="mt-2 rounded-lg bg-gold-50 p-3 text-sm text-navy-900">
+          Some MOV files, such as iPhone &ldquo;High Efficiency&rdquo; recordings, don&rsquo;t play on every device. After saving, check that it plays, or convert it to MP4 (H.264).
+        </p>
       )}
       {up.phase === "done" && (
         <>

@@ -6,7 +6,7 @@ Prices and Cloudflare steps were checked on 21 December 2026.
 ## In short
 
 - Lecture videos are kept in **Cloudflare R2**, a private online storage service.
-- The website side is built. **The storage account still has to be connected** (steps below). Until then, videos and PDFs can't be uploaded on the live site.
+- The website side is built. **The storage account still has to be connected** (steps below). Until then, videos and study material can't be uploaded on the live site.
 - The first **10 GB is free**, which is about 16 to 33 one-hour lectures.
 - After that, 100 one-hour lectures cost **less than $1 a month**. Students watching costs nothing extra.
 - The price per GB goes up in 2027. See [Costs](#costs).
@@ -21,14 +21,14 @@ Prices and Cloudflare steps were checked on 21 December 2026.
 
 **How videos are protected:** the storage is private, each video link stops working after 4 hours, the student's email is shown over the video, and there is no download button. This makes copying harder, but nothing can fully stop someone recording their screen.
 
-The same storage also holds **study material PDFs** and the website's **nightly backups**, so connecting it switches on all three.
+The same storage also holds **study material files** and the website's **nightly backups**, so connecting it switches on all three.
 
 ## Limits
 
 | What | Limit |
 |---|---|
-| One lecture video | 2 GB, MP4 or WebM |
-| One study material PDF | 50 MB |
+| One lecture video | 2 GB, MP4 (best), MOV or WebM |
+| One study material file | 50 MB: PDF, Word, PowerPoint, Excel, JPG, PNG, WebP, TXT or ZIP |
 | Uploads per teacher or admin | 60 an hour |
 | Total storage | No limit. Above 10 GB is paid |
 | Number of students watching | No limit set by the website or by R2's pricing |
@@ -216,8 +216,10 @@ This only sends an email. It doesn't stop the charges.
 | Upload fails straight away | All four variables are in Netlify with no extra spaces, and the site was deployed again afterwards |
 | Upload starts, then fails at once | The CORS policy in step 4: the website address must match exactly |
 | Still fails after that | The key has Object Read & Write for this bucket, `R2_BUCKET` matches the bucket name, and the bucket isn't in a jurisdiction |
-| "Only MP4 or WebM videos can be uploaded" | Save or convert the recording as MP4 |
-| "Videos must be 2 GB or smaller" | Record at 720p, or split the lecture into parts |
+| "This type of file can't be uploaded here" | The message lists the allowed types. Save or convert the file as one of them |
+| "MKV videos don't play on many phones" | In OBS, choose **File → Remux Recordings** to turn the MKV into MP4 |
+| A MOV uploads but won't play | It is probably H.265 (iPhone "High Efficiency"). Convert it to MP4 (H.264) |
+| "This file is too big" (videos over 2 GB) | Record at 720p, or split the lecture into parts |
 | Video uploads but won't play | Record again as MP4 with H.264 video |
 | A key was shared by mistake | Create a new key (step 5), update Netlify, deploy, then delete the old key in Cloudflare |
 

@@ -3,6 +3,7 @@ import type { NavItem } from "./dashboard-frame";
 export const STUDENT_NAV: NavItem[] = [
   { href: "/student", label: "Home", icon: "home" },
   { href: "/student/courses", label: "My courses", icon: "courses" },
+  { href: "/student/calendar", label: "Calendar", icon: "calendar" },
   { href: "/student/classes", label: "Classes", icon: "classes" },
   { href: "/student/lectures", label: "Recorded lectures", icon: "lectures" },
   { href: "/student/tests", label: "Tests", icon: "tests" },

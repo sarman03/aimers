@@ -7,7 +7,11 @@ import { cancelClass, cancelSchema, classSchema, classUpdateSchema, createClass,
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
 import { approveClass, declineClass, declineSchema } from "@/lib/classes/requests";
+import { calendarReturn } from "@/lib/calendar/range";
 import { checkbox } from "@/lib/admin/form-data";
+
+/** Changes made from the calendar's side panel go back to the calendar. */
+const toCalendar = (fd: FormData, done: string) => calendarReturn(fd.get("returnTo"), "/admin/calendar", done);
 
 const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 1 ? "An email to 1 student is on its way." : `Emails to ${n} students are on their way.`);
 
@@ -44,6 +48,8 @@ export async function rescheduleClassAction(_prev: AdminFormState, fd: FormData)
   } catch (err) {
     return toFormError(err);
   }
+  const back = toCalendar(fd, "rescheduled");
+  if (back) redirect(back);
   refresh();
   return { ok: true, at: Date.now(), message: `Rescheduled. A notice is on their dashboards. ${told(emailed)}` };
 }
@@ -59,7 +65,7 @@ export async function cancelClassAction(_prev: AdminFormState, fd: FormData): Pr
   } catch (err) {
     return toFormError(err);
   }
-  redirect(`/admin/classes/${id}?done=cancelled&emailed=${emailed}`);
+  redirect(toCalendar(fd, "cancelled") ?? `/admin/classes/${id}?done=cancelled&emailed=${emailed}`);
 }
 
 export async function deleteClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -80,7 +86,7 @@ export async function approveClassAction(_prev: AdminFormState, fd: FormData): P
   } catch (err) {
     return toFormError(err);
   }
-  redirect(`/admin/classes/${id}?done=class_approved`);
+  redirect(toCalendar(fd, "class_approved") ?? `/admin/classes/${id}?done=class_approved`);
 }
 
 export async function declineClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -93,7 +99,7 @@ export async function declineClassAction(_prev: AdminFormState, fd: FormData): P
   } catch (err) {
     return toFormError(err);
   }
-  redirect(`/admin/classes/${id}?done=class_declined`);
+  redirect(toCalendar(fd, "class_declined") ?? `/admin/classes/${id}?done=class_declined`);
 }
 
 export async function saveAttendanceAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

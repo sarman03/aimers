@@ -5,7 +5,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  BarChart3, BookOpen, CalendarClock, ClipboardCheck, ExternalLink, FileText, GraduationCap, Inbox, Layers, LayoutDashboard,
+  BarChart3, BookOpen, CalendarClock, CalendarDays, ClipboardCheck, ExternalLink, FileText, GraduationCap, Inbox, Layers, LayoutDashboard,
   LayoutTemplate, LifeBuoy, Library, Megaphone, Menu, MessageSquareHeart, MonitorPlay, Presentation, Receipt, Settings, UserPlus, UserSquare, Users, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ const ICONS = {
   home: LayoutDashboard, courses: BookOpen, classes: CalendarClock, tests: ClipboardCheck, reports: BarChart3, materials: FileText,
   announcements: Megaphone, payments: Receipt, support: LifeBuoy, students: Users, teachers: Presentation, questions: Library,
   categories: GraduationCap, subjects: Layers, faculty: UserSquare, website: LayoutTemplate, enquiries: Inbox, feedback: MessageSquareHeart,
-  lectures: MonitorPlay, requests: UserPlus, settings: Settings,
+  lectures: MonitorPlay, requests: UserPlus, settings: Settings, calendar: CalendarDays,
 } as const;
 
 export type NavIcon = keyof typeof ICONS;

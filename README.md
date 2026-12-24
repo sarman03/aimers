@@ -81,6 +81,12 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 
 **Students** (`/admin/students`): search by name, email, mobile or city. A student's page shows their details, their courses and their payments. For each course you can change the end date, suspend or reactivate it, move it to another batch of the same course, or mark it refunded (access is removed; send the money back from your bank or payment app). "Give free access" enrols a student without a payment, for example a scholarship. "Suspend account" signs the student out and blocks login. "Log out device" (shown while they are logged in) lets them log in on another device.
 
+**Calendar** (`/admin/calendar`, `/teacher/calendar`, `/student/calendar`):
+- **Views:** day, week (starting Monday) and month, in India time. Phones open on Day; a computer opens on Week. The address holds the view and filters, so it can be bookmarked.
+- **Admins** see every class and test, and filter by teacher, course, batch, subject, classes or tests, and status. In Day view each teacher has a column. "Teacher" finds a teacher's classes, and the tests made with their login. Declined requests are hidden unless "Status" is "All, even declined".
+- **Making changes:** clicking a free time opens the class form with the time (and teacher) filled in. Clicking an item opens a side panel to approve, decline, reschedule or cancel, under the same rules as Live classes below. Teachers can change only the classes they asked for; students can only look and join.
+- **Not included:** repeating classes, dragging to reschedule, and Google Calendar sync.
+
 **Live classes** (`/admin/classes`):
 - **Scheduling:** first create the meeting in the Aimers Google account (Calendar → New event → Add Google Meet; keep "Quick access" off so outsiders must be admitted). Then choose "Schedule class": pick the batches, subject (chapter and topic optional), teacher, start time (India time), duration (15–60 minutes; the free Meet plan ends calls at 60) and paste the Meet link.
 - **Changing:** editing changes everything except the time. To change the time, use **Reschedule**: the old time is kept, and students in those batches get a dashboard notice and an email. **Cancel** works the same way. A cancelled class stays listed (students see "Cancelled") and can be deleted later.

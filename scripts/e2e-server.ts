@@ -7,6 +7,8 @@ import mongoose from "mongoose";
 import { Batch, Course, Enrolment, ExamCategory, Faculty, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
 import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
 import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
+import { istDateTime, toDateInput } from "@/lib/admin/dates";
+import { addDays, weekStart } from "@/lib/calendar/range";
 import { connectDB, disconnectDB } from "@/lib/db/connect";
 import { seed } from "@/lib/seed/seed";
 import { seedUser } from "@/lib/seed/seed-users";
@@ -117,6 +119,27 @@ async function seedReports() {
   await take("reports-low@example.com", ["rw1", null, null, null]);
 }
 
+/**
+ * For calendar.spec.ts: an unpublished course of its own (so no other spec's classes clash with it), a teacher with a
+ * profile, a student, and next week's items: a class on Wednesday at 10:00 and a test open Monday to Tuesday.
+ */
+async function seedCalendar() {
+  const users = mongoose.connection.db!.collection("users");
+  const exam = await ExamCategory.findOne({ slug: "ppmet" }).lean();
+  const physics = await Subject.findOne({ name: "Physics" }).lean();
+  const course = await Course.create({ slug: "calendar-e2e", title: "Calendar Course", examCategory: exam!._id, subjects: [physics!._id], price: 1, isPublished: false });
+  const batch = await Batch.create({ course: course._id, name: "Calendar Batch", startDate: new Date() });
+  const faculty = await Faculty.create({ name: "Kiran Calendar", slug: "kiran-e2e", title: "Physics Faculty", isPublished: false });
+  const teacher = await users.findOneAndUpdate({ email: "calendar-teacher@example.com" }, { $set: { faculty: faculty._id } });
+  await TeacherAssignment.create({ teacher: teacher!._id.toString(), batch: batch._id, subjects: [physics!._id] });
+  await enrolForE2E("calendar-student@example.com", "calendar-e2e");
+  const monday = addDays(weekStart(toDateInput(new Date())), 7);
+  const at = (day: number, time: string) => istDateTime(`${addDays(monday, day)}T${time}`);
+  const cls = { batches: [batch._id], subject: physics!._id, teacher: faculty._id, durationMin: 60, meetingUrl: "https://meet.google.com/cal-endr-tst" };
+  await LiveClass.create({ ...cls, title: "Motion basics", startAt: at(2, "10:00") });
+  await Test.create({ title: "Motion weekly test", type: "chapter", batches: [batch._id], durationMin: 30, status: "published", publishedAt: new Date(), windowStart: at(0, "09:00"), windowEnd: at(1, "21:00"), createdBy: teacher!._id });
+}
+
 /** Same password as tests/e2e/helpers/login.ts. */
 const seedLogin = (u: Parameters<typeof seedUser>[0]) => seedUser({ ...u, password: "e2e-password-1" });
 
@@ -162,6 +185,10 @@ async function main() {
   await seedLogin({ email: "settings-student@example.com", name: "Simran Student", role: "student" }); // used only by account.spec.ts
   await seedLogin({ email: "settings-teacher@example.com", name: "Satnam Teacher", role: "teacher" }); // used only by account.spec.ts
   await seedSettingsTeacher();
+  await seedLogin({ email: "calendar-admin@example.com", name: "Cara Admin", role: "admin" }); // used only by calendar.spec.ts
+  await seedLogin({ email: "calendar-teacher@example.com", name: "Kiran Calendar", role: "teacher" }); // used only by calendar.spec.ts
+  await seedLogin({ email: "calendar-student@example.com", name: "Chetan Student", role: "student" }); // used only by calendar.spec.ts
+  await seedCalendar();
   await disconnectDB();
 
   // Never use real SMTP in e2e runs: emails go to the dev outbox instead.

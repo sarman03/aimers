@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { rescheduleSchema } from "@/lib/admin/classes/classes";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
+import { calendarReturn } from "@/lib/calendar/range";
 import { requireRole } from "@/lib/auth/session";
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
 import { declineSchema, requestClass, teacherCancel, teacherClassSchema, teacherReschedule } from "@/lib/classes/requests";
@@ -42,6 +43,8 @@ export async function teacherRescheduleAction(_prev: AdminFormState, fd: FormDat
   } catch (err) {
     return toFormError(err);
   }
+  const back = calendarReturn(fd.get("returnTo"), "/teacher/calendar", emailed > 0 ? "rescheduled" : "time_changed");
+  if (back) redirect(back);
   refresh();
   return { ok: true, at: Date.now(), message: emailed > 0 ? "Moved. Students and the admin are being told." : "Moved. The admin has been told." };
 }
@@ -55,5 +58,5 @@ export async function teacherCancelAction(_prev: AdminFormState, fd: FormData): 
   } catch (err) {
     return toFormError(err);
   }
-  redirect("/teacher/classes?done=class_withdrawn");
+  redirect(calendarReturn(fd.get("returnTo"), "/teacher/calendar", "class_withdrawn") ?? "/teacher/classes?done=class_withdrawn");
 }

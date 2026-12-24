@@ -15,7 +15,7 @@ const PLATFORMS = [
   { value: "other", label: "Other" },
 ];
 
-export function ClassForm({ initial, options, defaultStart }: { initial?: AdminClassRow; options: ClassFormOptions; defaultStart?: string }) {
+export function ClassForm({ initial, options, defaultStart, defaultTeacher = "" }: { initial?: AdminClassRow; options: ClassFormOptions; defaultStart?: string; defaultTeacher?: string }) {
   const { state, pending, fe, formProps } = useAdminAction(saveClassAction);
   const [subjectId, setSubjectId] = useState(initial?.subjectId ?? "");
   const [chapterId, setChapterId] = useState(initial?.chapterId ?? "");
@@ -42,7 +42,7 @@ export function ClassForm({ initial, options, defaultStart }: { initial?: AdminC
         <SelectField key={`c-${subjectId}`} name="chapterId" label="Chapter (optional)" options={chapters} defaultValue={subjectId === initial?.subjectId ? initial?.chapterId : ""} placeholder={subjectId ? "Any chapter" : "Choose a subject first"} error={fe.chapterId} />
         <SelectField key={`t-${chapterId}`} name="topicId" label="Topic (optional)" options={topics} defaultValue={chapterId === initial?.chapterId ? initial?.topicId : ""} placeholder={chapterId ? "Any topic" : "Choose a chapter first"} error={fe.topicId} />
       </div>
-      <SelectField name="teacherId" label="Teacher (optional)" options={options.faculty} defaultValue={initial?.teacherId ?? ""} placeholder="Not set" error={fe.teacherId} />
+      <SelectField name="teacherId" label="Teacher (optional)" options={options.faculty} defaultValue={initial?.teacherId ?? defaultTeacher} placeholder="Not set" error={fe.teacherId} />
       <SelectField name="platform" label="Platform" options={PLATFORMS} defaultValue={initial?.platform ?? "google_meet"} required error={fe.platform} />
       <TextField
         className="sm:col-span-2"

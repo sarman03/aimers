@@ -22,6 +22,13 @@ export function toDateTimeInput(d: Date | null | undefined): string {
   return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 16);
 }
 
+/** The start time in a "schedule class" address (from a free slot in the calendar), if it is a real, future time. */
+export function startFromAddress(value: unknown, now: Date = new Date()): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const t = istDateTime(value);
+  return t > now && toDateTimeInput(t) === value ? value : null;
+}
+
 /** Tomorrow at the next whole hour in India, for a new class's start time. */
 export function defaultClassStart(now: Date = new Date()): string {
   const d = new Date(now.getTime() + 86_400_000);

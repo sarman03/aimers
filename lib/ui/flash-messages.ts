@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   reopened: "Test reopened.",
   answers_released: "Answers released. Students can now see correct answers and explanations.",
   cancelled: "Class cancelled. Students in its batches see a notice and are being emailed.",
+  rescheduled: "Rescheduled. Students in its batches see a notice and are being emailed.",
+  time_changed: "Time changed. The admin has been told.",
   class_approved: "Approved. Students in its batches can see it now, and the teacher has been told.",
   class_declined: "Declined. The teacher has been told, and the time is free again.",
   class_requested: "Sent to the admin for approval. Students will see it once it's approved.",

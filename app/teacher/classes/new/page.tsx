@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { ClassRequestForm } from "@/components/teacher/class-request-form";
 import { EmptyState } from "@/components/ui/empty-state";
-import { defaultClassStart } from "@/lib/admin/dates";
+import { defaultClassStart, startFromAddress } from "@/lib/admin/dates";
 import { requireRole } from "@/lib/auth/session";
 import { teacherClassOptions } from "@/lib/classes/requests";
 
 export const instant = false;
 
-export default async function NewTeacherClassPage() {
+export default async function NewTeacherClassPage({ searchParams }: PageProps<"/teacher/classes/new">) {
   const user = await requireRole(["teacher"], "/teacher/classes/new");
   const options = await teacherClassOptions(user.id);
+  const start = startFromAddress((await searchParams).start) ?? defaultClassStart();
   return (
     <>
       <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
@@ -23,7 +24,7 @@ export default async function NewTeacherClassPage() {
       <div className="mt-6">
         {options.batches.length === 0
           ? <EmptyState title="No batches yet" description="The admin assigns your batches and subjects. Once they have, you can schedule classes for them." />
-          : <ClassRequestForm options={options} defaultStart={defaultClassStart()} />}
+          : <ClassRequestForm key={start} options={options} defaultStart={start} />}
       </div>
     </>
   );

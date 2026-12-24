@@ -1,12 +1,14 @@
 "use server";
 
+import mongoose from "mongoose";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
-import { cancelClass, cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleClass, rescheduleSchema, updateClass } from "@/lib/admin/classes/classes";
+import { cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleSchema } from "@/lib/admin/classes/classes";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
 import { approveClass, declineClass, declineSchema } from "@/lib/classes/requests";
+import { cancelSeries, createSeries, parseRepeat, rescheduleSeries, scopeOf, updateSeries } from "@/lib/classes/series";
 import { calendarReturn } from "@/lib/calendar/range";
 import { checkbox } from "@/lib/admin/form-data";
 
@@ -18,24 +20,31 @@ const told = (n: number) => (n === 0 ? "No enrolled students to email." : n === 
 export async function saveClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await adminActor();
   const id = fd.get("id") ? String(fd.get("id")) : null;
-  const values = formValues(fd, ["batches"]);
+  const values = formValues(fd, ["batches", "days"]);
   let created: string | null = null;
+  let done = "created";
+  let saved = 1;
   try {
     if (id) {
       const parsed = classUpdateSchema.safeParse(values);
       if (!parsed.success) return invalid(parsed.error);
-      await updateClass(id, parsed.data, actor);
+      saved = await updateSeries(id, parsed.data, scopeOf(fd.get("scope")), actor);
     } else {
       const parsed = classSchema.safeParse(values);
       if (!parsed.success) return invalid(parsed.error);
-      created = await createClass(parsed.data, actor);
+      const repeat = parseRepeat(values, parsed.data.startAt);
+      if (repeat) {
+        const { classes, skipped } = await createSeries(parsed.data, repeat, actor, { teacher: parsed.data.teacherId ? new mongoose.Types.ObjectId(parsed.data.teacherId) : null, approval: "approved" });
+        created = classes[0]._id.toString();
+        done = `series_created&n=${classes.length}-${skipped}`;
+      } else created = await createClass(parsed.data, actor);
     }
   } catch (err) {
     return toFormError(err);
   }
-  if (created) redirect(`/admin/classes/${created}?done=created`);
+  if (created) redirect(`/admin/classes/${created}?done=${done}`);
   refresh();
-  return { ok: true, at: Date.now(), message: "Saved." };
+  return { ok: true, at: Date.now(), message: saved === 0 ? "Nothing was changed." : saved > 1 ? `Saved in ${saved} classes.` : "Saved." };
 }
 
 export async function rescheduleClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -43,15 +52,18 @@ export async function rescheduleClassAction(_prev: AdminFormState, fd: FormData)
   const parsed = rescheduleSchema.safeParse(formValues(fd));
   if (!parsed.success) return invalid(parsed.error);
   let emailed: number;
+  let many: boolean;
   try {
-    ({ emailed } = await rescheduleClass(String(fd.get("id")), parsed.data, actor));
+    const r = await rescheduleSeries(String(fd.get("id")), parsed.data, scopeOf(fd.get("scope")), actor);
+    ({ emailed } = r);
+    many = r.changed.length > 1;
   } catch (err) {
     return toFormError(err);
   }
-  const back = toCalendar(fd, "rescheduled");
+  const back = toCalendar(fd, many ? "series_rescheduled" : "rescheduled");
   if (back) redirect(back);
   refresh();
-  return { ok: true, at: Date.now(), message: `Rescheduled. A notice is on their dashboards. ${told(emailed)}` };
+  return { ok: true, at: Date.now(), message: `${many ? "All moved" : "Rescheduled"}. A notice is on their dashboards. ${told(emailed)}` };
 }
 
 export async function cancelClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -60,12 +72,15 @@ export async function cancelClassAction(_prev: AdminFormState, fd: FormData): Pr
   if (!parsed.success) return invalid(parsed.error);
   const id = String(fd.get("id"));
   let emailed: number;
+  let done: string;
   try {
-    ({ emailed } = await cancelClass(id, parsed.data, actor));
+    const r = await cancelSeries(id, parsed.data, scopeOf(fd.get("scope")), actor);
+    ({ emailed } = r);
+    done = r.changed.length > 1 ? "series_cancelled" : "cancelled";
   } catch (err) {
     return toFormError(err);
   }
-  redirect(toCalendar(fd, "cancelled") ?? `/admin/classes/${id}?done=cancelled&emailed=${emailed}`);
+  redirect(toCalendar(fd, done) ?? `/admin/classes/${id}?done=${done}&emailed=${emailed}`);
 }
 
 export async function deleteClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

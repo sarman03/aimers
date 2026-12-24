@@ -59,9 +59,22 @@ export function classChangedEmail(args: {
   oldTime: string;
   newTime?: string;
   reason?: string;
+  /** Several classes of a repeat changed together; the times are then a whole schedule. */
+  several?: boolean;
   link: string;
 }): Template {
   const cancelled = args.kind === "cancelled";
+  if (args.several) {
+    return renderEmail({
+      subject: `Classes ${args.kind}: ${args.classTitle}`,
+      preview: cancelled ? args.oldTime : `New times: ${args.newTime}`,
+      heading: cancelled ? "Classes cancelled" : "Classes rescheduled",
+      greeting: dear(args.studentName),
+      paragraphs: [["Your live classes ", { b: args.classTitle }, cancelled ? " have been cancelled." : " have new times."]],
+      details: [[cancelled ? "Cancelled" : "Before", args.oldTime], ["Now", args.newTime], ["Reason", args.reason]],
+      button: { href: args.link, label: "See my timetable" },
+    });
+  }
   return renderEmail({
     subject: `Class ${args.kind}: ${args.classTitle}`,
     preview: cancelled ? `The class on ${args.oldTime} will not take place.` : `New time: ${args.newTime}`,

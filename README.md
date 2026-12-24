@@ -87,7 +87,14 @@ Log in with an admin account (see "The first admin" above) and open `/admin`.
 - **Views:** day, week (starting Monday) and month, in India time. Phones open on Day; a computer opens on Week. The address holds the view and filters, so it can be bookmarked.
 - **Admins** see every class and test, and filter by teacher, course, batch, subject, classes or tests, and status. In Day view each teacher has a column. "Teacher" finds a teacher's classes, and the tests made with their login. Declined requests are hidden unless "Status" is "All, even declined".
 - **Making changes:** clicking a free time opens the class form with the time (and teacher) filled in. Clicking an item opens a side panel to approve, decline, reschedule or cancel, under the same rules as Live classes below. Teachers can change only the classes they asked for; students can only look and join.
-- **Not included:** repeating classes, dragging to reschedule, and Google Calendar sync.
+- **Not included:** dragging to reschedule, and Google Calendar sync.
+
+**Repeating classes** (tick "Repeat every week" when scheduling):
+- **Scheduling:** choose the days and a last date up to 6 months away; the form shows the classes it will make. Dates that clash are listed, and can be left out (an admin can also keep them). All classes share one meeting link, so create it as a repeating event in Google Calendar.
+- **Each date is an ordinary class.** The classes only share a `series` id (`lib/classes/series.ts`).
+- **Changing:** editing, rescheduling and cancelling ask "Only this class" or "This and all later classes". Later classes move by the same number of days to the same new time. Edits copy only what was changed. Students get one notice and one email for the whole change.
+- **Teachers** request a whole set at once; the admin approves or declines it in one go.
+- **Not included:** every second week or monthly, a holiday list, and repeating tests.
 
 **Live classes** (`/admin/classes`):
 - **Scheduling:** first create the meeting in the Aimers Google account (Calendar → New event → Add Google Meet; keep "Quick access" off so outsiders must be admitted). Then choose "Schedule class": pick the batches, subject (chapter and topic optional), teacher, start time (India time), duration (15–60 minutes; the free Meet plan ends calls at 60) and paste the Meet link.

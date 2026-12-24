@@ -3,6 +3,7 @@ import { batchLabels } from "@/lib/admin/classes/classes";
 import type { Role } from "@/lib/auth/roles";
 import { facultyIdFor } from "@/lib/classes/access";
 import { activeBatchIds, CLASS_PUBLIC_FIELDS, toClassViews, withStudentMarks, type ClassView } from "@/lib/classes/student";
+import { seriesInfo, type SeriesInfo } from "@/lib/classes/series";
 import { connectDB } from "@/lib/db/connect";
 import { APPROVED_CLASS, Attempt, Batch, Course, Faculty, LiveClass, Question, Subject, TeacherAssignment, Test, type LiveClassDoc, type TestDoc } from "@/lib/db/models";
 import { TEST_TYPE_LABELS } from "@/lib/exams/labels";
@@ -18,6 +19,8 @@ export type CalendarClass = ClassView & {
   kind: "class"; subjectId: string; teacherId: string;
   /** This teacher asked for it, so they can move or cancel it. */
   mine: boolean;
+  /** Its repeating set. Filled in only by calendarItem(). */
+  series: SeriesInfo | null;
 };
 export type CalendarTest = {
   kind: "test"; id: string; title: string; typeLabel: string; status: TestDoc["status"]; batches: string[]; isFree: boolean;
@@ -54,7 +57,7 @@ async function toCalendarClasses(docs: LeanClass[], user: User, now: Date): Prom
   const views = await toClassViews(docs, now);
   return views.map((v, i) => ({
     ...v, kind: "class", subjectId: docs[i].subject.toString(), teacherId: docs[i].teacher?.toString() ?? "",
-    mine: user.role === "teacher" && docs[i].createdBy?.toString() === user.id,
+    mine: user.role === "teacher" && docs[i].createdBy?.toString() === user.id, series: null,
   }));
 }
 
@@ -151,7 +154,7 @@ export async function calendarItem(user: User, ref: string, now = new Date()): P
   if (kind === "class") {
     const doc = await LiveClass.findOne({ $and: [{ _id: oid(id) }, await visibleClasses(user, now)] }, CLASS_PUBLIC_FIELDS).lean<LeanClass>();
     if (!doc) return null;
-    const [item] = await toCalendarClasses([doc], user, now);
+    const item = { ...(await toCalendarClasses([doc], user, now))[0], series: await seriesInfo(id, now) };
     if (user.role !== "student") return item;
     return { ...item, myMark: (await withStudentMarks(user.id, [item]))[0].myMark };
   }

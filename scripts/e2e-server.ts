@@ -141,6 +141,16 @@ async function seedCalendar() {
   await Test.create({ title: "Motion weekly test", type: "chapter", batches: [batch._id], durationMin: 30, status: "published", publishedAt: new Date(), windowStart: at(0, "09:00"), windowEnd: at(1, "21:00"), createdBy: teacher!._id });
 }
 
+/** For repeating-classes.spec.ts: an unpublished course of its own, whose Physics is taught by the spec's teacher. */
+async function seedRepeats() {
+  const exam = await ExamCategory.findOne({ slug: "ppmet" }).lean();
+  const physics = await Subject.findOne({ name: "Physics" }).lean();
+  const course = await Course.create({ slug: "repeat-e2e", title: "Repeat Course", examCategory: exam!._id, subjects: [physics!._id], price: 1, isPublished: false });
+  const batch = await Batch.create({ course: course._id, name: "Repeat Batch", startDate: new Date() });
+  const teacher = await mongoose.connection.db!.collection("users").findOne({ email: "repeat-teacher@example.com" });
+  await TeacherAssignment.create({ teacher: teacher!._id.toString(), batch: batch._id, subjects: [physics!._id] });
+}
+
 /** Same password as tests/e2e/helpers/login.ts. */
 const seedLogin = (u: Parameters<typeof seedUser>[0]) => seedUser({ ...u, password: "e2e-password-1" });
 
@@ -190,6 +200,9 @@ async function main() {
   await seedLogin({ email: "calendar-teacher@example.com", name: "Kiran Calendar", role: "teacher" }); // used only by calendar.spec.ts
   await seedLogin({ email: "calendar-student@example.com", name: "Chetan Student", role: "student" }); // used only by calendar.spec.ts
   await seedCalendar();
+  await seedLogin({ email: "repeat-admin@example.com", name: "Reena Admin", role: "admin" }); // used only by repeating-classes.spec.ts
+  await seedLogin({ email: "repeat-teacher@example.com", name: "Raman Repeat", role: "teacher" }); // used only by repeating-classes.spec.ts
+  await seedRepeats();
   await addFreeVideos();
   await disconnectDB();
 

@@ -164,7 +164,7 @@ export async function checkRefs(input: ClassUpdateInput) {
   if (input.teacherId && !(await Faculty.exists({ _id: input.teacherId }))) throw new FieldError("teacherId", "This faculty profile no longer exists");
 }
 
-const toDoc = (input: ClassUpdateInput) => ({
+export const classToDoc = (input: ClassUpdateInput) => ({
   title: input.title,
   batches: [...new Set(input.batches)].map(oid),
   subject: oid(input.subjectId),
@@ -191,7 +191,7 @@ export async function createClass(input: ClassInput, actor: Actor): Promise<stri
   await connectDB();
   await checkRefs(input);
   await assertNoClash({ batches: input.batches.map(oid), startAt: istDateTime(input.startAt), durationMin: input.durationMin, teacher: input.teacherId ? oid(input.teacherId) : null }, input.allowClash, actor);
-  const doc = await LiveClass.create({ ...toDoc(input), startAt: istDateTime(input.startAt), durationMin: input.durationMin, createdBy: oid(actor.id) });
+  const doc = await LiveClass.create({ ...classToDoc(input), startAt: istDateTime(input.startAt), durationMin: input.durationMin, createdBy: oid(actor.id) });
   await audit(actor, "created", doc._id.toString(), { title: input.title, startAt: doc.startAt });
   return doc._id.toString();
 }
@@ -202,7 +202,7 @@ export async function updateClass(id: string, input: ClassUpdateInput, actor: Ac
   await checkRefs(input);
   const current = await LiveClass.findById(id, { startAt: 1, durationMin: 1 }).lean();
   if (current) await assertNoClash({ batches: input.batches.map(oid), startAt: current.startAt, durationMin: current.durationMin, teacher: input.teacherId ? oid(input.teacherId) : null, excludeId: id }, input.allowClash, actor);
-  const res = await LiveClass.updateOne({ _id: id, status: { $ne: "cancelled" } }, { $set: toDoc(input) });
+  const res = await LiveClass.updateOne({ _id: id, status: { $ne: "cancelled" } }, { $set: classToDoc(input) });
   if (res.matchedCount === 0) {
     if (await LiveClass.exists({ _id: id })) throw new AdminRuleError("A cancelled class can't be edited.");
     throw new NotFoundError("This class");

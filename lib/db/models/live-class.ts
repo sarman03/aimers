@@ -28,12 +28,14 @@ const schema = new Schema(
     reminderSentFor: { type: Date, default: null }, // the startAt the reminder email was queued for; a new time earns a new one
     createdBy: { type: Schema.Types.ObjectId, default: null }, // users._id
     approval: { type: String, enum: CLASS_APPROVALS, default: "approved" },
+    series: { type: Schema.Types.ObjectId, default: null }, // shared by classes scheduled together as a repeat (lib/classes/series.ts)
     declineReason: { type: String, default: "" },
   },
   { timestamps: true },
 );
 schema.index({ batches: 1, startAt: 1 });
 schema.index({ startAt: 1 });
+schema.index({ series: 1, startAt: 1 }, { partialFilterExpression: { series: { $type: "objectId" } } });
 
 export type LiveClassDoc = InferSchemaType<typeof schema>;
 export const LiveClass: Model<LiveClassDoc> = (models.LiveClass as Model<LiveClassDoc>) ?? model<LiveClassDoc>("LiveClass", schema);

@@ -7,7 +7,8 @@ import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/adm
 import { calendarReturn } from "@/lib/calendar/range";
 import { requireRole } from "@/lib/auth/session";
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
-import { declineSchema, requestClass, teacherCancel, teacherClassSchema, teacherReschedule } from "@/lib/classes/requests";
+import { parseRepeat, scopeOf } from "@/lib/classes/series";
+import { declineSchema, requestClasses, teacherCancel, teacherClassSchema, teacherReschedule } from "@/lib/classes/requests";
 
 const teacher = async () => {
   const user = await requireRole(["teacher"], "/teacher/classes");
@@ -22,15 +23,16 @@ export async function saveAttendanceAction(_prev: AdminFormState, fd: FormData):
 
 export async function requestClassAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await teacher();
-  const parsed = teacherClassSchema.safeParse(formValues(fd, ["batches"]));
+  const values = formValues(fd, ["batches", "days"]);
+  const parsed = teacherClassSchema.safeParse(values);
   if (!parsed.success) return invalid(parsed.error);
-  let id: string;
+  let made: { id: string; count: number; skipped: number };
   try {
-    id = await requestClass({ ...parsed.data, allowClash: false }, actor);
+    made = await requestClasses({ ...parsed.data, allowClash: false }, parseRepeat(values, parsed.data.startAt), actor);
   } catch (err) {
     return toFormError(err);
   }
-  redirect(`/teacher/classes/${id}?done=class_requested`);
+  redirect(`/teacher/classes/${made.id}?done=${made.count > 1 ? `series_requested&n=${made.count}-${made.skipped}` : "class_requested"}`);
 }
 
 export async function teacherRescheduleAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -39,7 +41,7 @@ export async function teacherRescheduleAction(_prev: AdminFormState, fd: FormDat
   if (!parsed.success) return invalid(parsed.error);
   let emailed: number;
   try {
-    ({ emailed } = await teacherReschedule(String(fd.get("id")), parsed.data, actor));
+    ({ emailed } = await teacherReschedule(String(fd.get("id")), parsed.data, actor, scopeOf(fd.get("scope"))));
   } catch (err) {
     return toFormError(err);
   }
@@ -54,7 +56,7 @@ export async function teacherCancelAction(_prev: AdminFormState, fd: FormData): 
   const parsed = declineSchema.safeParse(formValues(fd));
   if (!parsed.success) return invalid(parsed.error);
   try {
-    await teacherCancel(String(fd.get("id")), parsed.data, actor);
+    await teacherCancel(String(fd.get("id")), parsed.data, actor, scopeOf(fd.get("scope")));
   } catch (err) {
     return toFormError(err);
   }

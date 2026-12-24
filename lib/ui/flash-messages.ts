@@ -19,6 +19,8 @@ const MESSAGES: Record<string, string> = {
   answers_released: "Answers released. Students can now see correct answers and explanations.",
   cancelled: "Class cancelled. Students in its batches see a notice and are being emailed.",
   rescheduled: "Rescheduled. Students in its batches see a notice and are being emailed.",
+  series_cancelled: "Classes cancelled. Students in their batches see one notice and are being emailed once.",
+  series_rescheduled: "Classes rescheduled. Students in their batches see one notice and are being emailed once.",
   time_changed: "Time changed. The admin has been told.",
   class_approved: "Approved. Students in its batches can see it now, and the teacher has been told.",
   class_declined: "Declined. The teacher has been told, and the time is free again.",
@@ -36,6 +38,13 @@ export function flashMessage(done: string, n?: string | null): string | undefine
   if (done === "questions_created") {
     const count = Number(n);
     return count > 1 ? `${count} questions saved.` : "Question saved.";
+  }
+  if (done === "series_created" || done === "series_requested") {
+    const [count, skipped] = (n ?? "").split("-").map(Number);
+    if (!count) return undefined;
+    const left = skipped > 0 ? ` ${skipped === 1 ? "1 clashing date was" : `${skipped} clashing dates were`} left out.` : "";
+    const classes = count === 1 ? "1 class" : `${count} classes`;
+    return done === "series_created" ? `${classes} scheduled.${left}` : `${classes} sent to the admin for approval.${left}`;
   }
   return Object.hasOwn(MESSAGES, done) ? MESSAGES[done] : undefined;
 }

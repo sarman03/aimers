@@ -2,11 +2,13 @@
 
 import { useId, useRef } from "react";
 import type { AccessOption } from "@/lib/admin/catalog/access";
+import { useReady } from "@/lib/ui/use-ready";
 
 const btn = "inline-flex min-h-11 items-center rounded-lg border border-navy-200 px-3 text-sm font-semibold text-navy-900 hover:bg-navy-50";
 
 /** Tick the courses to unlock, or press "All courses". Plain checkboxes named batchIds, so a form reset works as usual. */
 export function CourseAccessField({ options, defaultCourseId, error }: { options: AccessOption[]; defaultCourseId?: string; error?: string }) {
+  const ready = useReady();
   const errorId = useId();
   const ref = useRef<HTMLFieldSetElement>(null);
   const boxes = () => [...(ref.current?.querySelectorAll<HTMLInputElement>('input[name="batchIds"]') ?? [])];
@@ -23,8 +25,8 @@ export function CourseAccessField({ options, defaultCourseId, error }: { options
       ) : (
         <>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" onClick={tickAll} className={btn}>All courses</button>
-            <button type="button" onClick={() => boxes().forEach((b) => { b.checked = false; })} className={btn}>Clear</button>
+            <button type="button" disabled={!ready} onClick={tickAll} className={btn}>All courses</button>
+            <button type="button" disabled={!ready} onClick={() => boxes().forEach((b) => { b.checked = false; })} className={btn}>Clear</button>
           </div>
           <div className="mt-2 grid gap-2">
             {options.map((o, i) => (

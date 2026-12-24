@@ -1,21 +1,21 @@
-import mongoose, { type Types } from "mongoose";
+import mongoose from "mongoose";
 import { z } from "zod";
 import type { Actor } from "@/lib/admin/actor";
-import { assertNoClash, batchLabels, cancelClass, checkRefs, classSchema, rescheduleClass, type rescheduleSchema } from "@/lib/admin/classes/classes";
+import { assertNoClash, batchLabels, checkRefs, classSchema, type rescheduleSchema } from "@/lib/admin/classes/classes";
 import { istDateTime } from "@/lib/admin/dates";
 import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { optionalText } from "@/lib/admin/form-data";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Chapter, Faculty, LiveClass, Subject, TeacherAssignment, Topic, type LiveClassDoc } from "@/lib/db/models";
+import { Chapter, Faculty, LiveClass, Subject, TeacherAssignment, Topic } from "@/lib/db/models";
 import { enqueueEmails } from "@/lib/email/queue";
 import { alertTeam } from "@/lib/email/team";
 import { classDecisionEmail, classRequestAlert } from "@/lib/email/templates";
-import { formatDateTime } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
 import { facultyIdFor } from "./access";
+import { describeSchedule } from "./repeat";
+import { assertApprovable, cancelSeries, createSeries, rescheduleSeries, waitingWith, type LeanClass, type Repeat, type Scope } from "./series";
 
-type LeanClass = LiveClassDoc & { _id: Types.ObjectId };
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const users = () => mongoose.connection.db!.collection("users");
 
@@ -49,8 +49,8 @@ export async function teacherClassOptions(userId: string) {
 }
 export type TeacherClassOptions = Awaited<ReturnType<typeof teacherClassOptions>>;
 
-/** What the emails say about a class. */
-async function summary(cls: LeanClass) {
+/** What the emails say about a class, or about a set of repeating classes. */
+async function summary(cls: LeanClass, all: LeanClass[] = [cls]) {
   const [labels, subject, faculty, maker] = await Promise.all([
     batchLabels(cls.batches),
     Subject.findById(cls.subject, { name: 1 }).lean(),
@@ -63,16 +63,17 @@ async function summary(cls: LeanClass) {
     classTitle: cls.title,
     subject: subject?.name ?? "",
     batches: cls.batches.map((b) => labels.get(b.toString()) ?? "").filter(Boolean).join(", "),
-    time: formatDateTime(cls.startAt.toISOString()),
+    time: describeSchedule(all.map((c) => c.startAt)),
     durationMin: cls.durationMin,
   };
 }
 
 /**
  * A teacher asks for a class: only for their own batches and a subject they teach in each, never overlapping another
- * class of those batches or their own. It waits for the admin, who is emailed. Returns the class id.
+ * class of those batches or their own. It waits for the admin, who is emailed. With `repeat`, a whole set, still one
+ * request and one email.
  */
-export async function requestClass(input: TeacherClassInput, actor: Actor): Promise<string> {
+export async function requestClasses(input: TeacherClassInput, repeat: Repeat | null, actor: Actor): Promise<{ id: string; count: number; skipped: number }> {
   await connectDB();
   const batches = [...new Set(input.batches)];
   const rows = await TeacherAssignment.find({ teacher: actor.id, batch: { $in: batches.map(oid) } }).lean();
@@ -80,6 +81,12 @@ export async function requestClass(input: TeacherClassInput, actor: Actor): Prom
   if (!rows.every((r) => r.subjects.some((s) => s.toString() === input.subjectId))) throw new FieldError("subjectId", "Choose a subject you teach in every chosen batch");
   const faculty = await facultyIdFor(actor.id);
   await checkRefs({ ...input, teacherId: "" });
+  if (repeat) {
+    const { classes, skipped } = await createSeries({ ...input, batches, teacherId: null, allowClash: false }, repeat, actor, { teacher: faculty, approval: "pending" });
+    const id = classes[0]._id.toString();
+    await alertTeam("team_class", classRequestAlert({ ...(await summary(classes[0], classes)), kind: "requested", link: absoluteUrl(`/admin/classes/${id}`) }));
+    return { id, count: classes.length, skipped };
+  }
   const startAt = istDateTime(input.startAt);
   await assertNoClash({ batches: batches.map(oid), startAt, durationMin: input.durationMin, teacher: faculty }, false, actor);
   const doc = await LiveClass.create({
@@ -100,8 +107,10 @@ export async function requestClass(input: TeacherClassInput, actor: Actor): Prom
   const id = doc._id.toString();
   await audit(actor, "requested", id, { title: input.title, startAt });
   await alertTeam("team_class", classRequestAlert({ ...(await summary(doc.toObject() as LeanClass)), kind: "requested", link: absoluteUrl(`/admin/classes/${id}`) }));
-  return id;
+  return { id, count: 1, skipped: 0 };
 }
+
+export const requestClass = async (input: TeacherClassInput, actor: Actor): Promise<string> => (await requestClasses(input, null, actor)).id;
 
 /** A class the teacher asked for themselves. Teachers can change only these. */
 export async function ownClass(userId: string, id: string): Promise<LeanClass> {
@@ -113,51 +122,60 @@ export async function ownClass(userId: string, id: string): Promise<LeanClass> {
 }
 
 /** Moves the teacher's own class. Students are told if it was approved, and so is the admin. */
-export async function teacherReschedule(id: string, input: z.infer<typeof rescheduleSchema>, actor: Actor): Promise<{ emailed: number }> {
+export async function teacherReschedule(id: string, input: z.infer<typeof rescheduleSchema>, actor: Actor, scope: Scope = "one"): Promise<{ emailed: number }> {
   const before = await ownClass(actor.id, id);
   if (before.approval === "declined") throw new AdminRuleError("This class wasn't approved. Ask for a new class instead.");
-  const r = await rescheduleClass(id, { ...input, allowClash: false }, actor);
-  const after = await LiveClass.findById(id).lean<LeanClass>();
-  if (after) await alertTeam("team_class", classRequestAlert({ ...(await summary(after)), kind: before.approval === "pending" ? "requested" : "rescheduled", reason: input.reason, link: absoluteUrl(`/admin/classes/${id}`) }));
-  return r;
+  const { emailed, changed } = await rescheduleSeries(id, { ...input, allowClash: false }, scope, actor);
+  await alertTeam("team_class", classRequestAlert({ ...(await summary(changed[0], changed)), kind: before.approval === "pending" ? "requested" : "rescheduled", reason: input.reason, link: absoluteUrl(`/admin/classes/${id}`) }));
+  return { emailed };
 }
 
 /** Cancels the teacher's own class (withdraws it, if it was still waiting). Students are told if it was approved. */
-export async function teacherCancel(id: string, input: { reason: string }, actor: Actor): Promise<{ emailed: number }> {
+export async function teacherCancel(id: string, input: { reason: string }, actor: Actor, scope: Scope = "one"): Promise<{ emailed: number }> {
   const before = await ownClass(actor.id, id);
-  const r = await cancelClass(id, input, actor);
+  const { emailed, changed } = await cancelSeries(id, input, scope, actor);
   if (before.approval !== "pending" && before.approval !== "declined") {
-    await alertTeam("team_class", classRequestAlert({ ...(await summary(before)), kind: "cancelled", reason: input.reason, link: absoluteUrl(`/admin/classes/${id}`) }));
+    await alertTeam("team_class", classRequestAlert({ ...(await summary(before, changed)), kind: "cancelled", reason: input.reason, link: absoluteUrl(`/admin/classes/${id}`) }));
   }
-  return r;
+  return { emailed };
 }
 
-async function tellTeacher(cls: LeanClass, approved: boolean, reason?: string) {
-  const s = await summary(cls);
+async function tellTeacher(list: LeanClass[], approved: boolean, reason?: string) {
+  const s = await summary(list[0], list);
   if (!s.teacherEmail) return;
   await enqueueEmails([{ kind: "class_decision", to: s.teacherEmail, ...classDecisionEmail({ ...s, approved, reason, link: absoluteUrl("/teacher/classes") }) }]).catch((err) =>
     console.error("class decision email could not be queued", err),
   );
 }
 
-/** The admin approves a teacher's class: students see it from now on. A clash is checked again at this point. */
+/** The admin approves a teacher's class, or their whole set of repeating classes: students see it from now on. Clashes are checked again. */
 export async function approveClass(id: string, input: { allowClash?: boolean }, actor: Actor): Promise<void> {
   await connectDB();
   const cls = await LiveClass.findOne({ _id: id, approval: "pending", status: { $ne: "cancelled" } }).lean<LeanClass>();
   if (!cls) throw new AdminRuleError("This class isn't waiting for approval any more.");
+  const list = await waitingWith(cls);
+  if (cls.series && list.length > 0) {
+    await assertApprovable(list, input.allowClash, actor);
+    const res = await LiveClass.updateMany({ _id: { $in: list.map((c) => c._id) }, approval: "pending" }, { $set: { approval: "approved" } });
+    if (res.modifiedCount === 0) throw new AdminRuleError("This class isn't waiting for approval any more.");
+    await audit(actor, "approved", id, { classes: res.modifiedCount });
+    return tellTeacher(list, true);
+  }
   if (cls.startAt <= new Date()) throw new AdminRuleError("This class's start time has passed. Decline it, and the teacher can ask for a new time.");
   await assertNoClash({ batches: cls.batches, startAt: cls.startAt, durationMin: cls.durationMin, teacher: cls.teacher, excludeId: id }, input.allowClash, actor);
   const res = await LiveClass.updateOne({ _id: id, approval: "pending" }, { $set: { approval: "approved" } });
   if (res.modifiedCount !== 1) throw new AdminRuleError("This class isn't waiting for approval any more.");
   await audit(actor, "approved", id);
-  await tellTeacher(cls, true);
+  await tellTeacher([cls], true);
 }
 
-/** The admin declines a teacher's class: it frees its slot, and the teacher is told why. */
+/** The admin declines a teacher's class or whole set: it frees its slot, and the teacher is told why. */
 export async function declineClass(id: string, input: z.infer<typeof declineSchema>, actor: Actor): Promise<void> {
   await connectDB();
   const cls = await LiveClass.findOneAndUpdate({ _id: id, approval: "pending" }, { $set: { approval: "declined", declineReason: input.reason } }, { returnDocument: "after" }).lean<LeanClass>();
   if (!cls) throw new AdminRuleError("This class isn't waiting for approval any more.");
-  await audit(actor, "declined", id, { reason: input.reason });
-  await tellTeacher(cls, false, input.reason);
+  const rest = cls.series ? await waitingWith(cls) : [];
+  if (rest.length > 0) await LiveClass.updateMany({ _id: { $in: rest.map((c) => c._id) }, approval: "pending" }, { $set: { approval: "declined", declineReason: input.reason } });
+  await audit(actor, "declined", id, { reason: input.reason, classes: rest.length + 1 });
+  await tellTeacher([cls, ...rest], false, input.reason);
 }

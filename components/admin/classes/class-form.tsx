@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import { saveClassAction } from "@/app/admin/classes/actions";
-import { CheckboxField, CheckboxGroup, DateTimeField, NumberField, SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { CheckboxField, CheckboxGroup, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
+import { ScopeField } from "@/components/admin/classes/scope-field";
+import { ClashList, WhenFields } from "@/components/admin/classes/when-fields";
+import type { SeriesInfo } from "@/lib/classes/series";
 import type { AdminClassRow, ClassFormOptions } from "@/lib/admin/classes/classes";
 
 const PLATFORMS = [
@@ -15,7 +18,7 @@ const PLATFORMS = [
   { value: "other", label: "Other" },
 ];
 
-export function ClassForm({ initial, options, defaultStart, defaultTeacher = "" }: { initial?: AdminClassRow; options: ClassFormOptions; defaultStart?: string; defaultTeacher?: string }) {
+export function ClassForm({ initial, options, defaultStart, defaultTeacher = "", series }: { initial?: AdminClassRow; series?: SeriesInfo | null; options: ClassFormOptions; defaultStart?: string; defaultTeacher?: string }) {
   const { state, pending, fe, formProps } = useAdminAction(saveClassAction);
   const [subjectId, setSubjectId] = useState(initial?.subjectId ?? "");
   const [chapterId, setChapterId] = useState(initial?.chapterId ?? "");
@@ -23,7 +26,7 @@ export function ClassForm({ initial, options, defaultStart, defaultTeacher = "" 
   const topics = options.topics.filter((t) => t.parent === chapterId);
   return (
     <form {...formProps} className="grid max-w-3xl gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:grid-cols-2 sm:p-6">
-      <div className="sm:col-span-2"><FormAlert state={state} /></div>
+      <div className="sm:col-span-2"><FormAlert state={state} /><ClashList state={state} canSkip={!initial} /></div>
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <TextField className="sm:col-span-2" name="title" label="Class title" defaultValue={initial?.title} required error={fe.title} placeholder="e.g. Cell structure: live doubt session" />
       <div className="sm:col-span-2">
@@ -55,13 +58,11 @@ export function ClassForm({ initial, options, defaultStart, defaultTeacher = "" 
         hint="Students never see this link directly: the Join button checks they are enrolled, then opens it."
       />
       {!initial && (
-        <>
-          <DateTimeField name="startAt" label="Starts at" defaultValue={defaultStart} required error={fe.startAt} hint="India time." />
-          <NumberField name="durationMin" label="Duration (minutes)" defaultValue={60} min={15} max={60} required error={fe.durationMin} hint="Google Meet's free plan ends calls at 60 minutes." />
-        </>
+        <WhenFields defaultStart={defaultStart} fe={fe} />
       )}
       <TextArea className="sm:col-span-2" name="notes" label="Notes for students (optional)" defaultValue={initial?.notes} rows={3} error={fe.notes} />
       <div className="sm:col-span-2"><CheckboxField name="allowClash" label="Schedule anyway, even if it overlaps another class of the same batch or teacher" /></div>
+      <ScopeField className="sm:col-span-2" series={series} note="Later classes get only what you change here; their own titles and chapters stay." />
       <div className="sm:col-span-2"><SubmitButton pending={pending}>{initial ? "Save changes" : "Schedule class"}</SubmitButton></div>
     </form>
   );

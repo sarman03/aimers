@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { AdminRuleError, FieldError, NotFoundError } from "./errors";
+import { AdminRuleError, ClashError, FieldError, NotFoundError } from "./errors";
 
-export type AdminFormState = { ok?: boolean; at?: number; message?: string; error?: string; fieldErrors?: Record<string, string> };
+export type AdminFormState = { ok?: boolean; at?: number; message?: string; error?: string; fieldErrors?: Record<string, string>; clashes?: string[] };
 
 /** FormData → plain object. Fields in arrayFields always become string arrays (empty when absent); File values are kept. */
 export function formValues(fd: FormData, arrayFields: string[] = []): Record<string, unknown> {
@@ -55,6 +55,7 @@ export function invalid(err: z.ZodError): AdminFormState {
 /** Known admin errors become form state; anything unexpected is rethrown so it is logged and shown by the error page. */
 export function toFormError(err: unknown): AdminFormState {
   if (err instanceof FieldError) return { error: "Please correct the highlighted fields.", fieldErrors: { [err.field]: err.message } };
+  if (err instanceof ClashError) return { error: err.message, clashes: err.clashes };
   if (err instanceof AdminRuleError || err instanceof NotFoundError) return { error: err.message };
   throw err;
 }

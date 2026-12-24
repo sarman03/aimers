@@ -19,16 +19,19 @@ export async function notifyClassChange(
   cls: ChangedClass,
   change: { kind: "rescheduled"; oldStartAt: Date; reason: string } | { kind: "cancelled"; reason: string },
   actorId: string | null,
+  /** When several classes of a repeat changed at once: their schedule in words, before and after. Still one notice and one email. */
+  series?: { oldTime: string; newTime?: string },
 ): Promise<{ emailed: number }> {
   // Students never saw a class waiting for approval, so there is nothing to tell them.
   if (cls.approval === "pending" || cls.approval === "declined") return { emailed: 0 };
   const now = new Date();
   const oldStart = change.kind === "rescheduled" ? change.oldStartAt : cls.startAt;
-  const oldTime = formatDateTime(oldStart.toISOString());
-  const newTime = change.kind === "rescheduled" ? formatDateTime(cls.startAt.toISOString()) : undefined;
+  const oldTime = series?.oldTime ?? formatDateTime(oldStart.toISOString());
+  const newTime = change.kind === "rescheduled" ? (series?.newTime ?? formatDateTime(cls.startAt.toISOString())) : undefined;
+  const noun = series ? "Classes" : "Class";
   const end = new Date(cls.startAt.getTime() + cls.durationMin * MIN);
   await Announcement.create({
-    title: change.kind === "cancelled" ? `Class cancelled: ${cls.title} (${oldTime})` : `Class rescheduled: ${cls.title} is now ${newTime}`,
+    title: change.kind === "cancelled" ? `${noun} cancelled: ${cls.title} (${oldTime})` : `${noun} rescheduled: ${cls.title}${series ? "." : " is"} ${series ? "Now" : "now"} ${series ? newTime!.replace(/^Every/, "every") : newTime}`,
     body: change.reason,
     linkLabel: "See timetable",
     linkUrl: "/student/classes",
@@ -36,8 +39,8 @@ export async function notifyClassChange(
     batches: cls.batches,
     pinned: false,
     publishAt: now,
-    // Visible until the (new) class time is over, and for at least a day.
-    expiresAt: new Date(Math.max(end.getTime(), now.getTime() + DAY)),
+    // Visible until the (new) class time is over, and for at least a day (a week when several classes changed).
+    expiresAt: new Date(Math.max(end.getTime(), now.getTime() + (series ? 7 : 1) * DAY)),
     createdBy: actorId ? new mongoose.Types.ObjectId(actorId) : null,
   });
 
@@ -56,6 +59,7 @@ export async function notifyClassChange(
         oldTime,
         newTime,
         reason: change.reason,
+        several: Boolean(series),
         link: absoluteUrl("/student/classes"),
       }),
     })),

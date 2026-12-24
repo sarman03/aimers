@@ -44,6 +44,7 @@ function ClassPanel({ c, role, returnTo, serverNow }: { c: CalendarClass; role: 
       </div>
       <Facts rows={[
         ["When", `${formatDay(c.startAt)}, ${formatTime(c.startAt)} to ${formatTime(c.endAt)}`],
+        ["Repeats", c.series?.summary],
         ["Moved from", !cancelled && c.previousStartAt.map((d) => formatDateTime(d)).join(", then ")],
         ["Subject", [c.subject, c.chapter, c.topic].filter(Boolean).join(" › ")],
         ["Teacher", c.teacher || (role === "admin" && "Not set")],
@@ -63,21 +64,21 @@ function ClassPanel({ c, role, returnTo, serverNow }: { c: CalendarClass; role: 
         {role === "admin" && <ButtonLink href={`/admin/classes/${c.id}`} variant="outline">{cancelled ? "Open class page" : "Edit details"}</ButtonLink>}
       </div>
       {role === "admin" && waiting && !cancelled && (
-        <Section title="Approve or decline" open><ApprovalForms id={c.id} teacher={c.teacher || "The teacher"} returnTo={returnTo} /></Section>
+        <Section title="Approve or decline" open><ApprovalForms id={c.id} teacher={c.teacher || "The teacher"} returnTo={returnTo} series={c.series} /></Section>
       )}
       {canChange && (
         <>
           <Section title={waiting ? "Change the time" : "Reschedule"}>
             {role === "admin"
-              ? <RescheduleForm id={c.id} startInput={start} durationMin={c.durationMin} tellStudents={!waiting} returnTo={returnTo} />
-              : <RescheduleForm id={c.id} startInput={start} durationMin={c.durationMin} action={teacherRescheduleAction} admin={false} tellStudents={!waiting} returnTo={returnTo} />}
+              ? <RescheduleForm id={c.id} startInput={start} durationMin={c.durationMin} tellStudents={!waiting} returnTo={returnTo} series={c.series} />
+              : <RescheduleForm id={c.id} startInput={start} durationMin={c.durationMin} action={teacherRescheduleAction} admin={false} tellStudents={!waiting} returnTo={returnTo} series={c.series} />}
           </Section>
           {/* An admin declines a waiting request instead of cancelling it. */}
           {!(role === "admin" && waiting) && (
             <Section title={waiting ? "Withdraw request" : "Cancel class"}>
               {role === "admin"
-                ? <CancelForm id={c.id} title={c.title} returnTo={returnTo} />
-                : <CancelForm id={c.id} title={c.title} action={teacherCancelAction} tellStudents={!waiting} returnTo={returnTo} />}
+                ? <CancelForm id={c.id} title={c.title} returnTo={returnTo} series={c.series} />
+                : <CancelForm id={c.id} title={c.title} action={teacherCancelAction} tellStudents={!waiting} returnTo={returnTo} series={c.series} />}
             </Section>
           )}
         </>

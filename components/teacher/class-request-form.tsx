@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { requestClassAction } from "@/app/teacher/classes/actions";
-import { CheckboxGroup, DateTimeField, NumberField, SelectField, TextArea, TextField } from "@/components/admin/fields";
+import { CheckboxGroup, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
+import { ClashList, WhenFields } from "@/components/admin/classes/when-fields";
 import type { TeacherClassOptions } from "@/lib/classes/requests";
 
 const PLATFORMS = [
@@ -28,7 +29,7 @@ export function ClassRequestForm({ options, defaultStart }: { options: TeacherCl
   const topics = options.topics.filter((t) => t.parent === chapterId);
   return (
     <form {...formProps} className="grid max-w-3xl gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:grid-cols-2 sm:p-6">
-      <div className="sm:col-span-2"><FormAlert state={state} /></div>
+      <div className="sm:col-span-2"><FormAlert state={state} /><ClashList state={state} canSkip /></div>
       <TextField className="sm:col-span-2" name="title" label="Class title" required error={fe.title} placeholder="e.g. Cell structure: live doubt session" />
       <div
         className="sm:col-span-2"
@@ -52,8 +53,7 @@ export function ClassRequestForm({ options, defaultStart }: { options: TeacherCl
         <SelectField key={`c-${subjectId}`} name="chapterId" label="Chapter (optional)" options={chapters} placeholder={subjectId ? "Any chapter" : "Choose a subject first"} error={fe.chapterId} />
         <SelectField key={`t-${chapterId}`} name="topicId" label="Topic (optional)" options={topics} placeholder={chapterId ? "Any topic" : "Choose a chapter first"} error={fe.topicId} />
       </div>
-      <DateTimeField name="startAt" label="Starts at" defaultValue={defaultStart} required error={fe.startAt} hint="India time." />
-      <NumberField name="durationMin" label="Duration (minutes)" defaultValue={60} min={15} max={60} required error={fe.durationMin} hint="Google Meet's free plan ends calls at 60 minutes." />
+      <WhenFields defaultStart={defaultStart} fe={fe} />
       <SelectField name="platform" label="Platform" options={PLATFORMS} defaultValue="google_meet" required error={fe.platform} />
       <TextField
         type="url"

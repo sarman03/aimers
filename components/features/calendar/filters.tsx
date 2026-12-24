@@ -5,6 +5,7 @@ import { useOptimistic, useTransition } from "react";
 import type { CalendarOptions, Option } from "@/lib/calendar/items";
 import { calendarHref, type CalendarState } from "@/lib/calendar/range";
 import type { Role } from "@/lib/auth/roles";
+import { useReady } from "@/lib/ui/use-ready";
 import { cn } from "@/lib/utils";
 
 const KIND: Option[] = [{ value: "class", label: "Classes only" }, { value: "test", label: "Tests only" }];
@@ -16,6 +17,7 @@ const CLEAR = { teacher: "", course: "", batch: "", subject: "", kind: "", statu
 /** Each choice reloads the calendar at an address that holds it, so a filtered view can be bookmarked. */
 export function CalendarFilterBar({ role, base, state: loaded, options }: { role: Role; base: string; state: CalendarState; options: CalendarOptions }) {
   const router = useRouter();
+  const ready = useReady();
   const [pending, start] = useTransition();
   // Choices show at once and add up, so a second one made before the first has loaded doesn't undo it.
   const [state, choose] = useOptimistic(loaded, (now, patch: Partial<CalendarState>) => ({ ...now, ...patch }));
@@ -29,6 +31,7 @@ export function CalendarFilterBar({ role, base, state: loaded, options }: { role
       {label}
       <select
         value={state[name]}
+        disabled={!ready}
         onChange={(e) => go({ [name]: e.target.value } as Partial<CalendarState>)}
         className={cn("mt-1 block h-11 w-full min-w-0 rounded-lg border bg-white px-2.5 text-sm font-medium text-navy-900", state[name] ? "border-navy-900" : "border-navy-200")}
       >
@@ -50,10 +53,10 @@ export function CalendarFilterBar({ role, base, state: loaded, options }: { role
       </div>
       {role === "teacher" && (
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-navy-900">
-          <input type="checkbox" checked={state.mine} onChange={(e) => go({ mine: e.target.checked })} className="h-5 w-5 accent-navy-900" /> Only mine
+          <input type="checkbox" disabled={!ready} checked={state.mine} onChange={(e) => go({ mine: e.target.checked })} className="h-5 w-5 accent-navy-900" /> Only mine
         </label>
       )}
-      {active && <button type="button" onClick={() => go(CLEAR)} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-navy-800 underline underline-offset-4 hover:bg-navy-50">Clear filters</button>}
+      {active && <button type="button" disabled={!ready} onClick={() => go(CLEAR)} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-navy-800 underline underline-offset-4 hover:bg-navy-50">Clear filters</button>}
     </form>
   );
 }

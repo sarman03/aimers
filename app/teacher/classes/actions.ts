@@ -1,9 +1,10 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { rescheduleSchema } from "@/lib/admin/classes/classes";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
+import { CACHE_TAGS } from "@/lib/content/cache-tags";
 import { calendarReturn } from "@/lib/calendar/range";
 import { requireRole } from "@/lib/auth/session";
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
@@ -45,6 +46,7 @@ export async function teacherRescheduleAction(_prev: AdminFormState, fd: FormDat
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   const back = calendarReturn(fd.get("returnTo"), "/teacher/calendar", emailed > 0 ? "rescheduled" : "time_changed");
   if (back) redirect(back);
   refresh();
@@ -60,5 +62,6 @@ export async function teacherCancelAction(_prev: AdminFormState, fd: FormData): 
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   redirect(calendarReturn(fd.get("returnTo"), "/teacher/calendar", "class_withdrawn") ?? "/teacher/classes?done=class_withdrawn");
 }

@@ -7,6 +7,7 @@ import { slugify } from "@/lib/slug";
 import type { Actor } from "../actor";
 import { AdminRuleError, FieldError, NotFoundError, rethrowDuplicate } from "../errors";
 import { checkbox, intField, linesToList, objectId, objectIdList, optionalInt, optionalSlug, optionalText, requiredText } from "../form-data";
+import { toSchedule, type SeriesSchedule } from "./series-schedule";
 import { NOT_SERIES } from "./series-batches";
 import { parseTopics, syllabusField, type SubjectTopics } from "./syllabus";
 
@@ -49,6 +50,7 @@ export type CourseRow = {
   id: string; title: string; slug: string; examCategoryId: string; examCategoryName: string; description: string;
   highlights: string[]; syllabus: SubjectTopics[]; subjectIds: string[]; facultyIds: string[]; thumbnail: string | null;
   price: number; mrp: number | null; validityDays: number; durationText: string; order: number; isPublished: boolean; isFree: boolean; batchCount: number;
+  schedule: SeriesSchedule;
 };
 
 const DUPLICATE = "Another course already uses this slug";
@@ -92,6 +94,7 @@ export async function listCoursesAdmin(): Promise<CourseRow[]> {
     isPublished: c.isPublished ?? true,
     isFree: c.isFree ?? false,
     batchCount: batchCount.get(c._id.toString()) ?? 0,
+    schedule: toSchedule(c.schedule),
   }));
 }
 
@@ -132,6 +135,6 @@ export async function deleteCourse(id: string, actor: Actor): Promise<void> {
   const doc = await Course.findOneAndDelete({ _id: id, ...NOT_SERIES }).lean();
   if (!doc) throw new NotFoundError("This course");
   await Course.updateMany({ includedIn: id }, { $pull: { includedIn: id } });
-  await deleteImageByUrl(doc.thumbnail);
+  await Promise.all([doc.thumbnail, ...(doc.schedule?.images ?? [])].map(deleteImageByUrl));
   await audit(actor, "deleted", id, { title: doc.title });
 }

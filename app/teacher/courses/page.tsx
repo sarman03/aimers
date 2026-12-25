@@ -1,5 +1,8 @@
 import { BookOpen, Users } from "lucide-react";
 import Link from "next/link";
+import { ScheduleEditor } from "@/components/exams/schedule-editor";
+import { MAX_SCHEDULE_PAGES } from "@/lib/admin/catalog/series-schedule";
+import { scheduleAction } from "../test-series/actions";
 import { SyllabusForm } from "@/components/teacher/syllabus-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireRole } from "@/lib/auth/session";
@@ -76,6 +79,10 @@ export default async function TeacherCoursesPage() {
                   <div className="mt-3"><SyllabusForm courseId={c.id} courseTitle={c.title} subjects={c.syllabus} /></div>
                 </details>
               )}
+              <details className="mt-3 rounded-xl border border-navy-100 p-4">
+                <summary className="min-h-11 cursor-pointer content-center font-semibold text-navy-900">Schedule on the course page ({c.schedule.isPublic ? "shown" : "hidden"})</summary>
+                <div className="mt-3"><ScheduleEditor kind="course" action={scheduleAction} id={c.id} title={c.title} images={c.schedule.images} isPublic={c.schedule.isPublic} max={MAX_SCHEDULE_PAGES} /></div>
+              </details>
             </section>
           ))}
         </>

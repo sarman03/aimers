@@ -66,9 +66,10 @@ describe("the schedule of a test series", () => {
     const [page] = await pages(id);
     await expect(removeSchedulePage(id, page, w.teacher2)).rejects.toThrow();
     await expect(setSchedulePublic(id, false, w.teacher2)).rejects.toThrow();
-    await expect(saveSchedulePage(w.course._id.toString(), await picture(), w.admin)).rejects.toThrow(); // a course, not a series
+    await saveSchedulePage(w.course._id.toString(), await picture(), w.admin); // courses can have one too
+    expect((await Course.findById(w.course._id).lean())!.schedule!.images).toHaveLength(1);
     expect(await pages(id)).toEqual([page]);
-    expect(await MediaImage.countDocuments()).toBe(1);
+    expect(await MediaImage.countDocuments()).toBe(2);
   });
 
   it("is on the website unless hidden, and always on the student's dashboard", async () => {

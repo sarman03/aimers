@@ -4,6 +4,9 @@ import { ExternalLink } from "lucide-react";
 import { removeCourse } from "../actions";
 import { BatchManager } from "@/components/admin/catalog/batch-manager";
 import { CourseForm } from "@/components/admin/catalog/course-form";
+import { ScheduleEditor } from "@/components/exams/schedule-editor";
+import { MAX_SCHEDULE_PAGES } from "@/lib/admin/catalog/series-schedule";
+import { scheduleAction } from "../../test-series/actions";
 import { DeleteButton } from "@/components/admin/delete-button";
 import { PageHeader } from "@/components/admin/page-header";
 import { listBatchesAdmin } from "@/lib/admin/catalog/batches";
@@ -34,6 +37,10 @@ export default async function EditCoursePage({ params }: PageProps<"/admin/cours
       />
       <CourseForm initial={course} categories={categories} subjects={subjects} faculty={faculty} />
       <BatchManager courseId={course.id} batches={batches} />
+      <section aria-labelledby="schedule" className="mt-10 scroll-mt-24">
+        <h2 id="schedule" className="mb-4 text-xl font-bold">Schedule</h2>
+        <ScheduleEditor kind="course" action={scheduleAction} id={course.id} title={course.title} images={course.schedule.images} isPublic={course.schedule.isPublic} max={MAX_SCHEDULE_PAGES} />
+      </section>
       <div className="mt-10 border-t border-navy-100 pt-6">
         <DeleteButton action={removeCourse} id={course.id} label="Delete course" confirmText={`Delete "${course.title}"? This cannot be undone.`} />
       </div>

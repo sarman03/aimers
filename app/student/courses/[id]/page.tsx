@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CalendarClock, ClipboardCheck, FileText, MonitorPlay } from "lucide-react";
+import { SeriesScheduleView } from "@/components/exams/series-schedule";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import { EnrolmentStatus } from "@/components/features/payments/enrolment-status";
 import { ButtonLink } from "@/components/ui/button";
@@ -73,6 +74,12 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
             { title: "Tests", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck, href: "/student/tests" },
           ].filter((x) => !e.course.isSeries || x.href === "/student/tests")}
         />
+      )}
+      {usable && !e.course.isSeries && e.course.schedule.images.length > 0 && (
+        <section aria-labelledby="schedule" className="mt-10 max-w-4xl">
+          <h2 id="schedule" className="mb-1 text-xl font-bold">Schedule</h2>
+          <SeriesScheduleView title={e.course.title} schedule={e.course.schedule} />
+        </section>
       )}
     </>
   );

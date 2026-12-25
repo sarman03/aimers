@@ -2,6 +2,7 @@
 export const CACHE_TAGS = {
   siteContent: "site-content",
   catalog: "catalog",
+  schedule: "schedule", // class dates on course pages
   people: "people",
   resources: "resources",
   announcements: "announcements",

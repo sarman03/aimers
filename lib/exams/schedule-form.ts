@@ -13,7 +13,7 @@ export async function scheduleForm(actor: Actor, fd: FormData): Promise<AdminFor
     switch (fd.get("op")) {
       case "remove": await removeSchedulePage(id, page, actor); return ok("Page removed.");
       case "show": await setSchedulePublic(id, true, actor); return ok("The website shows the schedule now.");
-      case "hide": await setSchedulePublic(id, false, actor); return ok("Only students who have this series see the schedule now.");
+      case "hide": await setSchedulePublic(id, false, actor); return ok("The website no longer shows the schedule.");
       default: {
         const file = fd.get("image");
         if (!(file instanceof File) || file.size === 0) return { error: "Choose an image to upload." };

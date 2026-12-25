@@ -3,11 +3,11 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 /** One subject's topics in this course. The same subject can have a different syllabus in another course. */
 const syllabusSection = new Schema({ subject: { type: Schema.Types.ObjectId, ref: "Subject", required: true }, items: { type: [String], default: [] } }, { _id: false });
 
-/** A test series' schedule: pictures uploaded by staff, in page order. */
+/** Schedule pictures uploaded by staff, in page order. isPublic also covers the dates listed by themselves (lib/content/schedule.ts). */
 const schedule = new Schema(
   {
     images: { type: [String], default: [] },
-    isPublic: { type: Boolean, default: true }, // also on the website, not only on students' dashboards
+    isPublic: { type: Boolean, default: true }, // on the website, not only on students' dashboards
     updatedAt: { type: Date, default: null },
     updatedBy: { type: Schema.Types.ObjectId, default: null }, // users._id
   },

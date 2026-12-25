@@ -1,7 +1,7 @@
 "use server";
 
 import mongoose from "mongoose";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
 import { cancelSchema, classSchema, classUpdateSchema, createClass, deleteClass, rescheduleSchema } from "@/lib/admin/classes/classes";
@@ -9,6 +9,7 @@ import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/adm
 import { attendanceFormAction } from "@/lib/classes/attendance-form";
 import { approveClass, declineClass, declineSchema } from "@/lib/classes/requests";
 import { cancelSeries, createSeries, parseRepeat, rescheduleSeries, scopeOf, updateSeries } from "@/lib/classes/series";
+import { CACHE_TAGS } from "@/lib/content/cache-tags";
 import { calendarReturn } from "@/lib/calendar/range";
 import { checkbox } from "@/lib/admin/form-data";
 
@@ -42,6 +43,7 @@ export async function saveClassAction(_prev: AdminFormState, fd: FormData): Prom
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   if (created) redirect(`/admin/classes/${created}?done=${done}`);
   refresh();
   return { ok: true, at: Date.now(), message: saved === 0 ? "Nothing was changed." : saved > 1 ? `Saved in ${saved} classes.` : "Saved." };
@@ -60,6 +62,7 @@ export async function rescheduleClassAction(_prev: AdminFormState, fd: FormData)
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   const back = toCalendar(fd, many ? "series_rescheduled" : "rescheduled");
   if (back) redirect(back);
   refresh();
@@ -80,6 +83,7 @@ export async function cancelClassAction(_prev: AdminFormState, fd: FormData): Pr
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   redirect(toCalendar(fd, done) ?? `/admin/classes/${id}?done=${done}&emailed=${emailed}`);
 }
 
@@ -90,6 +94,7 @@ export async function deleteClassAction(_prev: AdminFormState, fd: FormData): Pr
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   redirect("/admin/classes?done=deleted");
 }
 
@@ -101,6 +106,7 @@ export async function approveClassAction(_prev: AdminFormState, fd: FormData): P
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   redirect(toCalendar(fd, "class_approved") ?? `/admin/classes/${id}?done=class_approved`);
 }
 
@@ -114,6 +120,7 @@ export async function declineClassAction(_prev: AdminFormState, fd: FormData): P
   } catch (err) {
     return toFormError(err);
   }
+  updateTag(CACHE_TAGS.schedule); // the course page lists classes
   redirect(toCalendar(fd, "class_declined") ?? `/admin/classes/${id}?done=class_declined`);
 }
 

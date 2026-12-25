@@ -1,4 +1,5 @@
 import mongoose, { type Types } from "mongoose";
+import { toSchedule, type SeriesSchedule } from "@/lib/admin/catalog/series-schedule";
 import type { Actor } from "@/lib/admin/actor";
 import { addedById, topicAdders } from "@/lib/admin/catalog/chapters";
 import { parseTopics, syllabusField } from "@/lib/admin/catalog/syllabus";
@@ -17,6 +18,7 @@ export type TeacherCourse = {
   syllabus: { subjectId: string; name: string; items: string[] }[];
   /** Shown on the website: the course and its exam are both published. */
   isPublic: boolean;
+  schedule: SeriesSchedule;
   batches: { id: string; name: string; startDate: Date; endDate: Date | null; students: number; subjects: SubjectSummary[] }[];
 };
 
@@ -53,7 +55,7 @@ export async function teacherCourses(userId: string, now = new Date()): Promise<
     }),
   );
   const students = new Map(counts.map((c) => [c._id.toString(), c.n]));
-  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) }, ...NOT_SERIES }, { title: 1, slug: 1, syllabus: 1, subjects: 1, isPublished: 1, examCategory: 1 }).sort({ title: 1 }).lean();
+  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) }, ...NOT_SERIES }, { title: 1, slug: 1, syllabus: 1, subjects: 1, isPublished: 1, examCategory: 1, schedule: 1 }).sort({ title: 1 }).lean();
   const publicExams = new Set((await ExamCategory.find({ _id: { $in: courses.map((c) => c.examCategory) }, isPublished: true }, { _id: 1 }).lean()).map((e) => e._id.toString()));
   return {
     subjects: [...summary.values()],
@@ -61,6 +63,7 @@ export async function teacherCourses(userId: string, now = new Date()): Promise<
       id: c._id.toString(),
       title: c.title,
       slug: c.slug,
+      schedule: toSchedule(c.schedule),
       isPublic: c.isPublished !== false && publicExams.has(c.examCategory.toString()),
       syllabus: subjects
         .filter((s) => taughtInCourse(rows, batches.filter((b) => b.course.toString() === c._id.toString()), c.subjects).has(s._id.toString()))

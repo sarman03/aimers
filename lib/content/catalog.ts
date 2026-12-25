@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { Types } from "mongoose";
 import { NOT_SERIES } from "@/lib/admin/catalog/series-batches";
+import { toSchedule } from "@/lib/admin/catalog/series-schedule";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, ExamCategory, Faculty, Subject, type CourseDoc, type ExamCategoryDoc, type FacultyDoc } from "@/lib/db/models";
 import { CACHE_TAGS } from "./cache-tags";
@@ -83,6 +84,7 @@ export async function getCourse(slug: string): Promise<CourseDetail | null> {
     Batch.find({ course: c._id, isOpenForEnrolment: true }).sort({ startDate: 1 }).lean(),
   ]);
 
+  const schedule = toSchedule(c.schedule);
   const topics = new Map((c.syllabus ?? []).map((s) => [String(s.subject), [...(s.items ?? [])]]));
   return {
     ...toCourseSummary(c, cat),
@@ -90,6 +92,7 @@ export async function getCourse(slug: string): Promise<CourseDetail | null> {
     syllabus: subjects.map((s) => ({ title: s.name, items: topics.get(s._id.toString()) ?? [] })).filter((s) => s.items.length > 0),
     subjects: subjects.map((s) => s.name),
     faculty: faculty.map((f) => toFacultySummary(f)),
+    schedulePictures: schedule.isPublic && schedule.images.length > 0 ? schedule : null,
     openBatches: batches.map((b) => ({
       id: b._id.toString(),
       name: b.name,

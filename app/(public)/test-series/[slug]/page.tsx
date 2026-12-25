@@ -11,6 +11,8 @@ import { ExamIcon } from "@/components/features/public/exam-icon";
 import { testCountText } from "@/components/features/public/test-series-card";
 import { SeriesScheduleView } from "@/components/exams/series-schedule";
 import { Reveal } from "@/components/motion/motion";
+import { PublicScheduleList } from "@/components/features/schedule/public-schedule";
+import { publicSchedule } from "@/lib/content/schedule";
 import { getSiteContent } from "@/lib/content/site-content";
 import { getTestSeries, listTestSeries, type SeriesTest } from "@/lib/content/test-series";
 import { formatDate, formatValidity } from "@/lib/format";
@@ -59,7 +61,7 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
   const { slug } = await params;
   const series = slug === PLACEHOLDER ? null : await getTestSeries(slug);
   if (!series) notFound();
-  const whatsapp = await getSiteContent("whatsapp");
+  const [whatsapp, schedule] = await Promise.all([getSiteContent("whatsapp"), publicSchedule(series.id)]);
 
   return (
     <>
@@ -103,11 +105,12 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
             )}
           </Reveal>
 
-          {series.schedule && (
-            <Reveal as="section">
+          {(schedule.entries.length > 0 || series.schedule) && (
+            <section>
               <h2 className={H2}>Schedule</h2>
-              <div className="mt-3"><SeriesScheduleView title={series.title} schedule={series.schedule} /></div>
-            </Reveal>
+              {schedule.entries.length > 0 && <div className="mt-6"><PublicScheduleList schedule={schedule} /></div>}
+              {series.schedule && <div className="mt-6"><SeriesScheduleView title={series.title} schedule={series.schedule} /></div>}
+            </section>
           )}
 
           {series.includedIn.length > 0 && (

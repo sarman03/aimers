@@ -1,3 +1,4 @@
+import type { SeriesSchedule } from "@/lib/admin/catalog/series-schedule";
 import type { VideoGroup } from "./videos";
 
 export type ExamCategorySummary = { id: string; name: string; shortName: string; slug: string; description: string };
@@ -40,6 +41,8 @@ export type CourseDetail = CourseSummary & {
   subjects: string[];
   faculty: FacultySummary[];
   openBatches: BatchSummary[];
+  /** Schedule pictures the website may show. */
+  schedulePictures: SeriesSchedule | null;
 };
 
 /** What the student took with Aimers. Empty: not recorded, so no label is shown. */

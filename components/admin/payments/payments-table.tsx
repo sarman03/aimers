@@ -21,7 +21,7 @@ export function PaymentsTable({ rows, caption, showStudent = true }: { rows: Adm
             </Td>
           )}
           <Td>{p.course}<span className="block text-xs text-slate-600">{p.batch}</span></Td>
-          <Td className="whitespace-nowrap font-semibold">{formatINR(p.amount / 100)}</Td>
+          <Td className="whitespace-nowrap font-semibold">{formatINR(p.amount / 100)}{p.instalment && <span className="block text-xs font-normal text-slate-600">Instalment {p.instalment}</span>}</Td>
           <Td>{METHOD_LABELS[p.method] ?? p.method}{p.reference && <span className="block text-xs text-slate-600 [overflow-wrap:anywhere]">{p.reference}</span>}</Td>
           <Td><PaymentStatus status={p.status} /></Td>
           <Td>

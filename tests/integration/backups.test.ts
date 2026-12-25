@@ -44,7 +44,7 @@ describe("nightly backup", () => {
     expect(await backupStep(now, store)).toEqual({ pruned: 1 });
     expect(await backupStep(now, store)).toEqual({ done: true });
     const keys = await store.list("backups/");
-    expect(keys.filter((k) => k.startsWith(`backups/${day}/`))).toHaveLength(6);
+    expect(keys.filter((k) => k.startsWith(`backups/${day}/`))).toHaveLength(BACKUP_COLLECTIONS.length);
     expect(keys.some((k) => k.includes(old))).toBe(false);
     expect(keys.some((k) => k.includes(recent))).toBe(true);
   });

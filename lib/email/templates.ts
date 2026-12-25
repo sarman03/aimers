@@ -23,6 +23,8 @@ export function paymentConfirmationEmail(args: {
   amount: string;
   receiptNo: string;
   validUntil: string;
+  /** For a fee paid in instalments: the total, what is paid and what comes next. */
+  plan?: [string, string | undefined][];
   link: string;
   needsPassword?: boolean;
 }): Template {
@@ -32,9 +34,37 @@ export function paymentConfirmationEmail(args: {
     heading: "You're enrolled",
     greeting: dear(args.studentName),
     paragraphs: [["Your payment of ", { b: args.amount }, " was received and your course is active."]],
-    details: [["Course", args.courseTitle], ["Batch", args.batchName], ["Receipt", args.receiptNo], ["Valid until", args.validUntil]],
+    details: [["Course", args.courseTitle], ["Batch", args.batchName], ["Receipt", args.receiptNo], ["Valid until", args.validUntil], ...(args.plan ?? [])],
     button: { href: args.link, label: "Open my course" },
     after: firstPassword(args.needsPassword),
+  });
+}
+
+export function instalmentReceivedEmail(args: { studentName: string; amount: string; courses: string; receiptNo: string; details: [string, string | undefined][]; done: boolean; link: string }): Template {
+  return renderEmail({
+    subject: `Payment received: ${args.courses}`,
+    preview: args.done ? `We received ${args.amount}. Your fee is fully paid.` : `We received your instalment of ${args.amount}.`,
+    heading: args.done ? "Your fee is fully paid" : "We received your instalment",
+    greeting: dear(args.studentName),
+    paragraphs: [["Your payment of ", { b: args.amount }, args.done ? " was received. There is nothing more to pay." : " was received."]],
+    details: [["Course", args.courses], ["Receipt", args.receiptNo], ...args.details],
+    button: { href: args.link, label: "See my payments" },
+  });
+}
+
+export function feeReminderEmail(args: { studentName: string; stage: "soon" | "late" | "paused"; courses: string; amount: string; dueOn: string; pausesOn: string; link: string }): Template {
+  const text = {
+    soon: { subject: `Instalment due on ${args.dueOn}: ${args.courses}`, heading: "Your next instalment is due soon", after: "If you have already paid, please ignore this email." },
+    late: { subject: `Your instalment is late: ${args.courses}`, heading: "Your instalment is late", after: `Please pay by ${args.pausesOn} to keep your access. If you need more time, tell us on WhatsApp.` },
+    paused: { subject: `Your access is paused: ${args.courses}`, heading: "Your access is paused", after: "Your results and progress are safe. Your access opens again as soon as we confirm your payment. If you need more time, tell us on WhatsApp." },
+  }[args.stage];
+  return renderEmail({
+    subject: text.subject,
+    preview: `${args.amount}, due ${args.dueOn}.`,
+    heading: text.heading,
+    greeting: dear(args.studentName),
+    paragraphs: [["Your instalment of ", { b: args.amount }, ` for ${args.courses} ${args.stage === "soon" ? "is" : "was"} due on `, { b: args.dueOn }, "."], text.after],
+    button: { href: args.link, label: "See what is due" },
   });
 }
 
@@ -116,7 +146,7 @@ export function testPublishedEmail(args: { studentName: string; testTitle: strin
   });
 }
 
-export function expiryReminderEmail(args: { studentName: string; courseTitle: string; batchName: string; validUntil: string; daysLeft: number; link: string }): Template {
+export function expiryReminderEmail(args: { studentName: string; courseTitle: string; batchName: string; validUntil: string; daysLeft: number; endsWithExam?: boolean; link: string }): Template {
   const left = args.daysLeft <= 1 ? "tomorrow" : `in ${args.daysLeft} days`;
   return renderEmail({
     subject: `Your course access ends ${left}: ${args.courseTitle}`,
@@ -125,7 +155,7 @@ export function expiryReminderEmail(args: { studentName: string; courseTitle: st
     greeting: dear(args.studentName),
     paragraphs: [
       ["Your access to ", { b: args.courseTitle }, ` (${args.batchName}) ends ${left}, on `, { b: args.validUntil }, "."],
-      "After that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going.",
+      `After that date live classes, study material and tests for this course are no longer available. ${args.endsWithExam ? "This is the exam date set for your batch. All the best for your exam!" : "Renew from your course page to keep going."}`,
     ],
     button: { href: args.link, label: "Open my course" },
   });

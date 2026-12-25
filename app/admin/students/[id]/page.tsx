@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AdminPlanCard } from "@/components/admin/payments/plan-card";
 import { PaymentsTable } from "@/components/admin/payments/payments-table";
 import { StatusPill } from "@/components/admin/table";
 import { ActionButton } from "@/components/admin/students/action-button";
@@ -11,6 +12,7 @@ import { listPaymentsAdmin } from "@/lib/admin/payments/payments";
 import { activeLogin, getStudentAdmin, siblingBatchOptions } from "@/lib/admin/students/students";
 import { todayInIndia } from "@/lib/auth/age";
 import { requireRole } from "@/lib/auth/session";
+import { listPlans } from "@/lib/payments/instalments";
 import { formatDate } from "@/lib/format";
 import { ResultsTable } from "@/components/reports/results-table";
 import { pct } from "@/components/reports/area-table";
@@ -25,12 +27,13 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
   const s = await getStudentAdmin(id);
   if (!s) notFound();
   const courseIds = [...new Set(s.enrolments.map((e) => e.courseId))];
-  const [payments, access, siblings, performance, login] = await Promise.all([
+  const [payments, access, siblings, performance, login, plans] = await Promise.all([
     listPaymentsAdmin({ status: "all", studentId: id }),
     accessOptions(),
     Promise.all(courseIds.map(async (c) => [c, await siblingBatchOptions(c)] as const)),
     studentPerformance(id),
     activeLogin(id),
+    listPlans({ student: id }),
   ]);
   const siblingMap = new Map(siblings);
   const today = todayInIndia();
@@ -99,6 +102,13 @@ export default async function StudentPage({ params }: PageProps<"/admin/students
         <p className="mt-1 text-sm text-slate-600">For scholarships or replacements. For a paid enrolment, record the payment instead so a receipt is created.</p>
         <div className="mt-3"><GrantForm studentId={s.id} options={access} /></div>
       </section>
+
+      {plans.length > 0 && (
+        <section aria-labelledby="instalments" className="mt-10">
+          <h2 id="instalments" className="scroll-mt-24 text-xl font-bold">Instalments</h2>
+          <div className="mt-4 grid gap-4">{plans.map((p) => <AdminPlanCard key={p.id} p={p} today={today} />)}</div>
+        </section>
+      )}
 
       <section aria-labelledby="payments" className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">

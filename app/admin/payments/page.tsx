@@ -33,7 +33,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<"/admin/p
       <PageHeader
         title="Payments"
         description="Every payment recorded by your team, with its receipt."
-        action={<ButtonLink href="/admin/payments/new">Record offline payment</ButtonLink>}
+        action={<span className="flex flex-wrap gap-3"><ButtonLink href="/admin/payments/due" variant="outline">Fees due</ButtonLink><ButtonLink href="/admin/payments/new">Record offline payment</ButtonLink></span>}
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <nav aria-label="Payment status" className="flex flex-wrap gap-2">

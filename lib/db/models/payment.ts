@@ -24,6 +24,12 @@ const schema = new Schema(
     note: { type: String, default: "" },
     paidAt: { type: Date, default: null },
     receiptNo: { type: String, default: undefined },
+    // One instalment of a fee paid in parts. `instalment` is fixed when it is recorded, so its receipt never changes.
+    plan: { type: Schema.Types.ObjectId, ref: "InstalmentPlan", default: null },
+    instalment: {
+      type: new Schema({ number: { type: Number, required: true }, paid: { type: Number, required: true }, total: { type: Number, required: true } }, { _id: false }), // paise, paid includes this one
+      default: null,
+    },
     recordedBy: { type: Schema.Types.ObjectId, default: null },
   },
   { timestamps: true },
@@ -32,6 +38,7 @@ schema.index({ gatewayOrderId: 1 }, { unique: true, sparse: true });
 schema.index({ gatewayPaymentId: 1 }, { unique: true, sparse: true });
 schema.index({ receiptNo: 1 }, { unique: true, sparse: true });
 schema.index({ createdAt: -1 });
+schema.index({ plan: 1 }, { partialFilterExpression: { plan: { $type: "objectId" } } });
 
 export type PaymentDoc = InferSchemaType<typeof schema>;
 export const Payment: Model<PaymentDoc> = (models.Payment as Model<PaymentDoc>) ?? model<PaymentDoc>("Payment", schema);

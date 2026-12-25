@@ -3,16 +3,18 @@ import { z } from "zod";
 import { todayInIndia } from "@/lib/auth/age";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
+import { Batch, Course, Enrolment, InstalmentPlan, Payment } from "@/lib/db/models";
 import { hasPassword } from "@/lib/auth/passwords";
 import { enqueueEmails } from "@/lib/email/queue";
 import { accessGrantedEmail } from "@/lib/email/templates";
 import { absoluteUrl } from "@/lib/seo";
-import { LIFETIME, accessUntil, isLifetime } from "@/lib/access-end";
+import { accessUntil } from "@/lib/access-end";
 import { enrolmentState, type EnrolmentState } from "@/lib/payments/student";
 import type { Actor } from "../actor";
 import { markRequestsActivated } from "@/lib/enrolments/requests";
-import { resolveBatches } from "../catalog/access";
+import { defaultAccess, resolveBatches } from "../catalog/access";
+import { assertNoOpenPlan } from "../payments/instalments";
+import { endOfIstDay } from "../dates";
 import { AdminRuleError, FieldError, NotFoundError } from "../errors";
 import { objectId } from "../form-data";
 import { setAccountStatus, usersCollection } from "./accounts";
@@ -22,12 +24,10 @@ export { activeLogin, signOutStudent } from "./accounts";
 const PAGE_SIZE = 25;
 const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
-/** A date chosen in the form means "access until the end of that day in India". */
-const endOfIstDay = (d: string) => new Date(`${d}T23:59:59+05:30`);
 
 const dateInput = z.string({ error: "Enter a date" }).regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date");
 const futureDate = dateInput.refine((d) => d >= todayInIndia(), "Choose today or a later date");
-/** Left blank, access has no end date. */
+/** Left blank, access ends with the batch's exam, or never for a test series (see defaultAccess). */
 const optionalEnd = z.preprocess((v) => (v === "" || v == null ? undefined : v), futureDate.optional());
 
 export type StudentRow = { id: string; name: string; email: string; mobile: string; city: string; status: string; activeCourses: number; joined: string };
@@ -69,6 +69,7 @@ export async function listStudentsAdmin(opts: { q?: string; page?: number }) {
 export type AdminEnrolment = {
   id: string; courseId: string; course: string; batchId: string; batch: string; state: EnrolmentState; daysLeft: number;
   status: string; source: string; validFrom: string; validUntil: string; hasPayment: boolean;
+  isSeries: boolean; followsExam: boolean; hasPlan: boolean; examDate: string | null;
 };
 
 export type StudentDetail = {
@@ -84,11 +85,11 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
   if (!u) return null;
   const enrolments = await Enrolment.find({ student: u._id }).sort({ validUntil: -1 }).lean();
   const [courses, batches] = await Promise.all([
-    Course.find({ _id: { $in: enrolments.map((e) => e.course) } }, { title: 1 }).lean(),
-    Batch.find({ _id: { $in: enrolments.map((e) => e.batch) } }, { name: 1 }).lean(),
+    Course.find({ _id: { $in: enrolments.map((e) => e.course) } }, { title: 1, kind: 1 }).lean(),
+    Batch.find({ _id: { $in: enrolments.map((e) => e.batch) } }, { name: 1, examDate: 1 }).lean(),
   ]);
-  const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
-  const b = new Map(batches.map((x) => [x._id.toString(), x.name]));
+  const c = new Map(courses.map((x) => [x._id.toString(), x]));
+  const b = new Map(batches.map((x) => [x._id.toString(), x]));
   return {
     id,
     name: String(u.name ?? ""),
@@ -106,15 +107,19 @@ export async function getStudentAdmin(id: string): Promise<StudentDetail | null>
     enrolments: enrolments.map((e) => ({
       id: e._id.toString(),
       courseId: e.course.toString(),
-      course: c.get(e.course.toString()) ?? "Course removed",
+      course: c.get(e.course.toString())?.title ?? "Course removed",
       batchId: e.batch.toString(),
-      batch: b.get(e.batch.toString()) ?? "Batch removed",
+      batch: b.get(e.batch.toString())?.name ?? "Batch removed",
       ...enrolmentState(e),
       status: e.status ?? "active",
       source: e.source,
       validFrom: e.validFrom.toISOString(),
       validUntil: e.validUntil.toISOString(),
       hasPayment: !!e.payment,
+      isSeries: c.get(e.course.toString())?.kind === "test_series",
+      followsExam: !!e.followsExam,
+      hasPlan: !!e.plan,
+      examDate: b.get(e.batch.toString())?.examDate?.toISOString() ?? null,
     })),
   };
 }
@@ -126,18 +131,22 @@ export const grantAccessSchema = z.object({
 });
 
 /**
- * Free access to one or several courses, for life unless a date is given. Without a date, a course the student can
- * already open only gets its end date moved: it stays linked to the payment that bought it.
+ * Free access to one or several courses: until the batch's exam (a test series: for life) unless a date is given.
+ * Without a date, a course the student can already open only gets a later end date, never an earlier one, and stays
+ * linked to the payment that bought it.
  */
 export async function grantAccess(input: z.infer<typeof grantAccessSchema>, actor: Actor): Promise<{ granted: number; skipped: number }> {
   const batches = await resolveBatches(input.batchIds);
-  const active = input.validUntil
+  const ends = input.validUntil ? null : await defaultAccess(batches, "batchIds");
+  const active = !ends
     ? []
     : await Enrolment.find({ student: input.studentId, batch: { $in: batches.map((b) => b._id) }, status: "active", validUntil: { $gt: new Date() } }, { batch: 1, validUntil: 1 }).lean();
-  const has = new Set(active.filter((e) => isLifetime(e.validUntil)).map((e) => e.batch.toString()));
-  const toLengthen = new Map(active.filter((e) => !isLifetime(e.validUntil)).map((e) => [e.batch.toString(), e._id.toString()]));
+  const enough = (e: (typeof active)[number]) => e.validUntil >= ends!.get(e.batch.toString())!.validUntil;
+  const has = new Set(active.filter(enough).map((e) => e.batch.toString()));
+  const toLengthen = new Map(active.filter((e) => !enough(e)).map((e) => [e.batch.toString(), e._id.toString()]));
   const todo = batches.filter((b) => !has.has(b._id.toString()));
-  if (todo.length === 0) throw new FieldError("batchIds", "The student already has lifetime access to this. To give it an end date, choose one");
+  if (todo.length === 0) throw new FieldError("batchIds", "The student already has this until the exam or longer. To give it another end date, choose one");
+  await assertNoOpenPlan(input.studentId, todo.map((b) => b._id.toString()).filter((id) => !toLengthen.has(id)));
   const granted: string[] = [];
   for (const b of todo) {
     const current = toLengthen.get(b._id.toString());
@@ -196,22 +205,28 @@ export const grantEnrolmentSchema = z.object({
   validUntil: optionalEnd,
 });
 
-/** Free access chosen by the admin (scholarship, staff child, replacement). Lifetime access unless a date is given. */
+/** Free access chosen by the admin (scholarship, staff child, replacement). Until the batch's exam (a test series: for life) unless a date is given. */
 export async function grantEnrolment(input: z.infer<typeof grantEnrolmentSchema>, actor: Actor): Promise<string> {
   await connectDB();
   const batch = await Batch.findById(input.batchId).lean();
   if (!batch) throw new FieldError("batchId", "This batch no longer exists");
   const student = await usersCollection().findOne({ _id: oid(input.studentId), role: "student" }, { projection: { _id: 1 } });
   if (!student) throw new NotFoundError("This student");
+  await assertNoOpenPlan(input.studentId, [input.batchId], "batchId");
   const now = new Date();
-  const validUntil = input.validUntil ? endOfIstDay(input.validUntil) : LIFETIME;
+  const end = await accessEndFor(batch, input.validUntil);
   const e = await Enrolment.findOneAndUpdate(
     { student: student._id, batch: batch._id },
-    { $set: { course: batch.course, status: "active", validUntil, source: "admin_grant", payment: null }, $setOnInsert: { validFrom: now } },
+    { $set: { course: batch.course, status: "active", ...end, source: "admin_grant", payment: null, plan: null }, $setOnInsert: { validFrom: now } },
     { upsert: true, returnDocument: "after" },
   ).lean();
-  await writeAudit({ actorId: actor.id, actorRole: actor.role, action: "enrolment.granted", targetType: "enrolment", targetId: e!._id.toString(), meta: { student: input.studentId, batch: input.batchId, validUntil } });
+  await writeAudit({ actorId: actor.id, actorRole: actor.role, action: "enrolment.granted", targetType: "enrolment", targetId: e!._id.toString(), meta: { student: input.studentId, batch: input.batchId, validUntil: end.validUntil } });
   return e!._id.toString();
+}
+
+/** The chosen date, or the batch's own end when none is chosen. */
+async function accessEndFor(batch: Parameters<typeof defaultAccess>[0][number], day: string | undefined, field = "validUntil") {
+  return day ? { validUntil: endOfIstDay(day), followsExam: false } : (await defaultAccess([batch], field)).get(batch._id.toString())!;
 }
 
 export const enrolmentUpdateSchema = z.discriminatedUnion("op", [
@@ -231,9 +246,11 @@ export async function updateEnrolment(id: string, input: EnrolmentUpdate, actor:
   const meta: Record<string, unknown> = { student: e.student.toString() };
   switch (input.op) {
     case "extend": {
-      const validUntil = input.validUntil ? endOfIstDay(input.validUntil) : LIFETIME;
-      await Enrolment.updateOne({ _id: e._id }, { $set: { validUntil, ...(e.status === "expired" && { status: "active" }) } });
-      Object.assign(meta, { from: e.validUntil, to: validUntil });
+      const batch = await Batch.findById(e.batch).lean();
+      if (!batch) throw new NotFoundError("This batch");
+      const end = await accessEndFor(batch, input.validUntil);
+      await Enrolment.updateOne({ _id: e._id }, { $set: { ...end, ...(e.status === "expired" && { status: "active" }) } });
+      Object.assign(meta, { from: e.validUntil, to: end.validUntil });
       break;
     }
     case "suspend":
@@ -242,6 +259,7 @@ export async function updateEnrolment(id: string, input: EnrolmentUpdate, actor:
       break;
     case "reactivate":
       if (e.status === "refunded") throw new AdminRuleError("This enrolment was refunded. Grant access again instead.");
+      if (e.status === "paused") throw new AdminRuleError("An instalment is late. Record the payment or change its due date under Instalments, and access opens again.");
       await Enrolment.updateOne({ _id: e._id }, { $set: { status: "active" } });
       break;
     case "move": {
@@ -249,11 +267,19 @@ export async function updateEnrolment(id: string, input: EnrolmentUpdate, actor:
       const target = await Batch.findOne({ _id: input.batchId, course: e.course }).lean();
       if (!target) throw new FieldError("batchId", "Choose a batch of the same course");
       if (await Enrolment.exists({ student: e.student, batch: target._id })) throw new FieldError("batchId", "This student is already in that batch");
-      await Enrolment.updateOne({ _id: e._id }, { $set: { batch: target._id } });
+      // Access that ends with the exam now ends with the new batch's exam.
+      const end = e.followsExam ? await accessEndFor(target, undefined, "batchId") : {};
+      await Enrolment.updateOne({ _id: e._id }, { $set: { batch: target._id, ...end, ...(e.followsExam && e.status === "expired" && { status: "active" }) } });
       if (e.payment) {
         // The payment may have unlocked several courses: change only the entry for this one.
         await Payment.updateOne({ _id: e.payment, batch: e.batch }, { $set: { batch: target._id } });
         await Payment.updateOne({ _id: e.payment, "alsoUnlocks.batch": e.batch }, { $set: { "alsoUnlocks.$.batch": target._id } });
+      }
+      if (e.plan) {
+        const swap = { from: e.batch, to: target._id };
+        await InstalmentPlan.updateOne({ _id: e.plan, "unlocks.batch": swap.from }, { $set: { "unlocks.$.batch": swap.to } });
+        await Payment.updateMany({ plan: e.plan, batch: swap.from }, { $set: { batch: swap.to } });
+        await Payment.updateMany({ plan: e.plan, "alsoUnlocks.batch": swap.from }, { $set: { "alsoUnlocks.$.batch": swap.to } });
       }
       Object.assign(meta, { from: e.batch.toString(), to: input.batchId });
       break;
@@ -264,6 +290,12 @@ export async function updateEnrolment(id: string, input: EnrolmentUpdate, actor:
       if (e.payment) {
         await Payment.updateOne({ _id: e.payment, status: "paid" }, { $set: { status: "refunded" } });
         await Enrolment.updateMany({ payment: e.payment, student: e.student }, { $set: { status: "refunded" } }); // every course that payment unlocked
+      }
+      if (e.plan) {
+        // Paid in parts: every instalment goes back and nothing more is due.
+        await InstalmentPlan.updateOne({ _id: e.plan }, { $set: { status: "refunded" } });
+        await Payment.updateMany({ plan: e.plan, status: "paid" }, { $set: { status: "refunded" } });
+        await Enrolment.updateMany({ plan: e.plan }, { $set: { status: "refunded" } });
       }
       break;
   }

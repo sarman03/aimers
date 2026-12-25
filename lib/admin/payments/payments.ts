@@ -4,18 +4,19 @@ import { z } from "zod";
 import { todayInIndia } from "@/lib/auth/age";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Batch, Course, Enrolment, Payment, PAYMENT_STATUSES } from "@/lib/db/models";
+import { Batch, Course, Enrolment, InstalmentPlan, Payment, PAYMENT_STATUSES } from "@/lib/db/models";
 import { activateEnrolment } from "@/lib/payments/enrolment";
 import { markRequestsActivated } from "@/lib/enrolments/requests";
 import { METHOD_LABELS, unlockLabels, unlocksOf } from "@/lib/payments/student";
 import type { Actor } from "../actor";
-import { resolveBatches } from "../catalog/access";
-import { NotFoundError } from "../errors";
-import { intField, objectId, optionalText } from "../form-data";
+import { defaultAccess, resolveBatches } from "../catalog/access";
+import { FieldError, NotFoundError } from "../errors";
+import { objectId, optionalText } from "../form-data";
+import { paymentFields } from "./fields";
+import { assertNoOpenPlan, checkSchedule, type ScheduleInput } from "./instalments";
 import { findOrCreateStudent, usersCollection } from "../students/accounts";
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
-export const OFFLINE_METHODS = ["bank_transfer", "upi_offline", "cash", "other"] as const;
 const PAGE_SIZE = 25;
 
 const istDayStart = (d: Date) => new Date(`${new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d)}T00:00:00+05:30`);
@@ -24,40 +25,48 @@ export const offlinePaymentSchema = z.object({
   studentEmail: z.email({ error: "Enter a valid email address" }).trim().toLowerCase(),
   studentName: optionalText(100),
   batchIds: z.array(objectId).min(1, "Choose at least one course or test series").max(50),
-  amount: intField("Amount", 1, 1_000_000),
-  method: z.enum(OFFLINE_METHODS, { error: "Choose how they paid" }),
-  paidOn: z
-    .string({ error: "Enter the payment date" })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the payment date")
-    .refine((d) => d <= todayInIndia(), "The date can't be in the future"),
-  reference: optionalText(100),
-  note: optionalText(500),
+  ...paymentFields,
 });
 export type OfflinePaymentInput = z.infer<typeof offlinePaymentSchema>;
 
+/** With a schedule, this is the first instalment of a fee paid in parts: access opens now, until the exam. */
 export async function recordOfflinePayment(
   input: OfflinePaymentInput,
   actor: Actor,
+  schedule?: ScheduleInput,
 ): Promise<{ paymentId: string; studentId: string; createdStudent: boolean; extended: boolean }> {
   await connectDB();
   const [batch, ...others] = await resolveBatches(input.batchIds);
+  const ends = [...(await defaultAccess([batch, ...others], "batchIds")).values()]; // refuses a batch with no exam date, or one whose exam is over
+  if (schedule && ends.some((e) => !e.followsExam)) throw new FieldError("batchIds", "Only courses can be paid in instalments. Untick the test series");
+  const firstExam = new Date(Math.min(...ends.map((e) => e.validUntil.getTime())));
+  const plan = schedule && checkSchedule(schedule, input.amount * 100, firstExam);
   const student = await findOrCreateStudent({ email: input.studentEmail, name: input.studentName }, actor);
+  await assertNoOpenPlan(student.id, input.batchIds);
   const wasActive = await Enrolment.exists({ student: student.id, batch: { $in: [batch, ...others].map((b) => b._id) }, status: "active", validUntil: { $gt: new Date() } });
+  const unlocks = [batch, ...others].map((b) => ({ course: b.course, batch: b._id }));
+  const planDoc = plan && await InstalmentPlan.create({ student: student.id, unlocks, ...plan, createdBy: actor.id });
   const p = await Payment.create({
+    ...(planDoc && { plan: planDoc._id, instalment: { number: 1, paid: input.amount * 100, total: planDoc.total } }),
     student: student.id, course: batch.course, batch: batch._id, alsoUnlocks: others.map((b) => ({ course: b.course, batch: b._id })), amount: input.amount * 100, method: input.method, gateway: "none",
     reference: input.reference, note: input.note, paidAt: new Date(`${input.paidOn}T12:00:00+05:30`), recordedBy: actor.id,
+  }).catch(async (err) => {
+    if (planDoc) await InstalmentPlan.deleteOne({ _id: planDoc._id }); // no payment, so no plan
+    throw err;
   });
   const { receiptNo } = await activateEnrolment(p._id.toString());
   await markRequestsActivated(student.id, [batch, ...others].map((b) => b.course.toString()));
   await writeAudit({
     actorId: actor.id, actorRole: actor.role, action: "payment.offline_recorded", targetType: "payment", targetId: p._id.toString(),
-    meta: { student: student.id, batches: input.batchIds, amount: input.amount, method: input.method, receiptNo },
+    meta: { student: student.id, batches: input.batchIds, amount: input.amount, method: input.method, receiptNo, ...(planDoc && { plan: planDoc._id.toString(), total: planDoc.total / 100 }) },
   });
   return { paymentId: p._id.toString(), studentId: student.id, createdStudent: student.created, extended: !!wasActive };
 }
 
 export type AdminPaymentRow = {
   id: string; receiptNo: string | null; date: string; amount: number; method: string; status: PaymentStatus; reference: string;
+  /** Which instalment this is, for a fee paid in parts. */
+  instalment: number | null;
   student: { id: string; name: string; email: string }; course: string; batch: string;
 };
 
@@ -99,6 +108,7 @@ async function toRows(docs: Awaited<ReturnType<typeof findPayments>>): Promise<A
       method: d.method,
       status: (d.status ?? "created") as PaymentStatus,
       reference: d.reference ?? "",
+      instalment: d.instalment?.number ?? null,
       student: { id: d.student.toString(), name: String(user?.name ?? "Deleted user"), email: String(user?.email ?? "") },
       ...unlockLabels(d, (id) => c.get(id), (id) => b.get(id)),
     };
@@ -148,9 +158,9 @@ export async function exportPaymentsCsv(opts: { status: PaymentStatus | "all"; q
   await connectDB();
   const rows = await toRows(await findPayments(await buildFilter(opts), 0, 10_000));
   return toCsv([
-    ["Receipt no", "Date", "Student", "Email", "Course", "Batch", "Amount (Rs)", "Method", "Status", "Reference"],
+    ["Receipt no", "Date", "Student", "Email", "Course", "Batch", "Amount (Rs)", "Method", "Status", "Reference", "Instalment"],
     ...rows.map((r) => [
-      r.receiptNo ?? "", todayInIndia(new Date(r.date)), r.student.name, r.student.email, r.course, r.batch, r.amount / 100, METHOD_LABELS[r.method] ?? r.method, r.status, r.reference,
+      r.receiptNo ?? "", todayInIndia(new Date(r.date)), r.student.name, r.student.email, r.course, r.batch, r.amount / 100, METHOD_LABELS[r.method] ?? r.method, r.status, r.reference, r.instalment ?? "",
     ]),
   ]);
 }

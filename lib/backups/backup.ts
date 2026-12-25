@@ -6,7 +6,7 @@ import { daysBefore, indiaDay } from "@/lib/jobs/day";
 import { backupStore, type BackupStore } from "./store";
 
 /** The collections that matter most if the database is lost (spec §9.4). */
-export const BACKUP_COLLECTIONS = ["users", "enrolments", "payments", "attempts", "questions", "tests"] as const;
+export const BACKUP_COLLECTIONS = ["users", "enrolments", "payments", "instalmentplans", "attempts", "questions", "tests"] as const;
 export const KEEP_DAYS = 30;
 
 export const backupKey = (day: string, collection: string) => `backups/${day}/${collection}.json.gz`;

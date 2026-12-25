@@ -5,7 +5,7 @@ import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
 const DAY = 86_400_000;
 export const EXPIRY_WARNING_DAYS = 15;
 
-export type EnrolmentState = "active" | "expiring" | "expired" | "suspended" | "refunded";
+export type EnrolmentState = "active" | "expiring" | "expired" | "paused" | "suspended" | "refunded";
 export type MyEnrolment = {
   id: string;
   course: { id: string; title: string; slug: string; isSeries: boolean };
@@ -14,6 +14,7 @@ export type MyEnrolment = {
   daysLeft: number;
   validFrom: string;
   validUntil: string;
+  followsExam: boolean;
 };
 export type PaymentRow = {
   id: string;
@@ -25,6 +26,8 @@ export type PaymentRow = {
   date: string;
   course: string;
   batch: string;
+  /** For a fee paid in parts, as it stood when this was recorded (paise). */
+  instalment: { number: number; paid: number; total: number } | null;
 };
 export type ReceiptData = PaymentRow & { student: { name: string; email: string; mobile: string } };
 
@@ -39,7 +42,8 @@ export const METHOD_LABELS: Record<string, string> = {
 
 export function enrolmentState(e: { status: string; validUntil: Date }, now = new Date()): { state: EnrolmentState; daysLeft: number } {
   const daysLeft = Math.max(0, Math.ceil((e.validUntil.getTime() - now.getTime()) / DAY));
-  if (e.status === "suspended" || e.status === "refunded") return { state: e.status, daysLeft };
+  if (e.status === "paused" && e.validUntil <= now) return { state: "expired", daysLeft: 0 };
+  if (e.status === "paused" || e.status === "suspended" || e.status === "refunded") return { state: e.status, daysLeft };
   if (e.status === "expired" || e.validUntil <= now) return { state: "expired", daysLeft: 0 };
   return { state: daysLeft <= EXPIRY_WARNING_DAYS ? "expiring" : "active", daysLeft };
 }
@@ -55,7 +59,7 @@ async function lookups(courseIds: Types.ObjectId[], batchIds: Types.ObjectId[]) 
 }
 
 function toEnrolment(
-  e: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; status: string; validFrom: Date; validUntil: Date }>,
+  e: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; status: string; validFrom: Date; validUntil: Date; followsExam?: boolean | null }>,
   maps: Awaited<ReturnType<typeof lookups>>,
 ): MyEnrolment {
   const c = maps.course.get(e.course.toString());
@@ -67,10 +71,11 @@ function toEnrolment(
     ...enrolmentState(e),
     validFrom: e.validFrom.toISOString(),
     validUntil: e.validUntil.toISOString(),
+    followsExam: !!e.followsExam,
   };
 }
 
-const STATE_ORDER: Record<EnrolmentState, number> = { expiring: 0, active: 1, suspended: 2, expired: 3, refunded: 4 };
+const STATE_ORDER: Record<EnrolmentState, number> = { paused: -1, expiring: 0, active: 1, suspended: 2, expired: 3, refunded: 4 };
 
 export async function listMyEnrolments(studentId: string): Promise<MyEnrolment[]> {
   await connectDB();
@@ -100,7 +105,7 @@ export function unlockLabels(p: Unlocks, title: (id: string) => string | undefin
 }
 
 function toPaymentRow(
-  p: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; amount: number; method: string; status?: string | null; reference?: string | null; alsoUnlocks?: { course: Types.ObjectId; batch: Types.ObjectId }[] | null; paidAt?: Date | null; receiptNo?: string | null; createdAt?: Date }>,
+  p: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; amount: number; method: string; status?: string | null; reference?: string | null; alsoUnlocks?: { course: Types.ObjectId; batch: Types.ObjectId }[] | null; paidAt?: Date | null; receiptNo?: string | null; createdAt?: Date; instalment?: { number: number; paid: number; total: number } | null }>,
   maps: Awaited<ReturnType<typeof lookups>>,
 ): PaymentRow {
   return {
@@ -111,6 +116,7 @@ function toPaymentRow(
     status: p.status ?? "created",
     reference: p.reference ?? "",
     date: (p.paidAt ?? p.createdAt ?? new Date()).toISOString(),
+    instalment: p.instalment ? { number: p.instalment.number, paid: p.instalment.paid, total: p.instalment.total } : null,
     ...unlockLabels(p, (id) => maps.course.get(id)?.title, (id) => maps.batch.get(id)?.name),
   };
 }

@@ -6,6 +6,8 @@ import { WelcomePanel } from "@/components/dashboard/welcome-panel";
 import { enrolmentStateLabel } from "@/components/features/payments/enrolment-status";
 import { requireRole } from "@/lib/auth/session";
 import { formatDate, formatDay, formatTime } from "@/lib/format";
+import { PayInstalment, planNotice } from "@/components/features/payments/pay-instalment";
+import { listPlans } from "@/lib/payments/instalments";
 import { listMyEnrolments } from "@/lib/payments/student";
 import { AnnouncementList } from "@/components/features/announcements/announcement-list";
 import { ClassCard } from "@/components/features/classes/class-card";
@@ -30,11 +32,12 @@ export const instant = false;
 export default async function StudentHome() {
   const user = await requireRole(["student"], "/student");
   const nowMs = requestNow();
-  const [enrolments, nextClass, announcements, tests] = await Promise.all([
+  const [enrolments, nextClass, announcements, tests, plans] = await Promise.all([
     listMyEnrolments(user.id),
     nextClassForStudent(user.id, new Date(nowMs)),
     listStudentAnnouncements(user.id, 3, new Date(nowMs)),
     listStudentTests(user.id, new Date(nowMs)),
+    listPlans({ student: user.id, status: "active" }, new Date(nowMs)),
   ]);
   // Tests to do: running, open, then upcoming.
   const RANK: Record<string, number> = { in_progress: 0, open: 1, upcoming: 2 };
@@ -57,17 +60,27 @@ export default async function StudentHome() {
           { label: taken === 1 ? "Test taken" : "Tests taken", value: taken },
         ]}
       />
+      {plans.some(planNotice) && (
+        <ul aria-label="Instalments" className="mt-6 space-y-2">
+          {plans.filter(planNotice).map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
+              <span className="max-w-3xl"><strong>{p.courses}:</strong> {planNotice(p)} <Link href="/student/payments" className="whitespace-nowrap font-semibold underline underline-offset-4">See details</Link></span>
+              <PayInstalment p={p} student={user} />
+            </li>
+          ))}
+        </ul>
+      )}
       {expiring.length > 0 && (
         <ul className="mt-6 space-y-2">
           {expiring.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
               <span><strong>{e.course.title}:</strong> {enrolmentStateLabel(e.state, e.daysLeft).toLowerCase()} ({formatDate(e.validUntil)}).</span>
-              {e.course.slug && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
+              {e.course.slug && !e.followsExam && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
             </li>
           ))}
         </ul>
       )}
-      {live.length === 0 && (
+      {live.length === 0 && !enrolments.some((e) => e.state === "paused") && (
         <section aria-labelledby="no-course" className="mt-6 flex flex-col gap-4 rounded-[20px] border border-navy-100 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex gap-4">
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-gold-200"><BookOpen aria-hidden className="h-5 w-5" /></span>

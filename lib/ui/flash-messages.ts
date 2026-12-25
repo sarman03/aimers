@@ -4,7 +4,7 @@ const MESSAGES: Record<string, string> = {
   created: "Created.",
   deleted: "Deleted.",
   recorded: "Payment recorded and access activated.",
-  extended: "Payment recorded. The student's existing access was extended.",
+  extended: "Payment recorded. The student already had access, and it stays on.",
   granted: "Access granted.",
   uploaded: "Material saved.",
   lecture_saved: "Lecture saved.",

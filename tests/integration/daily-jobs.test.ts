@@ -40,7 +40,7 @@ describe("daily jobs", () => {
     expect(r.expired).toBe(1);
     expect((await Enrolment.findOne({ student: w.other.id }).lean())!.status).toBe("expired");
     expect((await Enrolment.findOne({ student: w.student.id }).lean())!.status).toBe("active");
-    expect((await JobRun.findOne().lean())!.done.sort()).toEqual(["expiryReminders", "markExpired"]);
+    expect((await JobRun.findOne().lean())!.done.sort()).toEqual(["expiryReminders", "instalments", "markExpired"]);
   });
 
   it("runs once even when two ticks overlap", async () => {

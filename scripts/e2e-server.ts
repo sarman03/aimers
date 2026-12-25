@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import { Batch, Course, Enrolment, ExamCategory, Faculty, LiveClass, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
+import { Batch, Course, Enrolment, ExamCategory, Faculty, InstalmentPlan, LiveClass, Payment, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
 import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
 import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
 import { istDateTime, toDateInput } from "@/lib/admin/dates";
@@ -151,6 +151,22 @@ async function seedRepeats() {
   await TeacherAssignment.create({ teacher: teacher!._id.toString(), batch: batch._id, subjects: [physics!._id] });
 }
 
+/** For instalments.spec.ts: a student whose second instalment is 10 days late, so access is paused. */
+async function seedLateFees() {
+  const user = await mongoose.connection.db!.collection("users").findOne({ email: "fees-student@example.com" });
+  const course = (await Course.findOne({ slug: "university-entrance-foundation-2027" }).lean())!;
+  const batch = (await Batch.findOne({ course: course._id }).lean())!;
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000);
+  const plan = await InstalmentPlan.create({
+    student: user!._id, unlocks: [{ course: course._id, batch: batch._id }], total: 1_100_000, parts: [{ amount: 300_000, dueOn: day(-10) }, { amount: 400_000, dueOn: day(30) }],
+  });
+  const p = await Payment.create({
+    student: user!._id, course: course._id, batch: batch._id, amount: 400_000, method: "upi_offline", status: "paid", paidAt: day(-40), receiptNo: "AIM-2026-90001",
+    plan: plan._id, instalment: { number: 1, paid: 400_000, total: 1_100_000 },
+  });
+  await Enrolment.create({ student: user!._id, course: course._id, batch: batch._id, status: "paused", source: "offline", validFrom: day(-40), validUntil: day(200), followsExam: true, payment: p._id, plan: plan._id });
+}
+
 /** Same password as tests/e2e/helpers/login.ts. */
 const seedLogin = (u: Parameters<typeof seedUser>[0]) => seedUser({ ...u, password: "e2e-password-1" });
 
@@ -208,6 +224,10 @@ async function main() {
   await seedLogin({ email: "repeat-admin@example.com", name: "Reena Admin", role: "admin" }); // used only by repeating-classes.spec.ts
   await seedLogin({ email: "repeat-teacher@example.com", name: "Raman Repeat", role: "teacher" }); // used only by repeating-classes.spec.ts
   await seedRepeats();
+  await seedLogin({ email: "fees-admin@example.com", name: "Farah Admin", role: "admin" }); // used only by instalments.spec.ts
+  await seedLogin({ email: "fees-student@example.com", name: "Falak Student", role: "student" }); // used only by instalments.spec.ts
+  await seedLateFees();
+  await Batch.updateMany({ examDate: null }, { $set: { examDate: new Date("2099-05-12T18:29:59.000Z") } });
   await addFreeVideos();
   await disconnectDB();
 

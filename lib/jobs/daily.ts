@@ -4,6 +4,7 @@ import { enqueueEmails } from "@/lib/email/queue";
 import { expiryReminderEmail } from "@/lib/email/templates";
 import { formatDate } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
+import { runInstalments } from "@/lib/payments/instalment-emails";
 import { indiaDay } from "./day";
 
 const DAY = 86_400_000;
@@ -64,6 +65,7 @@ export async function sendExpiryReminders(now: Date): Promise<number> {
           batchName: batchName.get(e.batch.toString()) ?? "",
           validUntil: formatDate(e.validUntil.toISOString()),
           daysLeft: Math.max(1, Math.ceil((e.validUntil.getTime() - now.getTime()) / DAY)),
+          endsWithExam: !!e.followsExam,
           link: absoluteUrl(`/student/courses/${e._id.toString()}`),
         }),
       }]);
@@ -79,7 +81,7 @@ export async function markExpiredEnrolments(now: Date): Promise<number> {
   return r.modifiedCount;
 }
 
-export type DailyResult = { day: string; reminders: number | null; expired: number | null };
+export type DailyResult = { day: string; reminders: number | null; expired: number | null; instalments: { paused: number; notices: number } | null };
 
 /** The once-a-day jobs. Each runs at most once per India-time day, on the first tick that day. */
 export async function runDailyJobs(now: Date): Promise<DailyResult> {
@@ -87,5 +89,6 @@ export async function runDailyJobs(now: Date): Promise<DailyResult> {
   const key = `daily:${day}`;
   const reminders = await onceFor(key, "expiryReminders", now, () => sendExpiryReminders(now));
   const expired = await onceFor(key, "markExpired", now, () => markExpiredEnrolments(now));
-  return { day, reminders, expired };
+  const instalments = await onceFor(key, "instalments", now, () => runInstalments(now));
+  return { day, reminders, expired, instalments };
 }

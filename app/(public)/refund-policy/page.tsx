@@ -12,6 +12,7 @@ export default function RefundPolicyPage() {
         { heading: "Before you join", body: ["We want you to be sure before you pay. You can watch our free videos and ask us anything on WhatsApp first."] },
         { heading: "Full refund", body: ["Ask before your batch starts, or within 7 days of its first class, and we refund the full fee. If you join after the batch has started, the 7 days begin when your access is activated."] },
         { heading: "After 7 days", body: ["We refund the fee for the unused part of your course, counted in days from your request to the end of your access."] },
+        { heading: "If you pay in instalments", body: ["The same rules apply to what you have paid so far. Nothing more is due after a refund."] },
         { heading: "Changing course or batch", body: ["You can ask for one free change of course or batch within 15 days of joining."] },
         { heading: "Failed or duplicate payments", body: ["If you paid twice, we refund the extra payment in full. If you paid and your access was not activated, we activate it or refund the payment in full."] },
         { heading: "If we cancel", body: ["If Aimers cancels a course or batch before it starts, you can choose a full refund or a transfer to another batch or course."] },

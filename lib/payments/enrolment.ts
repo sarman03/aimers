@@ -7,6 +7,8 @@ import { sendEmail } from "@/lib/email/send";
 import { accessEnd, isLifetime } from "@/lib/access-end";
 import { formatINR } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
+import { planDetails } from "./instalment-emails";
+import { listPlans } from "./instalments";
 import { nextReceiptNo } from "./receipt-number";
 
 const DAY = 86_400_000;
@@ -49,10 +51,11 @@ export async function activateEnrolment(paymentId: string): Promise<{ enrolmentI
   const unlocks = [{ course: payment.course, batch: payment.batch }, ...(payment.alsoUnlocks ?? []).map((x) => ({ course: x.course, batch: x.batch }))];
   const courses = new Map((await Course.find({ _id: { $in: unlocks.map((x) => x.course) } }, { validityDays: 1, title: 1 }).lean()).map((c) => [c._id.toString(), c]));
   if (!courses.has(payment.course.toString())) throw new PaymentStateError("Course not found.");
+  const exams = new Map((await Batch.find({ _id: { $in: unlocks.map((x) => x.batch) } }, { examDate: 1 }).lean()).map((b) => [b._id.toString(), b.examDate]));
   const enrolmentIds: string[] = [];
   for (const x of unlocks) {
     const course = courses.get(x.course.toString());
-    if (course) enrolmentIds.push(await upsertEnrolment({ ...payment, ...x }, course.validityDays ?? 365, now));
+    if (course) enrolmentIds.push(await upsertEnrolment({ ...payment, ...x }, course.validityDays ?? 365, exams.get(x.batch.toString()) ?? null, now));
   }
   const enrolmentId = enrolmentIds[0];
 
@@ -60,7 +63,8 @@ export async function activateEnrolment(paymentId: string): Promise<{ enrolmentI
   return { enrolmentId, receiptNo: payment.receiptNo ?? "", firstActivation };
 }
 
-async function upsertEnrolment(payment: LeanPayment, validityDays: number, now: Date): Promise<string> {
+/** A batch with an exam date gives access until the exam, however many payments are made. Otherwise each payment adds validityDays. */
+async function upsertEnrolment(payment: LeanPayment, validityDays: number, examDate: Date | null, now: Date): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
     const existing = await Enrolment.findOne({ student: payment.student, batch: payment.batch }).lean();
     if (existing?.payment?.equals(payment._id)) return existing._id.toString();
@@ -69,7 +73,7 @@ async function upsertEnrolment(payment: LeanPayment, validityDays: number, now: 
       try {
         const created = await Enrolment.create({
           student: payment.student, course: payment.course, batch: payment.batch, status: "active",
-          validFrom: now, validUntil: new Date(now.getTime() + validityDays * DAY), source, payment: payment._id,
+          validFrom: now, validUntil: examDate ?? new Date(now.getTime() + validityDays * DAY), followsExam: !!examDate, source, payment: payment._id, plan: payment.plan ?? null,
         });
         return created._id.toString();
       } catch (err) {
@@ -78,12 +82,15 @@ async function upsertEnrolment(payment: LeanPayment, validityDays: number, now: 
       }
     }
     const inDate = existing.status === "active" && existing.validUntil > now;
-    // A payment never takes lifetime access away.
-    const lifetime = isLifetime(existing.validUntil) && existing.status !== "refunded";
+    // A payment never takes lifetime access, or a later end date chosen by an admin, away.
+    const longer = existing.status !== "refunded" && (isLifetime(existing.validUntil) || (!!examDate && existing.validUntil > examDate));
     const base = inDate ? existing.validUntil : now;
+    const end = longer
+      ? { validUntil: existing.validUntil, followsExam: existing.followsExam ?? false }
+      : { validUntil: examDate ?? new Date(base.getTime() + validityDays * DAY), followsExam: !!examDate };
     const res = await Enrolment.updateOne(
       { _id: existing._id, payment: existing.payment },
-      { $set: { status: "active", validFrom: inDate ? existing.validFrom : now, validUntil: lifetime ? existing.validUntil : new Date(base.getTime() + validityDays * DAY), payment: payment._id, source, course: payment.course } },
+      { $set: { status: "active", validFrom: inDate ? existing.validFrom : now, ...end, payment: payment._id, plan: payment.plan ?? null, source, course: payment.course } },
     );
     if (res.modifiedCount === 1) return existing._id.toString();
   }
@@ -98,6 +105,7 @@ async function sendConfirmation(payment: LeanPayment, unlocks: { course: Types.O
     Enrolment.findById(enrolmentId, { validUntil: 1 }).lean(),
   ]);
   if (!user?.email) return;
+  const [plan] = payment.plan ? await listPlans({ _id: payment.plan.toString() }) : [];
   const title = new Map(courses.map((c) => [c._id.toString(), c.title]));
   const batchName = new Map(batches.map((b) => [b._id.toString(), b.name]));
   const names = (list: (string | undefined)[]) => [...new Set(list.filter(Boolean))].join(" + ");
@@ -110,6 +118,7 @@ async function sendConfirmation(payment: LeanPayment, unlocks: { course: Types.O
       amount: formatINR(payment.amount / 100),
       receiptNo: payment.receiptNo ?? "",
       validUntil: enrolment ? accessEnd(enrolment.validUntil) : "",
+      plan: plan ? planDetails(plan) : undefined,
       link: absoluteUrl(`/student/courses/${enrolmentId}`),
       needsPassword: !(await hasPassword(payment.student.toString())),
     }),

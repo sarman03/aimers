@@ -5,6 +5,11 @@ export function istDate(yyyyMmDd: string): Date {
   return new Date(`${yyyyMmDd}T00:00:00+05:30`);
 }
 
+/** "2027-05-12" → the last second of that day in India, for "until" dates. */
+export function endOfIstDay(yyyyMmDd: string): Date {
+  return new Date(`${yyyyMmDd}T23:59:59+05:30`);
+}
+
 /** Date → "YYYY-MM-DD" as seen in India, for <input type="date">. */
 export function toDateInput(d: Date | null | undefined): string {
   if (!d) return "";

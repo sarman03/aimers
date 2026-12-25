@@ -34,7 +34,8 @@ export async function getEnrolView(slug: string, studentId: string): Promise<Enr
   const current = { student: studentId, status: "active" as const, validUntil: { $gt: new Date(Date.now() + EXPIRY_WARNING_DAYS * DAY) } };
   const [batches, active, through, u] = await Promise.all([
     Batch.find({ course: c._id, isOpenForEnrolment: true }).sort({ startDate: 1 }).lean(),
-    Enrolment.findOne({ ...current, course: c._id }, { _id: 1 }).lean(),
+    // Paused for a late instalment is still enrolled: they pay the instalment, not the fee again.
+    Enrolment.findOne({ ...current, status: { $in: ["active", "paused"] }, course: c._id }, { _id: 1 }).lean(),
     isSeries ? Enrolment.findOne({ ...current, course: { $in: c.includedIn ?? [] } }, { course: 1 }).lean() : null,
     users().findOne({ _id: new mongoose.Types.ObjectId(studentId) }),
   ]);

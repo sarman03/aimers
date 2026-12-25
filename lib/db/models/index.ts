@@ -17,6 +17,7 @@ export * from "./chapter";
 export * from "./topic";
 export * from "./announcement";
 export * from "./payment";
+export * from "./instalment-plan";
 export * from "./enrolment";
 export * from "./counter";
 export * from "./teacher-assignment";

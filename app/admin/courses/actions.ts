@@ -58,15 +58,16 @@ export async function saveBatch(_prev: AdminFormState, fd: FormData): Promise<Ad
   const parsed = batchSchema.safeParse(formValues(fd));
   if (!parsed.success) return invalid(parsed.error);
   const id = String(fd.get("id") ?? "");
+  let moved = 0;
   try {
-    if (id) await updateBatch(id, parsed.data, actor);
+    if (id) ({ moved } = await updateBatch(id, parsed.data, actor));
     else await createBatch(String(fd.get("courseId")), parsed.data, actor);
   } catch (err) {
     return toFormError(err);
   }
   updateTag(CACHE_TAGS.catalog); // course pages list open batches
   refresh();
-  return { ok: true, at: Date.now(), message: id ? "Batch saved." : "Batch added." };
+  return { ok: true, at: Date.now(), message: !id ? "Batch added." : moved > 0 ? `Batch saved. Access now ends on the new exam date for ${moved} student${moved === 1 ? "" : "s"}.` : "Batch saved." };
 }
 
 export async function removeBatch(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

@@ -73,12 +73,12 @@ function closedReason(cls: LeanClass, now: Date): string | null {
 }
 
 /**
- * Students expected at the class: enrolled in one of its batches while it ran (active or since expired; not
+ * Students expected at the class: enrolled in one of its batches while it ran (active, or since paused or expired; not
  * suspended or refunded). Students who clicked Join are always included. Returns student id → batch id.
  */
 async function roster(cls: LeanClass, joined: Types.ObjectId[]): Promise<Map<string, string>> {
   const enrolments = await Enrolment.find(
-    { batch: { $in: cls.batches }, status: { $in: ["active", "expired"] }, validFrom: { $lte: classEnd(cls) }, validUntil: { $gt: cls.startAt } },
+    { batch: { $in: cls.batches }, status: { $in: ["active", "paused", "expired"] }, validFrom: { $lte: classEnd(cls) }, validUntil: { $gt: cls.startAt } },
     { student: 1, batch: 1 },
   ).lean();
   const out = new Map(enrolments.map((e) => [e.student.toString(), e.batch.toString()]));

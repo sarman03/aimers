@@ -24,7 +24,6 @@ export type CourseSummary = {
   description: string;
   price: number;
   mrp: number | null;
-  validityDays: number;
   durationText: string;
   thumbnail: string | null;
   isFree: boolean;

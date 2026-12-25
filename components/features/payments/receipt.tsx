@@ -12,6 +12,7 @@ export function Receipt({ r }: { r: ReceiptData }) {
     ["Course", r.course],
     ["Batch", r.batch],
     ["Payment method", METHOD_LABELS[r.method] ?? r.method],
+    ...(r.instalment ? ([["Instalment", String(r.instalment.number)], ["Total fee", formatINR(r.instalment.total / 100)], ["Paid so far", formatINR(r.instalment.paid / 100)], ["Still to pay", formatINR((r.instalment.total - r.instalment.paid) / 100)]] as [string, string][]) : []),
     ...(r.reference ? ([["Reference", r.reference]] as [string, string][]) : []),
   ];
   return (

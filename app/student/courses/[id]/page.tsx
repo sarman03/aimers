@@ -7,6 +7,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
 import { accessEnd } from "@/lib/access-end";
 import { formatDate } from "@/lib/format";
+import { PayInstalment, planNotice } from "@/components/features/payments/pay-instalment";
+import { listPlans } from "@/lib/payments/instalments";
 import { getMyEnrolment } from "@/lib/payments/student";
 
 export const instant = false;
@@ -20,6 +22,7 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
   const usable = e.state === "active" || e.state === "expiring";
   // An open series has its own page, with the schedule and its tests. An ended one stays here, to renew.
   if (e.course.isSeries && usable && !paid) redirect(`/student/test-series/${e.course.id}`);
+  const plan = e.state === "paused" ? (await listPlans({ student: user.id, status: "active" })).find((p) => p.batchIds.includes(e.batch.id)) : undefined;
   return (
     <>
       {paid && (
@@ -49,6 +52,12 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
             <>
               <p className="font-bold">Your access to this {e.course.isSeries ? "test series" : "course"} has ended.</p>
               {e.course.slug && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm" className="mt-3">Renew access</ButtonLink>}
+            </>
+          ) : e.state === "paused" ? (
+            <>
+              <p className="font-bold">{(plan && planNotice(plan)) ?? "Your access is paused because an instalment is late."}</p>
+              <p className="mt-1">Your results and progress are safe.</p>
+              {plan && <div className="mt-3"><PayInstalment p={plan} student={user} /></div>}
             </>
           ) : (
             <p className="font-bold">This enrolment is {e.state}. Contact us if you think this is a mistake.</p>

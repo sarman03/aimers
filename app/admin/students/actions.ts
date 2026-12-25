@@ -37,7 +37,7 @@ export async function grantEnrolmentAction(_prev: AdminFormState, fd: FormData):
     return toFormError(err);
   }
   refresh();
-  return { ok: true, at: Date.now(), message: done.skipped > 0 ? "Access granted. Anything they already had for life was left unchanged." : "Access granted." };
+  return { ok: true, at: Date.now(), message: done.skipped > 0 ? "Access granted. Anything they already had until the exam or longer was left unchanged." : "Access granted." };
 }
 
 export async function setStudentStatusAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

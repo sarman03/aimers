@@ -18,7 +18,7 @@ async function base(over: Record<string, unknown> = {}) {
   return courseSchema.parse({
     title: "PAU CET Crash Course", slug: "", examCategory: cat._id.toString(), description: "Fast revision",
     highlights: "Live classes\n\nMock tests", syllabus: { [BIO]: "- Cells\nGenetics", [CHEM]: "" }, subjects: [BIO, CHEM], faculty: [],
-    price: "4999", mrp: "6999", validityDays: "", durationText: "3 months", order: "1", isPublished: "on", ...over,
+    price: "4999", mrp: "6999", durationText: "3 months", order: "1", isPublished: "on", ...over,
   });
 }
 
@@ -27,7 +27,7 @@ describe("course service", () => {
     const cat = await ExamCategory.create({ name: "X", shortName: "X", slug: "x" });
     const r = courseSchema.safeParse({ title: "T", examCategory: cat._id.toString(), price: "500", mrp: "400", subjects: [], faculty: [] });
     expect(r.success).toBe(false);
-    expect(courseSchema.parse({ title: "T", examCategory: cat._id.toString(), price: "", isFree: "on", subjects: [], faculty: [] })).toMatchObject({ price: 0, isFree: true, validityDays: 365 });
+    expect(courseSchema.parse({ title: "T", examCategory: cat._id.toString(), price: "", isFree: "on", subjects: [], faculty: [] })).toMatchObject({ price: 0, isFree: true });
     expect(courseSchema.safeParse({ title: "T", examCategory: cat._id.toString(), price: "100", syllabus: { [BIO]: "x".repeat(201) }, subjects: [BIO], faculty: [] }).error!.issues[0].path).toEqual([`syllabus_${BIO}`]);
   });
 
@@ -36,7 +36,7 @@ describe("course service", () => {
     const row = await getCourseAdmin(id);
     expect(row).toMatchObject({
       slug: "pau-cet-crash-course", highlights: ["Live classes", "Mock tests"], syllabus: [{ subjectId: BIO, items: ["Cells", "Genetics"] }],
-      price: 4999, mrp: 6999, validityDays: 365, thumbnail: "/media/aaaaaaaaaaaaaaaaaaaaaaaa", examCategoryName: "PAU CET", batchCount: 0,
+      price: 4999, mrp: 6999, thumbnail: "/media/aaaaaaaaaaaaaaaaaaaaaaaa", examCategoryName: "PAU CET", batchCount: 0,
     });
     await updateCourse(id, await base({ title: "New title", slug: "pau-cet-crash-course", isPublished: undefined }), null, actor);
     expect(await Course.findById(id).lean()).toMatchObject({ title: "New title", isPublished: false, thumbnail: null });

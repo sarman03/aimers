@@ -15,7 +15,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
 import { getSiteContent } from "@/lib/content/site-content";
 import { getTestSeries, listTestSeries } from "@/lib/content/test-series";
-import { formatDate, formatValidity } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { buildMetadata, courseJsonLd } from "@/lib/seo";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
 import { Reveal } from "@/components/motion/motion";
@@ -187,7 +187,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
               </div>
             </div>
             <div className="p-6">
-              <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />{formatValidity(course.validityDays)} from the date of activation.</p>
+              <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />Access until your exam.</p>
               <JoinSteps className="mt-5 border-t border-navy-100 pt-5" />
               <EnrolButton slug={course.slug} className="mt-6 h-13 w-full" />
               {normalizeIndianNumber(whatsapp.number) && (
@@ -210,7 +210,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate font-display text-base font-bold text-navy-900">{nextBatch?.name ?? course.title}</p>
-            <p className="truncate text-xs text-slate-600">{nextBatch ? `Starts ${formatDate(nextBatch.startDate)}` : formatValidity(course.validityDays)}</p>
+            <p className="truncate text-xs text-slate-600">{nextBatch ? `Starts ${formatDate(nextBatch.startDate)}` : "Access until your exam"}</p>
           </div>
           <EnrolButton slug={course.slug} className="shrink-0 px-8" />
         </div>

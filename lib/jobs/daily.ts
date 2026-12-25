@@ -65,7 +65,6 @@ export async function sendExpiryReminders(now: Date): Promise<number> {
           batchName: batchName.get(e.batch.toString()) ?? "",
           validUntil: formatDate(e.validUntil.toISOString()),
           daysLeft: Math.max(1, Math.ceil((e.validUntil.getTime() - now.getTime()) / DAY)),
-          endsWithExam: !!e.followsExam,
           link: absoluteUrl(`/student/courses/${e._id.toString()}`),
         }),
       }]);

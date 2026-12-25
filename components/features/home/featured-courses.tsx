@@ -13,7 +13,7 @@ export function FeaturedCourses({ courses }: { courses: CourseSummary[] }) {
       <Container>
         <SectionTitle
           title="Featured courses"
-          description="Live classes, study material and online tests in one course, with access until your exam."
+          description="Live classes, study material and online tests in one course, with access for the whole validity period."
           action={<ButtonLink href="/courses" variant="secondary" className="rounded-xl">View all courses</ButtonLink>}
         />
         <Stagger className={cn("mt-12 grid gap-5 sm:grid-cols-2", courses.length > 2 && "lg:grid-cols-3")}>

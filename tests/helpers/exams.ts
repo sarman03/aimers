@@ -8,7 +8,7 @@ const DAY = 86_400_000;
 export async function examWorld() {
   const exam = await ExamCategory.create({ name: "PAU CET", shortName: "PAU CET", slug: "pau-cet" });
   const course = await Course.create({ title: "Crash", slug: "crash", examCategory: exam._id, price: 1 });
-  const [a, b] = await Batch.create([{ course: course._id, name: "Morning", startDate: new Date(), examDate: new Date("2099-05-12T18:29:59.000Z") }, { course: course._id, name: "Evening", startDate: new Date(), examDate: new Date("2099-05-12T18:29:59.000Z") }]);
+  const [a, b] = await Batch.create([{ course: course._id, name: "Morning", startDate: new Date() }, { course: course._id, name: "Evening", startDate: new Date() }]);
   const [bio, chem] = await Subject.create([{ name: "Biology" }, { name: "Chemistry" }]);
   const [cell, genetics] = await Chapter.create([{ name: "Cell", subject: bio._id }, { name: "Genetics", subject: bio._id }]);
   const users = mongoose.connection.db!.collection("users");

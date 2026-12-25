@@ -66,7 +66,7 @@ export function AdminPlanCard({ p, today }: { p: PlanView; today: string }) {
             <ActionButton
               action={closePlanAction}
               fields={{ planId: p.id }}
-              confirmText={`Stop expecting the remaining ${formatINR(p.balance / 100)}? The student keeps access until the exam, and gets no more reminders.`}
+              confirmText={`Stop expecting the remaining ${formatINR(p.balance / 100)}? The student keeps their access, and gets no more reminders.`}
             >
               Close plan
             </ActionButton>

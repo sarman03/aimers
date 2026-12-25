@@ -6,8 +6,6 @@ const schema = new Schema(
     name: { type: String, required: true, trim: true },
     startDate: { type: Date, required: true },
     endDate: { type: Date, default: null },
-    // The end of exam day in India. Students' access ends then (see Enrolment.followsExam). Older batches and test series have none.
-    examDate: { type: Date, default: null },
     isOpenForEnrolment: { type: Boolean, default: true },
     capacity: { type: Number, default: null, min: 1 },
   },

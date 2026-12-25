@@ -146,7 +146,7 @@ export function testPublishedEmail(args: { studentName: string; testTitle: strin
   });
 }
 
-export function expiryReminderEmail(args: { studentName: string; courseTitle: string; batchName: string; validUntil: string; daysLeft: number; endsWithExam?: boolean; link: string }): Template {
+export function expiryReminderEmail(args: { studentName: string; courseTitle: string; batchName: string; validUntil: string; daysLeft: number; link: string }): Template {
   const left = args.daysLeft <= 1 ? "tomorrow" : `in ${args.daysLeft} days`;
   return renderEmail({
     subject: `Your course access ends ${left}: ${args.courseTitle}`,
@@ -155,7 +155,7 @@ export function expiryReminderEmail(args: { studentName: string; courseTitle: st
     greeting: dear(args.studentName),
     paragraphs: [
       ["Your access to ", { b: args.courseTitle }, ` (${args.batchName}) ends ${left}, on `, { b: args.validUntil }, "."],
-      `After that date live classes, study material and tests for this course are no longer available. ${args.endsWithExam ? "This is the exam date set for your batch. All the best for your exam!" : "Renew from your course page to keep going."}`,
+      "After that date live classes, study material and tests for this course are no longer available. Renew from your course page to keep going.",
     ],
     button: { href: args.link, label: "Open my course" },
   });

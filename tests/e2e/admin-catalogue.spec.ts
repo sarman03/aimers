@@ -120,7 +120,6 @@ test("create a course with a batch, publish it, then hide it", async () => {
   const addBatch = page.locator("section", { has: page.getByRole("heading", { name: "Batches", exact: true }) }).locator("form").last();
   await addBatch.getByRole("textbox", { name: "Batch name", exact: true }).fill("Morning batch");
   await addBatch.getByLabel("Start date").fill("2027-01-10");
-  await addBatch.getByLabel("Exam date").fill("2099-05-12");
   await addBatch.getByRole("button", { name: "Add batch" }).click();
   await expect(page.getByText("Batch added.")).toBeVisible();
 

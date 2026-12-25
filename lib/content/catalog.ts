@@ -22,6 +22,7 @@ function toCourseSummary(c: Lean<CourseDoc>, cat: Lean<ExamCategoryDoc>): Course
     description: c.description ?? "",
     price: c.price,
     mrp: c.mrp ?? null,
+    validityDays: c.validityDays ?? 365,
     durationText: c.durationText ?? "",
     thumbnail: c.thumbnail ?? null,
     isFree: c.isFree ?? false,

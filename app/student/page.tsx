@@ -75,7 +75,7 @@ export default async function StudentHome() {
           {expiring.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-gold-300 bg-gold-50 p-5 text-[15px] text-navy-900">
               <span><strong>{e.course.title}:</strong> {enrolmentStateLabel(e.state, e.daysLeft).toLowerCase()} ({formatDate(e.validUntil)}).</span>
-              {e.course.slug && !e.followsExam && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
+              {e.course.slug && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm">Renew access</ButtonLink>}
             </li>
           ))}
         </ul>

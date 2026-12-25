@@ -48,7 +48,7 @@ export function OfflinePaymentForm({ options, today, defaultEmail, defaultCourse
         {parts && <InstalmentFields paid={amount} max={MAX_INSTALMENTS - 1} errors={fe} />}
       </div>
       <TextArea className="sm:col-span-2" name="note" label="Internal note (optional)" rows={2} error={fe.note} />
-      <p className="text-sm text-slate-600 sm:col-span-2">Saving marks the payment as verified, unlocks the chosen courses until the exam (with instalments, for as long as they are paid on time) and emails the student a confirmation.</p>
+      <p className="text-sm text-slate-600 sm:col-span-2">Saving marks the payment as verified, unlocks the chosen courses for their full validity period (with instalments, for as long as they are paid on time) and emails the student a confirmation.</p>
       <div className="sm:col-span-2"><SubmitButton pending={pending}>Record payment</SubmitButton></div>
     </form>
   );

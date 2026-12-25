@@ -59,7 +59,6 @@ test("an admin starts instalments with a new student, then records the next one"
   await page.getByRole("button", { name: "Record payment" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: `Parts ${stamp}` })).toBeVisible();
-  await expect(page.getByText(/until 12 May 2099 \(exam date\)/)).toBeVisible();
   const plan = page.getByRole("article", { name: /^Instalments for/ });
   await expect(plan.getByText("On track")).toBeVisible();
   await expect(plan.getByText("₹7,000", { exact: true })).toBeVisible();
@@ -119,16 +118,4 @@ test("a late student is paused, and access opens again when the instalment is re
   await expect(student.getByRole("article", { name: "Payment receipt" }).getByText("Still to pay")).toBeVisible();
   await fits(student, "student-receipt");
   await student.close();
-});
-
-test("a course batch shows its exam date to admins, and the website says access lasts until the exam", async ({ browser }) => {
-  const admin = await login(browser, "fees-admin@example.com", "/admin/courses");
-  await admin.getByRole("link", { name: /PAU CET & BSET Course 2027/ }).first().click();
-  await admin.getByText("Fateh Batch 2027").first().click();
-  await expect(admin.getByLabel("Exam date").first()).toHaveValue("2099-05-12");
-  await fits(admin, "admin-exam-date");
-  await admin.goto("/courses/pau-cet-complete-course-2027");
-  await expect(admin.getByText("Access until your exam.")).toBeVisible();
-  await fits(admin, "website-course");
-  await admin.close();
 });

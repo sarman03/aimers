@@ -67,8 +67,6 @@ export async function syncPlanAccess(planId: Types.ObjectId | string, now = new 
 
 export type PlanView = {
   id: string; studentId: string; courses: string; batches: string; batchIds: string[]; status: string; total: number;
-  /** The earliest exam of its batches; every instalment is due before it. */
-  examDate: string | null;
   paid: number; balance: number; stage: PlanStage;
   /** How many payments have been made. */
   paidCount: number;
@@ -85,19 +83,17 @@ export async function listPlans(filter: { student?: string; status?: "active"; _
   const [paid, courses, batches] = await Promise.all([
     paidByPlan(plans.map((p) => p._id)),
     Course.find({ _id: { $in: all.map((x) => x.course) } }, { title: 1 }).lean(),
-    Batch.find({ _id: { $in: all.map((x) => x.batch) } }, { name: 1, examDate: 1 }).lean(),
+    Batch.find({ _id: { $in: all.map((x) => x.batch) } }, { name: 1 }).lean(),
   ]);
   const title = new Map(courses.map((c) => [c._id.toString(), c.title]));
   const batch = new Map(batches.map((b) => [b._id.toString(), b]));
   return plans.map((p) => {
     const g = planProgress(p, paid.get(p._id.toString())?.paid ?? 0, now);
-    const exams = p.unlocks.map((x) => batch.get(x.batch.toString())?.examDate).filter((d) => !!d).sort((a, b) => a.getTime() - b.getTime());
     return {
       id: p._id.toString(), studentId: p.student.toString(), status: p.status ?? "active", total: p.total,
       courses: p.unlocks.map((x) => title.get(x.course.toString()) ?? "Course removed").join(" + "),
       batches: [...new Set(p.unlocks.map((x) => batch.get(x.batch.toString())?.name ?? "Batch removed"))].join(" + "),
       batchIds: p.unlocks.map((x) => x.batch.toString()),
-      examDate: exams[0]?.toISOString() ?? null,
       paidCount: paid.get(p._id.toString())?.count ?? 0,
       paid: g.paid, balance: g.balance, stage: g.stage,
       parts: g.parts.map((x) => ({ ...x, dueOn: x.dueOn.toISOString() })),

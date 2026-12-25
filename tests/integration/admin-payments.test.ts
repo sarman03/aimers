@@ -15,13 +15,12 @@ beforeAll(startTestDB);
 afterAll(stopTestDB);
 beforeEach(clearTestDB);
 
-const EXAM = new Date("2099-05-12T18:29:59.000Z");
 const actor = { id: new mongoose.Types.ObjectId().toString(), role: "admin" as const };
 
 async function setup() {
   const cat = await ExamCategory.create({ name: "PAU CET", shortName: "PAU CET", slug: "pau-cet" });
-  const course = await Course.create({ title: "Crash", slug: "crash", examCategory: cat._id, price: 5000 });
-  const batch = await Batch.create({ course: course._id, name: "Morning", startDate: new Date(), examDate: EXAM });
+  const course = await Course.create({ title: "Crash", slug: "crash", examCategory: cat._id, price: 5000, validityDays: 30 });
+  const batch = await Batch.create({ course: course._id, name: "Morning", startDate: new Date() });
   return { batchId: batch._id.toString() };
 }
 
@@ -48,15 +47,14 @@ describe("admin payments", () => {
 
     const again = await recordOfflinePayment(input(batchId, { studentName: "" }), actor);
     expect(again).toMatchObject({ createdStudent: false, extended: true, studentId: r.studentId });
-    expect(await Enrolment.find().lean()).toMatchObject([{ validUntil: EXAM, followsExam: true }]); // a second payment adds no time
   });
 
   it("unlocks several courses with one payment and one receipt, and closes the student's requests", async () => {
     const { batchId } = await setup();
     const cat = await ExamCategory.findOne().lean();
-    const second = await Course.create({ title: "Nursing", slug: "nursing", examCategory: cat!._id, price: 1 });
-    const b2 = await Batch.create({ course: second._id, name: "Fateh", startDate: new Date(), examDate: new Date("2099-06-20T18:29:59.000Z") });
-    const other = await Batch.create({ course: second._id, name: "Evening", startDate: new Date(Date.now() + 1000), examDate: EXAM });
+    const second = await Course.create({ title: "Nursing", slug: "nursing", examCategory: cat!._id, price: 1, validityDays: 60 });
+    const b2 = await Batch.create({ course: second._id, name: "Fateh", startDate: new Date() });
+    const other = await Batch.create({ course: second._id, name: "Evening", startDate: new Date(Date.now() + 1000) });
     expect((await accessOptions()).filter((o) => o.inAll).map((o) => o.batchId).sort()).toEqual([batchId, b2._id.toString()].sort());
 
     const sid = (await mongoose.connection.db!.collection("users").insertOne({ email: "new@student.com", name: "Navdeep", role: "student" })).insertedId.toString();
@@ -69,12 +67,12 @@ describe("admin payments", () => {
     expect(await countNewRequests()).toBe(0);
     expect((await getReceipt(r.paymentId))!.course).toBe("Crash + Nursing");
     expect((await DevEmail.findOne({ to: "new@student.com" }).lean())!.subject).toBe("You're enrolled: Crash + Nursing");
-    const ends = (await Enrolment.find().sort({ validUntil: 1 }).lean()).map((e) => e.validUntil.toISOString().slice(0, 10));
-    expect(ends).toEqual(["2099-05-12", "2099-06-20"]);
+    const ends = (await Enrolment.find().sort({ validUntil: 1 }).lean()).map((e) => Math.round((e.validUntil.getTime() - Date.now()) / 86_400_000));
+    expect(ends).toEqual([30, 60]);
 
     // Running activation again must not extend either course.
     await activateEnrolment(r.paymentId);
-    expect((await Enrolment.find().sort({ validUntil: 1 }).lean()).map((e) => e.validUntil.toISOString().slice(0, 10))).toEqual(ends);
+    expect((await Enrolment.find().sort({ validUntil: 1 }).lean()).map((e) => Math.round((e.validUntil.getTime() - Date.now()) / 86_400_000))).toEqual([30, 60]);
 
     // Moving the second course changes only its own entry; refunding one removes both.
     const e2 = await Enrolment.findOne({ batch: b2._id }).lean();
@@ -89,12 +87,9 @@ describe("admin payments", () => {
   it("refuses two batches of one course and batches that no longer exist", async () => {
     const { batchId } = await setup();
     const b = await Batch.findById(batchId).lean();
-    const twin = await Batch.create({ course: b!.course, name: "Evening", startDate: new Date(), examDate: EXAM });
+    const twin = await Batch.create({ course: b!.course, name: "Evening", startDate: new Date() });
     await expect(recordOfflinePayment(input(batchId, { batchIds: [batchId, twin._id.toString()] }), actor)).rejects.toThrow(/only one batch/);
     await expect(recordOfflinePayment(input(batchId, { batchIds: ["a".repeat(24)] }), actor)).rejects.toThrow(/no longer exists/);
-    await Batch.updateOne({ _id: batchId }, { $set: { examDate: null } });
-    await expect(recordOfflinePayment(input(batchId), actor)).rejects.toThrow(/no exam date yet/);
-    expect(await mongoose.connection.db!.collection("users").countDocuments()).toBe(0); // no account made for a refused payment
     expect(await Payment.countDocuments()).toBe(0);
   });
 

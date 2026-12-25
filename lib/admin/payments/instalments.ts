@@ -3,7 +3,7 @@ import { z } from "zod";
 import { todayInIndia } from "@/lib/auth/age";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { InstalmentPlan, Payment } from "@/lib/db/models";
+import { Enrolment, InstalmentPlan, Payment } from "@/lib/db/models";
 import { withdrawEmails } from "@/lib/email/queue";
 import { formatDate, formatINR } from "@/lib/format";
 import { sendInstalmentConfirmation } from "@/lib/payments/instalment-emails";
@@ -52,13 +52,13 @@ export const scheduleValues = (fd: FormData) => ({
   parts: collectRows(fd, "due", ["amount", "date"], MAX_INSTALMENTS, (r) => !r.amount && !r.date),
 });
 
-/** The schedule must add up with what is already paid, and finish before the exam. Returns it ready to store. */
-export function checkSchedule(input: ScheduleInput, paid: number, examDate: Date | null) {
+/** The schedule must add up with what is already paid, and finish before access ends. Returns it ready to store. */
+export function checkSchedule(input: ScheduleInput, paid: number, accessEnds: Date | null) {
   const total = input.total * 100;
   const sum = paid + input.parts.reduce((n, p) => n + p.amount * 100, 0);
   if (sum !== total) throw new FieldError("parts", `The payments add up to ${rupees(sum)}, but the total fee is ${rupees(total)}`);
   const last = input.parts[input.parts.length - 1].date;
-  if (examDate && last >= toDateInput(examDate)) throw new FieldError("parts", `The last instalment must be due before the exam on ${formatDate(examDate.toISOString())}`);
+  if (accessEnds && last >= toDateInput(accessEnds)) throw new FieldError("parts", `The last instalment must be due before access ends on ${formatDate(accessEnds.toISOString())}`);
   return { total, parts: input.parts.map((p) => ({ amount: p.amount * 100, dueOn: endOfIstDay(p.date) })) };
 }
 
@@ -111,14 +111,16 @@ export async function updateSchedule(id: string, input: ScheduleInput, actor: Ac
   const [view] = await listPlans({ _id: id });
   const room = Math.max(1, MAX_INSTALMENTS - view.paidCount);
   if (input.parts.length > room) throw new FieldError("parts", `${view.paidCount} already paid, so at most ${room} more (${MAX_INSTALMENTS} instalments in all)`);
-  const next = checkSchedule(input, view.paid, view.examDate ? new Date(view.examDate) : null);
+  // Access already over (or for life) sets no limit.
+  const first = await Enrolment.findOne({ plan: plan._id, validUntil: { $gt: new Date() } }, { validUntil: 1 }).sort({ validUntil: 1 }).lean();
+  const next = checkSchedule(input, view.paid, first?.validUntil ?? null);
   await InstalmentPlan.updateOne({ _id: plan._id, status: "active" }, { $set: next });
   await syncPlanAccess(plan._id);
   await withdrawEmails(`plan:${plan._id}`, "Schedule changed");
   await audit(actor, "schedule_changed", id, { student: plan.student.toString(), from: { total: plan.total, parts: plan.parts }, to: next });
 }
 
-/** Stops expecting the rest. The student keeps access until the exam. */
+/** Stops expecting the rest. The student keeps their access. */
 export async function closePlan(id: string, actor: Actor): Promise<void> {
   const plan = await openPlan(id);
   const { balance } = await progressOf(plan);

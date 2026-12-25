@@ -14,7 +14,6 @@ export type MyEnrolment = {
   daysLeft: number;
   validFrom: string;
   validUntil: string;
-  followsExam: boolean;
 };
 export type PaymentRow = {
   id: string;
@@ -59,7 +58,7 @@ async function lookups(courseIds: Types.ObjectId[], batchIds: Types.ObjectId[]) 
 }
 
 function toEnrolment(
-  e: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; status: string; validFrom: Date; validUntil: Date; followsExam?: boolean | null }>,
+  e: Lean<{ course: Types.ObjectId; batch: Types.ObjectId; status: string; validFrom: Date; validUntil: Date }>,
   maps: Awaited<ReturnType<typeof lookups>>,
 ): MyEnrolment {
   const c = maps.course.get(e.course.toString());
@@ -71,7 +70,6 @@ function toEnrolment(
     ...enrolmentState(e),
     validFrom: e.validFrom.toISOString(),
     validUntil: e.validUntil.toISOString(),
-    followsExam: !!e.followsExam,
   };
 }
 

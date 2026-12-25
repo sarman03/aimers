@@ -164,7 +164,7 @@ async function seedLateFees() {
     student: user!._id, course: course._id, batch: batch._id, amount: 400_000, method: "upi_offline", status: "paid", paidAt: day(-40), receiptNo: "AIM-2026-90001",
     plan: plan._id, instalment: { number: 1, paid: 400_000, total: 1_100_000 },
   });
-  await Enrolment.create({ student: user!._id, course: course._id, batch: batch._id, status: "paused", source: "offline", validFrom: day(-40), validUntil: day(200), followsExam: true, payment: p._id, plan: plan._id });
+  await Enrolment.create({ student: user!._id, course: course._id, batch: batch._id, status: "paused", source: "offline", validFrom: day(-40), validUntil: day(200), payment: p._id, plan: plan._id });
 }
 
 /** Same password as tests/e2e/helpers/login.ts. */
@@ -227,7 +227,6 @@ async function main() {
   await seedLogin({ email: "fees-admin@example.com", name: "Farah Admin", role: "admin" }); // used only by instalments.spec.ts
   await seedLogin({ email: "fees-student@example.com", name: "Falak Student", role: "student" }); // used only by instalments.spec.ts
   await seedLateFees();
-  await Batch.updateMany({ examDate: null }, { $set: { examDate: new Date("2099-05-12T18:29:59.000Z") } });
   await addFreeVideos();
   await disconnectDB();
 

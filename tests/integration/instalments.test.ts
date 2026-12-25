@@ -17,8 +17,8 @@ afterAll(stopTestDB);
 beforeEach(clearTestDB);
 
 const DAY = 86_400_000;
-const EXAM = new Date("2099-05-12T18:29:59.000Z");
 const actor = { id: new mongoose.Types.ObjectId().toString(), role: "admin" as const };
+const yearLeft = async (batch: string) => Math.round(((await Enrolment.findOne({ batch }).lean())!.validUntil.getTime() - Date.now()) / DAY);
 const inDays = (n: number) => toDateInput(new Date(Date.now() + n * DAY));
 const schedule = (planTotal: number, parts: [number, string][]) => scheduleSchema.parse({ planTotal: String(planTotal), parts: parts.map(([amount, date]) => ({ amount: String(amount), date })) });
 const problem = (planTotal: string, parts: Record<string, string>[]) => scheduleSchema.safeParse({ planTotal, parts }).error?.flatten().fieldErrors;
@@ -31,8 +31,8 @@ async function world() {
   ]);
   const start = new Date();
   const [a, b, evening, s] = await Batch.create([
-    { course: cet._id, name: "Fateh", startDate: start, examDate: EXAM }, { course: ppmet._id, name: "Fateh", startDate: start, examDate: new Date("2099-06-20T18:29:59.000Z") },
-    { course: cet._id, name: "Evening", startDate: start, examDate: new Date("2099-07-01T18:29:59.000Z") }, { course: series._id, name: "Series", startDate: start },
+    { course: cet._id, name: "Fateh", startDate: start }, { course: ppmet._id, name: "Fateh", startDate: start },
+    { course: cet._id, name: "Evening", startDate: start }, { course: series._id, name: "Series", startDate: start },
   ]);
   const input = (over: Record<string, unknown> = {}) =>
     offlinePaymentSchema.parse({ studentEmail: "sia@x.com", studentName: "Sia", batchIds: [a._id.toString(), b._id.toString()], amount: "4000", method: "upi_offline", paidOn: todayInIndia(), ...over });
@@ -81,20 +81,21 @@ describe("the schedule", () => {
 });
 
 describe("starting a plan", () => {
-  it("opens every chosen course until its exam, and says what comes next", async () => {
+  it("opens every chosen course for its full year, and says what comes next", async () => {
     const w = await started();
-    expect(await Enrolment.find().sort({ validUntil: 1 }).lean()).toMatchObject([{ status: "active", validUntil: EXAM, followsExam: true }, { status: "active", followsExam: true }]);
+    expect(await Enrolment.find().sort({ validUntil: 1 }).lean()).toMatchObject([{ status: "active" }, { status: "active" }]);
+    expect(await yearLeft(w.a)).toBe(365);
     expect(await w.view()).toMatchObject({ total: 1_100_000, paid: 400_000, balance: 700_000, stage: "on_track", paidCount: 1, courses: "CET + PPMET", next: { left: 300_000 } });
     const mail = (await DevEmail.findOne({ to: "sia@x.com" }).lean())!;
     expect(mail.text).toContain("Still to pay: ₹7,000");
     expect(mail.text).toContain("Next instalment: ₹3,000, due");
   });
 
-  it("refuses a wrong total, a due date on or after the first exam, a test series and a second plan, saving nothing", async () => {
+  it("refuses a wrong total, a due date after access ends, a test series and a second plan, saving nothing", async () => {
     const w = await world();
     const none = async () => expect([await Payment.countDocuments(), await InstalmentPlan.countDocuments(), await Enrolment.countDocuments()]).toEqual([0, 0, 0]);
     await expect(recordOfflinePayment(w.input(), actor, schedule(12_000, [[3000, inDays(30)]]))).rejects.toThrow("The payments add up to ₹7,000, but the total fee is ₹12,000");
-    await expect(recordOfflinePayment(w.input(), actor, schedule(7000, [[3000, "2099-05-12"]]))).rejects.toThrow(/before the exam on 12 May 2099/);
+    await expect(recordOfflinePayment(w.input(), actor, schedule(7000, [[3000, inDays(366)]]))).rejects.toThrow(/before access ends on/);
     await expect(recordOfflinePayment(w.input({ batchIds: [w.a, w.series] }), actor, schedule(7000, [[3000, inDays(30)]]))).rejects.toThrow(/Only courses can be paid in instalments/);
     await none();
     await recordOfflinePayment(w.input(), actor, schedule(7000, [[3000, inDays(30)]]));
@@ -112,7 +113,7 @@ describe("paying the rest", () => {
     expect(await w.pay(6000)).toEqual({ balance: 0, stage: "paid" });
     expect((await InstalmentPlan.findOne().lean())!.status).toBe("completed");
     await expect(w.pay(1)).rejects.toThrow(/Nothing more is due/);
-    expect((await Enrolment.findOne({ batch: w.a }).lean())!.validUntil).toEqual(EXAM);
+    expect(await yearLeft(w.a)).toBe(365); // three payments, still one year
 
     const payments = await Payment.find().sort({ createdAt: 1 }).lean();
     expect(new Set(payments.map((p) => p.receiptNo)).size).toBe(3);
@@ -160,6 +161,7 @@ describe("what an admin can change", () => {
     await expect(grantAccess({ studentId: w.studentId, batchIds: [w.a] }, actor)).rejects.toThrow(/in instalments/);
 
     await expect(updateSchedule(w.planId, schedule(11_000, [[3000, inDays(20)]]), actor)).rejects.toThrow(/add up to ₹7,000/);
+    await expect(updateSchedule(w.planId, schedule(11_000, [[7000, inDays(366)]]), actor)).rejects.toThrow(/before access ends on/);
     await updateSchedule(w.planId, schedule(11_500, [[3500, inDays(20)], [4000, inDays(50)]]), actor);
     expect(await w.view()).toMatchObject({ total: 1_150_000, balance: 750_000, stage: "on_track", next: { left: 350_000 } });
     expect(await hasActiveEnrolment(w.studentId, w.a)).toBe(true);

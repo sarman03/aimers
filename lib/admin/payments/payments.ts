@@ -9,7 +9,7 @@ import { activateEnrolment } from "@/lib/payments/enrolment";
 import { markRequestsActivated } from "@/lib/enrolments/requests";
 import { METHOD_LABELS, unlockLabels, unlocksOf } from "@/lib/payments/student";
 import type { Actor } from "../actor";
-import { defaultAccess, resolveBatches } from "../catalog/access";
+import { resolveBatches } from "../catalog/access";
 import { FieldError, NotFoundError } from "../errors";
 import { objectId, optionalText } from "../form-data";
 import { paymentFields } from "./fields";
@@ -29,7 +29,7 @@ export const offlinePaymentSchema = z.object({
 });
 export type OfflinePaymentInput = z.infer<typeof offlinePaymentSchema>;
 
-/** With a schedule, this is the first instalment of a fee paid in parts: access opens now, until the exam. */
+/** With a schedule, this is the first instalment of a fee paid in parts: access opens now, for the full period. */
 export async function recordOfflinePayment(
   input: OfflinePaymentInput,
   actor: Actor,
@@ -37,10 +37,10 @@ export async function recordOfflinePayment(
 ): Promise<{ paymentId: string; studentId: string; createdStudent: boolean; extended: boolean }> {
   await connectDB();
   const [batch, ...others] = await resolveBatches(input.batchIds);
-  const ends = [...(await defaultAccess([batch, ...others], "batchIds")).values()]; // refuses a batch with no exam date, or one whose exam is over
-  if (schedule && ends.some((e) => !e.followsExam)) throw new FieldError("batchIds", "Only courses can be paid in instalments. Untick the test series");
-  const firstExam = new Date(Math.min(...ends.map((e) => e.validUntil.getTime())));
-  const plan = schedule && checkSchedule(schedule, input.amount * 100, firstExam);
+  const courses = schedule ? await Course.find({ _id: { $in: [batch, ...others].map((b) => b.course) } }, { kind: 1, validityDays: 1 }).lean() : [];
+  if (courses.some((c) => c.kind === "test_series")) throw new FieldError("batchIds", "Only courses can be paid in instalments. Untick the test series");
+  const accessEnds = new Date(Date.now() + Math.min(...courses.map((c) => c.validityDays ?? 365)) * 86_400_000);
+  const plan = schedule && checkSchedule(schedule, input.amount * 100, accessEnds);
   const student = await findOrCreateStudent({ email: input.studentEmail, name: input.studentName }, actor);
   await assertNoOpenPlan(student.id, input.batchIds);
   const wasActive = await Enrolment.exists({ student: student.id, batch: { $in: [batch, ...others].map((b) => b._id) }, status: "active", validUntil: { $gt: new Date() } });

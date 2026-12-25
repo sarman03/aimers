@@ -12,8 +12,6 @@ const schema = new Schema(
     status: { type: String, enum: ENROLMENT_STATUSES, default: "active" },
     validFrom: { type: Date, required: true },
     validUntil: { type: Date, required: true },
-    // Access ends with the batch's exam: validUntil is a copy of batch.examDate and moves when an admin changes it.
-    followsExam: { type: Boolean, default: false },
     source: { type: String, enum: ENROLMENT_SOURCES, required: true },
     payment: { type: Schema.Types.ObjectId, default: null },
     plan: { type: Schema.Types.ObjectId, ref: "InstalmentPlan", default: null }, // the fee is being paid in parts

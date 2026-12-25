@@ -13,14 +13,13 @@ import { formatDate } from "@/lib/format";
 function BatchForm({ courseId, batch }: { courseId: string; batch?: BatchRow }) {
   const { state, pending, fe, formProps } = useAdminAction(saveBatch, { resetOnSuccess: !batch });
   return (
-    <form {...formProps} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <div className="sm:col-span-2 lg:col-span-3"><FormAlert state={state} /></div>
+    <form {...formProps} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="sm:col-span-2 lg:col-span-4"><FormAlert state={state} /></div>
       <input type="hidden" name="courseId" value={courseId} />
       {batch && <input type="hidden" name="id" value={batch.id} />}
       <TextField name="name" label="Batch name" defaultValue={batch?.name} required error={fe.name} />
       <DateField name="startDate" label="Start date" defaultValue={batch?.startDate} required error={fe.startDate} />
       <DateField name="endDate" label="End date (optional)" defaultValue={batch?.endDate} error={fe.endDate} />
-      <DateField name="examDate" label="Exam date" defaultValue={batch?.examDate} required error={fe.examDate} hint="Students keep access until the end of this day. If the batch prepares for two exams, use the later one. You can change it later." />
       <NumberField name="capacity" label="Seats (optional)" defaultValue={batch?.capacity} min={1} error={fe.capacity} />
       <CheckboxField name="isOpenForEnrolment" label="Open for enrolment" defaultChecked={batch?.isOpenForEnrolment ?? true} />
       <div className="flex items-center sm:col-span-2 lg:col-span-3 lg:justify-end">
@@ -41,8 +40,7 @@ export function BatchManager({ courseId, batches }: { courseId: string; batches:
             <details>
               <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-3 px-4 py-3">
                 <span className="font-semibold">{b.name}</span>
-                <span className="text-sm text-slate-600">from {formatDate(b.startDate)}{b.endDate ? ` to ${formatDate(b.endDate)}` : ""}{b.examDate ? ` · exam ${formatDate(b.examDate)}` : ""}</span>
-                {!b.examDate && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">Add the exam date</span>}
+                <span className="text-sm text-slate-600">from {formatDate(b.startDate)}{b.endDate ? ` to ${formatDate(b.endDate)}` : ""}</span>
                 <StatusPill on={b.isOpenForEnrolment} onLabel="Open" offLabel="Closed" />
               </summary>
               <div className="border-t border-navy-50 p-4">

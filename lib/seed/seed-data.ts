@@ -115,7 +115,7 @@ export const SEED_FAQS = [
   { category: "Admissions", order: 2, question: "How do I pay the course fee?",
     answer: "Our team sends you a payment QR on WhatsApp. Once we verify your payment, we activate your course and email you a receipt." },
   { category: "Courses", order: 3, question: "How long can I access my course?",
-    answer: "You can use your course until the end of the exam day set for your batch. If the exam is postponed, we move the date." },
+    answer: "Courses are valid for one year from the date of activation unless a different validity is mentioned on the course page." },
   { category: "Classes", order: 4, question: "How are live classes conducted?",
     answer: "Live classes are held on Google Meet. Enrolled students see the class schedule and a Join button on their dashboard shortly before each class starts." },
   { category: "Tests", order: 5, question: "How do online tests work?",

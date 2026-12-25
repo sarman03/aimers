@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("course detail shows validity, batch and syllabus, never a price, and Enrol asks for an account first", async ({ page }) => {
   await page.goto("/courses/pau-cet-complete-course-2027");
   expect(await page.content()).not.toMatch(/₹|9,999|"price"/);
-  await expect(page.getByText("Access until your exam.")).toBeVisible();
+  await expect(page.getByText("1 year access from the date of activation.")).toBeVisible();
   await expect(page.getByText("10 months")).toHaveCount(0);
   await expect(page.getByText("Fateh Batch 2027").first()).toBeVisible();
   await expect(page.getByRole("heading", { level: 2, name: "Syllabus" })).toBeVisible();

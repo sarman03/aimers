@@ -24,6 +24,7 @@ export const courseSchema = z
     isFree: checkbox,
     price: intField("Price", 0, 1_000_000, 0),
     mrp: optionalInt("MRP", 0, 1_000_000),
+    validityDays: intField("Validity", 1, 3650, 365),
     durationText: optionalText(80),
     order: intField("Order", 0, 9999, 0),
     isPublished: checkbox,
@@ -47,7 +48,7 @@ export type CourseInput = z.infer<typeof courseSchema>;
 export type CourseRow = {
   id: string; title: string; slug: string; examCategoryId: string; examCategoryName: string; description: string;
   highlights: string[]; syllabus: SubjectTopics[]; subjectIds: string[]; facultyIds: string[]; thumbnail: string | null;
-  price: number; mrp: number | null; durationText: string; order: number; isPublished: boolean; isFree: boolean; batchCount: number;
+  price: number; mrp: number | null; validityDays: number; durationText: string; order: number; isPublished: boolean; isFree: boolean; batchCount: number;
 };
 
 const DUPLICATE = "Another course already uses this slug";
@@ -85,6 +86,7 @@ export async function listCoursesAdmin(): Promise<CourseRow[]> {
     thumbnail: c.thumbnail ?? null,
     price: c.price,
     mrp: c.mrp ?? null,
+    validityDays: c.validityDays ?? 365,
     durationText: c.durationText ?? "",
     order: c.order ?? 0,
     isPublished: c.isPublished ?? true,

@@ -7,6 +7,8 @@ import { ExamIcon } from "@/components/features/public/exam-icon";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ButtonLink } from "@/components/ui/button";
 import { CourseCard } from "@/components/features/public/course-card";
+import { TestSeriesCard } from "@/components/features/public/test-series-card";
+import { listTestSeries } from "@/lib/content/test-series";
 import { getExamCategory, listCourses, listExamCategories } from "@/lib/content/catalog";
 import { listFreeVideos } from "@/lib/content/resources";
 import { VideoCard } from "@/components/features/videos/video-card";
@@ -34,7 +36,7 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
   const { slug } = await params;
   const cat = slug === PLACEHOLDER ? null : await getExamCategory(slug);
   if (!cat) notFound();
-  const [courses, videos] = await Promise.all([listCourses({ categorySlug: cat.slug }), listFreeVideos({ examSlug: cat.slug })]);
+  const [courses, series, videos] = await Promise.all([listCourses({ categorySlug: cat.slug }), listTestSeries({ categorySlug: cat.slug }), listFreeVideos({ examSlug: cat.slug })]);
 
   return (
     <>
@@ -62,6 +64,14 @@ export default async function ExamCategoryPage({ params }: PageProps<"/exams/[sl
           <Stagger className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {courses.map((c) => <StaggerItem key={c.id} className="h-full"><CourseCard course={c} /></StaggerItem>)}
           </Stagger>
+        )}
+        {series.length > 0 && (
+          <section className="mt-16">
+            <SectionTitle title="Only want the tests?" description={`Take the ${cat.shortName} test series on its own, without the classes.`} />
+            <Stagger className="mt-8 grid gap-5 md:grid-cols-2">
+              {series.map((s) => <StaggerItem key={s.id} className="h-full"><TestSeriesCard s={s} /></StaggerItem>)}
+            </Stagger>
+          </section>
         )}
       </Container>
       {videos.length > 0 && (

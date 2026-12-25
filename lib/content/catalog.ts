@@ -1,5 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { Types } from "mongoose";
+import { NOT_SERIES } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, ExamCategory, Faculty, Subject, type CourseDoc, type ExamCategoryDoc, type FacultyDoc } from "@/lib/db/models";
 import { CACHE_TAGS } from "./cache-tags";
@@ -58,7 +59,7 @@ export async function listCourses(opts: { categorySlug?: string } = {}): Promise
   if (scoped.length === 0) return [];
   const byId = new Map(scoped.map((c) => [c._id.toString(), c]));
   const categoryRank = new Map(scoped.map((c, i) => [c._id.toString(), i]));
-  const courses = await Course.find({ isPublished: true, examCategory: { $in: scoped.map((c) => c._id) } })
+  const courses = await Course.find({ isPublished: true, ...NOT_SERIES, examCategory: { $in: scoped.map((c) => c._id) } })
     .sort({ order: 1, title: 1 })
     .lean<Lean<CourseDoc>[]>();
   // Group by exam category order (PAU CET first), keeping each category's own course order.
@@ -71,7 +72,7 @@ export async function getCourse(slug: string): Promise<CourseDetail | null> {
   cacheLife("hours");
   cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.people);
   await connectDB();
-  const c = await Course.findOne({ slug, isPublished: true }).lean<Lean<CourseDoc>>();
+  const c = await Course.findOne({ slug, isPublished: true, ...NOT_SERIES }).lean<Lean<CourseDoc>>();
   if (!c) return null;
   const cat = await ExamCategory.findOne({ _id: c.examCategory, isPublished: true }).lean<Lean<ExamCategoryDoc>>();
   if (!cat) return null;

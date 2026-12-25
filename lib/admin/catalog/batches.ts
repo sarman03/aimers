@@ -5,6 +5,7 @@ import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
 import type { Actor } from "../actor";
 import { istDate, toDateInput } from "../dates";
 import { AdminRuleError, NotFoundError } from "../errors";
+import { NOT_SERIES } from "./series-batches";
 import { checkbox, optionalInt, requiredText } from "../form-data";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
@@ -48,7 +49,7 @@ export async function listBatchesAdmin(courseId: string): Promise<BatchRow[]> {
 
 export async function createBatch(courseId: string, input: BatchInput, actor: Actor): Promise<string> {
   await connectDB();
-  if (!(await Course.exists({ _id: courseId }))) throw new NotFoundError("This course");
+  if (!(await Course.exists({ _id: courseId, ...NOT_SERIES }))) throw new NotFoundError("This course");
   const doc = await Batch.create({ course: courseId, ...toDoc(input) });
   await audit(actor, "created", doc._id.toString(), { course: courseId, name: input.name });
   return doc._id.toString();
@@ -90,7 +91,10 @@ export async function deleteBatch(id: string, actor: Actor): Promise<void> {
 /** Every batch with its course, for pickers such as announcement audiences. */
 export async function batchOptions(): Promise<{ value: string; label: string }[]> {
   await connectDB();
-  const [batches, courses] = await Promise.all([Batch.find().sort({ startDate: -1 }).lean(), Course.find({}, { title: 1 }).lean()]);
-  const title = new Map(courses.map((c) => [c._id.toString(), c.title]));
-  return batches.map((b) => ({ value: b._id.toString(), label: `${title.get(b.course.toString()) ?? "Course"}: ${b.name}` }));
+  const [batches, courses] = await Promise.all([Batch.find().sort({ startDate: -1 }).lean(), Course.find({}, { title: 1, kind: 1 }).lean()]);
+  const byId = new Map(courses.map((c) => [c._id.toString(), c]));
+  return batches.map((b) => {
+    const c = byId.get(b.course.toString());
+    return { value: b._id.toString(), label: c?.kind === "test_series" ? c.title : `${c?.title ?? "Course"}: ${b.name}` };
+  });
 }

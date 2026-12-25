@@ -77,9 +77,10 @@ test("login and register name the course the visitor chose, and only a real one"
 
 test("sign-up offers the courses as a list, starting on the one the visitor chose", async ({ page }) => {
   await page.goto("/register");
-  const course = page.getByLabel("Course you are interested in");
+  const course = page.getByLabel("Course or test series you are interested in");
   await expect(course).toHaveValue("");
-  await expect(course.getByRole("option")).toContainText(["Not sure yet", "PAU CET & BSET Course 2027", "PPMET & Nursing Course 2027"]);
+  // One by one: a test series that another spec publishes is offered here too.
+  for (const name of ["Not sure yet", "PAU CET & BSET Course 2027", "PPMET & Nursing Course 2027"]) await expect(course.getByRole("option", { name })).toHaveCount(1);
   await page.goto(`/register?next=${encodeURIComponent("/student/enrol/ppmet-complete-course-2027")}`);
   await expect(course).toHaveValue("PPMET & Nursing Course 2027");
 });

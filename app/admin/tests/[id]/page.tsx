@@ -8,5 +8,5 @@ const ACTIONS = {
 };
 
 export default function Page({ params, searchParams }: PageProps<"/admin/tests/[id]">) {
-  return <TestPage role="admin" base="/admin/tests" actions={ACTIONS} params={params} searchParams={searchParams} />;
+  return <TestPage role="admin" area="course" actions={ACTIONS} params={params} searchParams={searchParams} />;
 }

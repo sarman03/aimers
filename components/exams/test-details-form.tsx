@@ -6,13 +6,15 @@ import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import type { StaffTestDetail } from "@/lib/exams/builder";
+import { AREA_TEXT, type TestArea } from "@/lib/exams/area";
 import { ANSWER_POLICY_LABELS, TEST_TYPE_LABELS } from "@/lib/exams/labels";
 
 const TYPES = Object.entries(TEST_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 const POLICIES = Object.entries(ANSWER_POLICY_LABELS).map(([value, label]) => ({ value, label }));
 
-export function TestDetailsForm({ action, id, initial, batchOptions, locked }: {
+export function TestDetailsForm({ action, area, id, initial, batchOptions, locked }: {
   action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
+  area: TestArea;
   id?: string;
   initial?: StaffTestDetail["form"];
   batchOptions: { value: string; label: string }[];
@@ -24,15 +26,16 @@ export function TestDetailsForm({ action, id, initial, batchOptions, locked }: {
     <form {...formProps} className="grid max-w-3xl gap-5 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
       <FormAlert state={state} />
       {id && <input type="hidden" name="id" value={id} />}
-      <TextField name="title" label="Title" defaultValue={initial?.title} required error={fe.title} placeholder="Cell biology – chapter test" />
+      <input type="hidden" name="area" value={area} />
+      <TextField name="title" label="Title" defaultValue={initial?.title} required error={fe.title} placeholder={area === "series" ? "PPMET full-length test 1" : "Cell biology – chapter test"} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField name="type" label="Type" options={TYPES} defaultValue={initial?.type ?? "chapter"} required error={fe.type} />
+        <SelectField name="type" label="Type" options={TYPES} defaultValue={initial?.type ?? (area === "series" ? "mock" : "chapter")} required error={fe.type} />
         <NumberField name="durationMin" label="Duration (minutes)" defaultValue={initial?.durationMin ?? 60} min={5} max={300} required error={fe.durationMin} hint={locked ? "Fixed: students have taken this test." : "5 to 300 minutes."} />
         <NumberField name="maxAttempts" label="Attempts allowed" defaultValue={initial?.maxAttempts ?? 1} min={1} max={20} required error={fe.maxAttempts} />
         <NumberField name="passingPercent" label="Pass mark (%)" defaultValue={initial?.passingPercent ?? null} min={0} max={100} error={fe.passingPercent} hint="Optional. Leave blank for no pass or fail." />
       </div>
 
-      <CheckboxGroup name="batches" legend="Batches" options={batchOptions} defaultValues={initial?.batches} error={fe.batches} />
+      <CheckboxGroup name="batches" legend={AREA_TEXT[area].chooseLegend} options={batchOptions} defaultValues={initial?.batches} error={fe.batches} />
       <CheckboxField name="isFree" label="Free test: any signed-in student can take it" defaultChecked={initial?.isFree} />
 
       <fieldset className="grid gap-5 sm:grid-cols-2">

@@ -1,4 +1,6 @@
 import mongoose, { type Types } from "mongoose";
+import { testBatchIds } from "@/lib/exams/access";
+import { areaOf, type TestArea } from "@/lib/exams/area";
 import { batchLabels } from "@/lib/admin/classes/classes";
 import type { Role } from "@/lib/auth/roles";
 import { facultyIdFor } from "@/lib/classes/access";
@@ -23,7 +25,7 @@ export type CalendarClass = ClassView & {
   series: SeriesInfo | null;
 };
 export type CalendarTest = {
-  kind: "test"; id: string; title: string; typeLabel: string; status: TestDoc["status"]; batches: string[]; isFree: boolean;
+  kind: "test"; id: string; title: string; area: TestArea; typeLabel: string; status: TestDoc["status"]; batches: string[]; isFree: boolean;
   durationMin: number; windowStart: string | null; windowEnd: string | null;
   /** The student's latest finished attempt. Filled in only by calendarItem(). */
   resultId: string | null;
@@ -49,7 +51,7 @@ async function visibleClasses(user: User, now: Date): Promise<Filter> {
 async function visibleTests(user: User, now: Date): Promise<Filter> {
   if (user.role === "admin") return {};
   if (user.role === "teacher") return { $or: [{ createdBy: oid(user.id) }, { batches: { $in: await TeacherAssignment.distinct("batch", { teacher: user.id }) } }] };
-  const [batches, taken] = await Promise.all([activeBatchIds(user.id, now), Attempt.distinct("test", { student: user.id })]);
+  const [batches, taken] = await Promise.all([testBatchIds(user.id, now), Attempt.distinct("test", { student: user.id })]);
   return { $or: [{ status: "published", $or: [{ batches: { $in: batches } }, { isFree: true }] }, { _id: { $in: taken }, status: { $ne: "draft" } }] };
 }
 
@@ -64,7 +66,7 @@ async function toCalendarClasses(docs: LeanClass[], user: User, now: Date): Prom
 async function toCalendarTests(docs: LeanTest[]): Promise<CalendarTest[]> {
   const labels = await batchLabels(docs.flatMap((d) => d.batches));
   return docs.map((d) => ({
-    kind: "test", id: d._id.toString(), title: d.title, typeLabel: TEST_TYPE_LABELS[d.type], status: d.status, isFree: d.isFree, durationMin: d.durationMin,
+    kind: "test", id: d._id.toString(), title: d.title, area: areaOf(d), typeLabel: TEST_TYPE_LABELS[d.type], status: d.status, isFree: d.isFree, durationMin: d.durationMin,
     batches: d.batches.map((b) => labels.get(b.toString()) ?? "Batch removed"),
     windowStart: d.windowStart?.toISOString() ?? null, windowEnd: d.windowEnd?.toISOString() ?? null, resultId: null,
   }));
@@ -104,7 +106,7 @@ async function withSubject(docs: LeanTest[], subject: string): Promise<LeanTest[
 }
 
 const TEST_FIELDS = {
-  title: 1, type: 1, status: 1, batches: 1, isFree: 1, durationMin: 1, windowStart: 1, windowEnd: 1, createdBy: 1,
+  title: 1, type: 1, area: 1, status: 1, batches: 1, isFree: 1, durationMin: 1, windowStart: 1, windowEnd: 1, createdBy: 1,
   "sections.questions.questionId": 1, "sections.questions.snapshot.subject": 1,
 } as const;
 

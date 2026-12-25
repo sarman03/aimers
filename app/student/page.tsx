@@ -40,6 +40,8 @@ export default async function StudentHome() {
   const RANK: Record<string, number> = { in_progress: 0, open: 1, upcoming: 2 };
   const toDo = tests.filter((t) => t.state in RANK).sort((a, b) => RANK[a.state] - RANK[b.state]).slice(0, 3);
   const live = enrolments.filter((e) => e.state === "active" || e.state === "expiring");
+  const seriesOnly = live.length > 0 && live.every((e) => e.course.isSeries);
+  const enrolled = live.some((e) => e.course.isSeries) ? (seriesOnly ? "Active test series" : "Courses and test series") : live.length === 1 ? "Active course" : "Active courses";
   const expiring = enrolments.filter((e) => e.state === "expiring");
   const openTests = tests.filter((t) => t.state === "open" || t.state === "in_progress").length;
   const taken = tests.filter((t) => t.latest !== null).length;
@@ -49,7 +51,7 @@ export default async function StudentHome() {
         title={`Welcome, ${user.name.split(" ")[0]}`}
         text="Your courses, classes, tests and results, all in one place."
         stats={[
-          { label: live.length === 1 ? "Active course" : "Active courses", value: live.length },
+          { label: enrolled, value: live.length },
           { label: openTests === 1 ? "Test open now" : "Tests open now", value: openTests },
           { label: "Next live class", value: nextClass ? formatTime(nextClass.startAt) : "None", hint: nextClass ? formatDay(nextClass.startAt) : undefined },
           { label: taken === 1 ? "Test taken" : "Tests taken", value: taken },

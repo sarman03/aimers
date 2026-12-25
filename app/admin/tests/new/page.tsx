@@ -4,5 +4,5 @@ import { saveTestAction } from "../actions";
 export const instant = false;
 
 export default function Page() {
-  return <NewTestPage role="admin" base="/admin/tests" action={saveTestAction} />;
+  return <NewTestPage role="admin" area="course" action={saveTestAction} />;
 }

@@ -8,6 +8,7 @@ import { keepValues } from "@/components/ui/keep-values";
 import { toast } from "@/components/ui/toast";
 import { submitRegistration, type OtpFormState } from "@/lib/auth/actions";
 import { courseSlugFromNext } from "@/lib/auth/enrol-path";
+import type { EnrolChoice } from "@/lib/content/test-series";
 import { MIN_AGE, QUALIFICATIONS, STREAM_OPTIONS } from "@/lib/auth/registration-schema";
 import { PASSWORD_MIN } from "@/lib/auth/password-rules";
 import { CodeStep } from "./code-step";
@@ -37,26 +38,26 @@ function LoginLink() {
   return <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={loginLinkClass}>Log in</Link>;
 }
 
-type Course = { slug: string; title: string };
-
-function CourseSelect({ courses, selected = "" }: { courses: Course[]; selected?: string }) {
+function CourseSelect({ choices, selected = "" }: { choices: EnrolChoice[]; selected?: string }) {
+  const options = (isSeries: boolean) => choices.filter((c) => c.isSeries === isSeries).map((c) => <option key={c.slug} value={c.title}>{c.title}</option>);
+  const hasSeries = choices.some((c) => c.isSeries);
   return (
     <select id="coursePreference" name="coursePreference" defaultValue={selected} className={inputClass}>
       <option value="">Not sure yet</option>
-      {courses.map((c) => <option key={c.slug} value={c.title}>{c.title}</option>)}
+      {hasSeries ? <><optgroup label="Courses">{options(false)}</optgroup><optgroup label="Test series only">{options(true)}</optgroup></> : options(false)}
     </select>
   );
 }
 
-/** Starts on the course the visitor pressed Enrol on. */
-function CourseSelectFromNext({ courses }: { courses: Course[] }) {
+/** Starts on the course or test series the visitor pressed Enrol on. */
+function CourseSelectFromNext({ choices }: { choices: EnrolChoice[] }) {
   const slug = courseSlugFromNext(useSearchParams().get("next"));
-  return <CourseSelect courses={courses} selected={courses.find((c) => c.slug === slug)?.title} />;
+  return <CourseSelect choices={choices} selected={choices.find((c) => c.slug === slug)?.title} />;
 }
 
-type FormProps = { exams: Option[]; courses: Course[]; years: number[]; defaultYear: number };
+type FormProps = { exams: Option[]; choices: EnrolChoice[]; years: number[]; defaultYear: number };
 
-export function RegistrationForm({ exams, courses, years, defaultYear }: FormProps) {
+export function RegistrationForm({ exams, choices, years, defaultYear }: FormProps) {
   const [state, action, pending] = useActionState<OtpFormState, FormData>(submitRegistration, { step: "email" });
   const [dob, setDob] = useState("");
   const form = useRef<HTMLFormElement>(null);
@@ -128,8 +129,8 @@ export function RegistrationForm({ exams, courses, years, defaultYear }: FormPro
         </select>
       </Field>
       <div className="sm:col-span-2">
-        <Field label="Course you are interested in" name="coursePreference" error={fe.coursePreference}>
-          <Suspense fallback={<CourseSelect courses={courses} />}><CourseSelectFromNext courses={courses} /></Suspense>
+        <Field label="Course or test series you are interested in" name="coursePreference" error={fe.coursePreference}>
+          <Suspense fallback={<CourseSelect choices={choices} />}><CourseSelectFromNext choices={choices} /></Suspense>
         </Field>
       </div>
       <div className="sm:col-span-2">

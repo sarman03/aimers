@@ -6,6 +6,7 @@ import { FormAlert } from "@/components/admin/form-alert";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import { EnrolmentStatus } from "@/components/features/payments/enrolment-status";
+import { isLifetime } from "@/lib/access-end";
 import { formatDate } from "@/lib/format";
 import type { AdminEnrolment } from "@/lib/admin/students/students";
 import { ActionButton } from "./action-button";
@@ -20,7 +21,7 @@ function ExtendForm({ e, today }: { e: Row; today: string }) {
     <form {...formProps} className="flex flex-wrap items-end gap-2">
       <input type="hidden" name="id" value={e.id} />
       <input type="hidden" name="op" value="extend" />
-      <DateField name="validUntil" label="Access until" defaultValue={e.validUntilDay > today ? e.validUntilDay : today} required error={fe.validUntil} />
+      <DateField name="validUntil" label="Access until" defaultValue={isLifetime(e.validUntil) ? "" : e.validUntilDay > today ? e.validUntilDay : today} error={fe.validUntil} hint="Leave blank for lifetime access." />
       <SubmitButton pending={pending} size="md">Save date</SubmitButton>
       <div className="basis-full"><FormAlert state={state} /></div>
     </form>
@@ -50,7 +51,7 @@ export function EnrolmentCard({ e, batches, today }: { e: Row; batches: { value:
         <div>
           <h3 id={titleId} className="text-base font-bold text-navy-900">{e.course} <span className="font-normal text-slate-600">· {e.batch}</span></h3>
           <p className="mt-1 text-sm text-slate-600">
-            {SOURCE_LABELS[e.source] ?? e.source} · from {formatDate(e.validFrom)} until {formatDate(e.validUntil)}
+            {SOURCE_LABELS[e.source] ?? e.source} · from {formatDate(e.validFrom)} {isLifetime(e.validUntil) ? "· Lifetime access" : `until ${formatDate(e.validUntil)}`}
           </p>
         </div>
         <EnrolmentStatus state={e.state} daysLeft={e.daysLeft} />

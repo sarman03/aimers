@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHeader } from "@/components/admin/page-header";
 import { Pager } from "@/components/materials/staff-materials";
 import { QuestionFiltersForm } from "@/components/questions/questions-list";
@@ -7,15 +7,20 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Actor } from "@/lib/admin/actor";
 import type { AdminFormState } from "@/lib/admin/form-data";
+import { listTestSeriesForStaff } from "@/lib/admin/catalog/test-series";
 import { requireRole } from "@/lib/auth/session";
+import { AREA_TEXT, testPaths, type TestArea } from "@/lib/exams/area";
 import { getTestForStaff, listTestsForStaff, testBatchOptions } from "@/lib/exams/builder";
+import type { TestUploadState } from "@/lib/exams/upload-form";
 import { testResultsForStaff } from "@/lib/exams/views";
 import { questionQuery, readQuestionFilters } from "@/lib/questions/filters";
 import { listQuestions, questionFormOptions } from "@/lib/questions/questions";
 import { BankPicker } from "./bank-picker";
+import { SeriesCard } from "./series-card";
 import { TestDetailsForm } from "./test-details-form";
+import { TestUploadFlow } from "./test-upload-flow";
 import {
-  Breadcrumb, ResultsView, StatusTabs, TestFacts, TestLifecycle, TestSections, TestStatusBadge, TestsTable, readStatus, type TestActions,
+  AreaBadge, Breadcrumb, ResultsView, StatusTabs, TestFacts, TestLifecycle, TestSections, TestStatusBadge, TestsTable, readStatus, type TestActions,
 } from "./staff-tests";
 
 type Role = "admin" | "teacher";
@@ -26,55 +31,137 @@ async function staff(role: Role, path: string): Promise<Actor> {
   return { id: user.id, role: user.role };
 }
 
-export async function TestsListPage({ role, base, searchParams }: { role: Role; base: string; searchParams: SP }) {
-  const actor = await staff(role, base);
+/** Old links and links shared by both kinds of test point at one address; send them to the test's own place. */
+function keepInPlace(role: Role, area: TestArea, actual: TestArea, id: string, rest = "") {
+  if (actual !== area) redirect(`${testPaths(role, actual).tests}/${id}${rest}`);
+}
+
+const newTestLink = (role: Role, area: TestArea) => <Link href={`${testPaths(role, area).tests}/new`} className={buttonClasses()}>{AREA_TEXT[area].newTitle}</Link>;
+
+/** The tests of one area with their status tabs. Shown under the series cards, or alone on the Chapter tests page. */
+export async function TestsList({ actor, role, area, searchParams }: { actor: Actor; role: Role; area: TestArea; searchParams: SP }) {
+  const { list, tests } = testPaths(role, area);
   const status = readStatus((await searchParams).status);
-  const rows = await listTestsForStaff(actor, status);
   return (
     <>
-      <PageHeader
-        title="Tests"
-        description={role === "admin" ? "Build tests from the question bank and publish them to batches." : "Tests for your batches. You can change the tests you made."}
-        action={<Link href={`${base}/new`} className={buttonClasses()}>New test</Link>}
-      />
-      <StatusTabs base={base} current={status} />
-      <TestsTable rows={rows} base={base} status={status} />
+      <StatusTabs base={list} current={status} />
+      <TestsTable rows={await listTestsForStaff(actor, status, area)} base={tests} status={status} area={area} />
     </>
   );
 }
 
-export async function NewTestPage({ role, base, action }: { role: Role; base: string; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState> }) {
-  const actor = await staff(role, `${base}/new`);
-  const batchOptions = await testBatchOptions(actor);
+export async function ChapterTestsPage({ role, searchParams }: { role: Role; searchParams: SP }) {
+  const { list } = testPaths(role, "course");
+  const actor = await staff(role, list);
   return (
     <>
-      <Breadcrumb base={base} current="New" />
-      <PageHeader title="New test" description="Set the details first. You add sections and questions on the next page." />
-      {role === "teacher" && batchOptions.length === 0 ? (
-        <EmptyState title="No batches yet" description="Tests are given to your batches. Ask the admin to assign you a batch." />
+      <PageHeader
+        title="Chapter tests"
+        description="Chapter, topic and practice tests for your course batches. Only students of the batches you choose get them."
+        action={newTestLink(role, "course")}
+      />
+      <p className="mb-5 text-sm text-slate-600">Making a test for the test series? <Link href={testPaths(role, "series").list} className="font-semibold text-navy-800 underline underline-offset-4">Go to Test series</Link></p>
+      <TestsList actor={actor} role={role} area="course" searchParams={searchParams} />
+    </>
+  );
+}
+
+export async function TestSeriesPage({ role, searchParams }: { role: Role; searchParams: SP }) {
+  const { list, tests } = testPaths(role, "series");
+  const actor = await staff(role, list);
+  const series = await listTestSeriesForStaff(actor);
+  return (
+    <>
+      <PageHeader
+        title="Test series"
+        description="Tests here go to everyone who has the series, and to students of the courses that include it."
+        action={role === "admin" ? <Link href={`${list}/new`} className={buttonClasses({ variant: series.length ? "outline" : "primary" })}>New test series</Link> : undefined}
+      />
+      {series.length === 0 ? (
+        <EmptyState
+          title="No test series yet"
+          description={role === "admin" ? "Add a series first, for example one for PPMET. Then add its tests." : "Ask the admin to assign you to a test series."}
+        />
       ) : (
-        <TestDetailsForm action={action} batchOptions={batchOptions} />
+        <>
+          <ul className="grid gap-4 md:grid-cols-2">{series.map((s) => {
+            const schedule = s.schedule.images.length ? "Change schedule" : "Upload schedule";
+            const links = role === "admin" ? [{ label: "Edit series", href: `${list}/${s.id}` }, { label: schedule, href: `${list}/${s.id}#schedule` }] : [{ label: schedule, href: `${list}/${s.id}` }];
+            return <SeriesCard key={s.id} s={s} links={links} />;
+          })}</ul>
+          <div className="mb-4 mt-10 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold">Tests in these series</h2>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`${tests}/upload`} className={buttonClasses({ variant: "outline" })}>Upload from Excel</Link>
+              <Link href={`${tests}/new`} className={buttonClasses()}>{AREA_TEXT.series.newTitle}</Link>
+            </div>
+          </div>
+        </>
+      )}
+      {(series.length > 0 || role === "teacher") && <TestsList actor={actor} role={role} area="series" searchParams={searchParams} />}
+    </>
+  );
+}
+
+const NO_SERIES = {
+  admin: { title: "No test series yet", description: "Add a test series first, then make its tests." },
+  teacher: { title: "No test series yet", description: "Ask the admin to assign you to a test series." },
+};
+
+type UploadAction = (prev: TestUploadState, fd: FormData) => Promise<TestUploadState>;
+
+/** Makes a series test from one Excel or CSV file. */
+export async function UploadTestPage({ role, previewAction, commitAction }: { role: Role; previewAction: UploadAction; commitAction: UploadAction }) {
+  const path = `${testPaths(role, "series").tests}/upload`;
+  const actor = await staff(role, path);
+  const series = await testBatchOptions(actor, "series");
+  return (
+    <>
+      <Breadcrumb role={role} area="series" current="Upload from Excel" />
+      <PageHeader title="Upload a series test" description="Make a whole test from one Excel file. You see it before anything is saved, and it starts as a draft. Its questions are added to the question bank too." />
+      {series.length === 0 ? <EmptyState {...NO_SERIES[role]} /> : <TestUploadFlow template={`${path}/template`} previewAction={previewAction} commitAction={commitAction} />}
+    </>
+  );
+}
+
+export async function NewTestPage({ role, area, action }: { role: Role; area: TestArea; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState> }) {
+  const actor = await staff(role, `${testPaths(role, area).tests}/new`);
+  const batchOptions = await testBatchOptions(actor, area);
+  const nothing = area === "series"
+    ? NO_SERIES[role]
+    : { title: "No batches yet", description: "Tests are given to your batches. Ask the admin to assign you a batch." };
+  return (
+    <>
+      <Breadcrumb role={role} area={area} current="New" />
+      <PageHeader title={AREA_TEXT[area].newTitle} description="Set the details first. You add sections and questions on the next page." />
+      {(role === "teacher" || area === "series") && batchOptions.length === 0 ? (
+        <EmptyState {...nothing} />
+      ) : (
+        <TestDetailsForm action={action} area={area} batchOptions={batchOptions} />
       )}
     </>
   );
 }
 
-export async function TestPage({ role, base, actions, params }: { role: Role; base: string; actions: TestActions; params: Promise<{ id: string }>; searchParams: SP }) {
+export async function TestPage({ role, area, actions, params }: { role: Role; area: TestArea; actions: TestActions; params: Promise<{ id: string }>; searchParams: SP }) {
   const { id } = await params;
+  const base = testPaths(role, area).tests;
   const actor = await staff(role, `${base}/${id}`);
   const t = await getTestForStaff(actor, id);
   if (!t) notFound();
+  keepInPlace(role, area, t.area, id);
   const editable = t.canManage && t.status === "draft";
-  const [batchOptions, options] = await Promise.all([t.canManage ? testBatchOptions(actor) : [], editable ? questionFormOptions(actor) : null]);
+  const [batchOptions, options] = await Promise.all([t.canManage ? testBatchOptions(actor, area) : [], editable ? questionFormOptions(actor) : null]);
   // A teacher's form only offers their batches; keep any others already on the test so saving doesn't drop them silently.
   const known = new Set(batchOptions.map((b) => b.value));
   const extra = t.form.batches.map((value, i) => ({ value, label: t.batchLabels[i] })).filter((b) => !known.has(b.value));
   const problems = t.sections.flatMap((s) => s.questions).filter((q) => q.problem).length;
   return (
     <>
-      <Breadcrumb base={base} current="Test" />
+      <Breadcrumb role={role} area={area} current="Test" />
       <div className="mb-2 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-3xl">{t.form.title}</h1>
+        <AreaBadge area={area} />
         <TestStatusBadge status={t.status} />
       </div>
       <p className="mb-5 text-sm text-slate-600">{t.typeLabel}{!t.canManage && " · Made by another teacher: you can view, duplicate and see results."}</p>
@@ -101,7 +188,7 @@ export async function TestPage({ role, base, actions, params }: { role: Role; ba
         {t.canManage && (
           <section aria-labelledby="details">
             <h2 id="details" className="mb-4 text-xl font-bold">Details</h2>
-            <TestDetailsForm action={actions.saveTest} id={t.id} initial={t.form} batchOptions={[...batchOptions, ...extra]} locked={t.attempts > 0} />
+            <TestDetailsForm action={actions.saveTest} area={area} id={t.id} initial={t.form} batchOptions={[...batchOptions, ...extra]} locked={t.attempts > 0} />
           </section>
         )}
       </div>
@@ -109,20 +196,22 @@ export async function TestPage({ role, base, actions, params }: { role: Role; ba
   );
 }
 
-export async function AddQuestionsPage({ role, base, action, params, searchParams }: {
-  role: Role; base: string; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>; params: Promise<{ id: string }>; searchParams: SP;
+export async function AddQuestionsPage({ role, area, action, params, searchParams }: {
+  role: Role; area: TestArea; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>; params: Promise<{ id: string }>; searchParams: SP;
 }) {
   const { id } = await params;
+  const base = testPaths(role, area).tests;
   const actor = await staff(role, `${base}/${id}/add`);
   const t = await getTestForStaff(actor, id);
   if (!t) notFound();
+  keepInPlace(role, area, t.area, id, "/add");
   const sp = await searchParams;
   const section = t.sections.find((s) => s.key === sp.section)?.key ?? t.sections[0].key;
   const here = `${base}/${id}/add`;
   if (!t.canManage || t.status !== "draft") {
     return (
       <>
-        <Breadcrumb base={base} current="Add questions" test={{ id, title: t.form.title }} />
+        <Breadcrumb role={role} area={area} current="Add questions" test={{ id, title: t.form.title }} />
         <EmptyState title="This test can't be changed" description="Questions can be added only to a draft you made." />
       </>
     );
@@ -131,7 +220,7 @@ export async function AddQuestionsPage({ role, base, action, params, searchParam
   const [{ rows, total, pageSize }, options] = await Promise.all([listQuestions(actor, filters), questionFormOptions(actor)]);
   return (
     <>
-      <Breadcrumb base={base} current="Add questions" test={{ id, title: t.form.title }} />
+      <Breadcrumb role={role} area={area} current="Add questions" test={{ id, title: t.form.title }} />
       <PageHeader
         title="Add questions"
         description={`${t.totals.questions} in the test so far. Filter the bank, tick questions and add them to a section.`}
@@ -151,14 +240,16 @@ export async function AddQuestionsPage({ role, base, action, params, searchParam
   );
 }
 
-export async function TestResultsPage({ role, base, params }: { role: Role; base: string; params: Promise<{ id: string }> }) {
+export async function TestResultsPage({ role, area, params }: { role: Role; area: TestArea; params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const base = testPaths(role, area).tests;
   const actor = await staff(role, `${base}/${id}/results`);
   const r = await testResultsForStaff(actor, id);
   if (!r) notFound();
+  keepInPlace(role, area, r.test.area, id, "/results");
   return (
     <>
-      <Breadcrumb base={base} current="Results" test={{ id, title: r.test.title }} />
+      <Breadcrumb role={role} area={area} current="Results" test={{ id, title: r.test.title }} />
       <PageHeader
         title="Results"
         description={`${r.test.title} · ${r.test.questions} questions · ${r.test.maxScore} marks`}

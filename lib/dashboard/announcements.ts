@@ -1,13 +1,13 @@
 import { connectDB } from "@/lib/db/connect";
 import { Announcement } from "@/lib/db/models";
-import { activeBatchIds } from "@/lib/classes/student";
+import { testBatchIds } from "@/lib/exams/access";
 
 export type DashboardAnnouncement = { id: string; title: string; body: string; linkLabel: string; linkUrl: string; publishAt: string; pinned: boolean };
 
-/** Showing announcements for a student: everyone, all students, and their active batches. Pinned first, then newest. */
+/** Showing announcements for a student: everyone, all students, their active batches and test series. Pinned first, then newest. */
 export async function listStudentAnnouncements(studentId: string, limit = 50, now = new Date()): Promise<DashboardAnnouncement[]> {
   await connectDB();
-  const batches = await activeBatchIds(studentId, now);
+  const batches = await testBatchIds(studentId, now);
   const rows = await Announcement.find({
     publishAt: { $lte: now },
     $and: [

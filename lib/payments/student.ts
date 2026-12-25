@@ -8,7 +8,7 @@ export const EXPIRY_WARNING_DAYS = 15;
 export type EnrolmentState = "active" | "expiring" | "expired" | "suspended" | "refunded";
 export type MyEnrolment = {
   id: string;
-  course: { id: string; title: string; slug: string };
+  course: { id: string; title: string; slug: string; isSeries: boolean };
   batch: { id: string; name: string; startDate: string };
   state: EnrolmentState;
   daysLeft: number;
@@ -48,7 +48,7 @@ type Lean<T> = T & { _id: Types.ObjectId };
 
 async function lookups(courseIds: Types.ObjectId[], batchIds: Types.ObjectId[]) {
   const [courses, batches] = await Promise.all([
-    Course.find({ _id: { $in: courseIds } }, { title: 1, slug: 1 }).lean(),
+    Course.find({ _id: { $in: courseIds } }, { title: 1, slug: 1, kind: 1 }).lean(),
     Batch.find({ _id: { $in: batchIds } }, { name: 1, startDate: 1 }).lean(),
   ]);
   return { course: new Map(courses.map((c) => [c._id.toString(), c])), batch: new Map(batches.map((b) => [b._id.toString(), b])) };
@@ -62,7 +62,7 @@ function toEnrolment(
   const b = maps.batch.get(e.batch.toString());
   return {
     id: e._id.toString(),
-    course: { id: e.course.toString(), title: c?.title ?? "Course removed", slug: c?.slug ?? "" },
+    course: { id: e.course.toString(), title: c?.title ?? "Course removed", slug: c?.slug ?? "", isSeries: c?.kind === "test_series" },
     batch: { id: e.batch.toString(), name: b?.name ?? "Batch removed", startDate: (b?.startDate ?? e.validFrom).toISOString() },
     ...enrolmentState(e),
     validFrom: e.validFrom.toISOString(),

@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import mongoose, { type Types } from "mongoose";
 import { connectDB } from "@/lib/db/connect";
-import { Attempt, Enrolment, Test, type AttemptDoc, type TestDoc } from "@/lib/db/models";
+import { Attempt, Test, type AttemptDoc, type TestDoc } from "@/lib/db/models";
+import { testBatchIds } from "./access";
 import { evaluate, type AttemptResult } from "./evaluate";
 import { SAVE_GRACE_MS } from "./labels";
 
@@ -17,7 +18,7 @@ export class AttemptError extends Error {
 
 const MESSAGES: Record<Exclude<AttemptErrorCode, "invalid">, [string, number]> = {
   not_found: ["This test isn't available.", 404],
-  forbidden: ["This test is for students enrolled in its batch.", 403],
+  forbidden: ["This test is for students enrolled in its course or test series.", 403],
   closed: ["This test is closed.", 409],
   not_open: ["This test hasn't opened yet.", 409],
   ended: ["The window for this test has ended.", 409],
@@ -46,8 +47,8 @@ export async function eligibility(studentId: string, test: LeanTest, now = new D
   const no = (reason: Exclude<AttemptErrorCode, "invalid" | "finished">): Eligibility => ({ ok: false, reason, used, left });
   if (test.status === "draft") return no("not_found");
   if (!test.isFree) {
-    const enrolled = await Enrolment.exists({ student: studentId, batch: { $in: test.batches }, status: "active", validUntil: { $gt: now } });
-    if (!enrolled) return no("forbidden");
+    const mine = new Set((await testBatchIds(studentId, now)).map(String));
+    if (!test.batches.some((b) => mine.has(b.toString()))) return no("forbidden");
   }
   if (test.status === "closed") return no("closed");
   if (test.windowStart && now < test.windowStart) return no("not_open");

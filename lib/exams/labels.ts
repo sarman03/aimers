@@ -6,7 +6,7 @@ export const TEST_TYPE_LABELS: Record<(typeof TEST_TYPES)[number], string> = {
   chapter: "Chapter test",
   topic: "Topic test",
   subject: "Subject test",
-  mock: "Mock test",
+  mock: "Full-length test",
   pyq: "Previous year paper",
   special: "Special test",
 };

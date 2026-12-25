@@ -2,13 +2,15 @@ import type { Actor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import {
   addQuestions, addRandomQuestions, addSection, createTest, deleteTest, duplicateTest, moveQuestion, publishTest, releaseAnswers,
-  removeQuestion, removeSection, setTestClosed, swapQuestion, unpublishTest, updateSection, updateTestDetails,
+  removeQuestion, removeSection, setTestClosed, swapQuestion, testArea, unpublishTest, updateSection, updateTestDetails,
 } from "./builder";
+import { testPaths, type TestArea } from "./area";
 import { randomPickSchema, sectionSchema, testDetailsSchema } from "./schema";
 
 export type ActionResult = { state: AdminFormState } | { redirectTo: string };
 
 const ok = (message: string): ActionResult => ({ state: { ok: true, at: Date.now(), message } });
+const paths = (actor: Actor, area: TestArea) => testPaths(actor.role === "admin" ? "admin" : "teacher", area);
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Runs a service call, turning known admin errors into form state. */
@@ -22,12 +24,12 @@ async function run(fn: () => Promise<ActionResult>): Promise<ActionResult> {
 
 /* The bodies of the admin and teacher actions: they differ only in who acts and where the pages live. */
 
-export async function saveTestForm(actor: Actor, fd: FormData, base: string): Promise<ActionResult> {
+export async function saveTestForm(actor: Actor, fd: FormData): Promise<ActionResult> {
   const id = fd.get("id") ? String(fd.get("id")) : null;
   const parsed = testDetailsSchema.safeParse(formValues(fd, ["batches"]));
   if (!parsed.success) return { state: invalid(parsed.error) };
   return run(async () => {
-    if (!id) return { redirectTo: `${base}/${await createTest(parsed.data, actor)}?done=created` };
+    if (!id) return { redirectTo: `${paths(actor, parsed.data.area).tests}/${await createTest(parsed.data, actor)}?done=created` };
     await updateTestDetails(id, parsed.data, actor);
     return ok("Details saved.");
   });
@@ -97,20 +99,25 @@ const OP_MESSAGES: Record<string, string> = {
   publish: "published", unpublish: "unpublished", close: "closed", reopen: "reopened", release: "answers_released",
 };
 
-export async function testOpForm(actor: Actor, fd: FormData, base: string): Promise<ActionResult> {
+export async function testOpForm(actor: Actor, fd: FormData): Promise<ActionResult> {
   const id = String(fd.get("id"));
   const op = String(fd.get("op"));
   return run(async () => {
+    const area = await testArea(id);
     switch (op) {
       case "publish": await publishTest(id, actor); break;
       case "unpublish": await unpublishTest(id, actor); break;
       case "close": await setTestClosed(id, true, actor); break;
       case "reopen": await setTestClosed(id, false, actor); break;
       case "release": await releaseAnswers(id, actor); break;
-      case "duplicate": return { redirectTo: `${base}/${await duplicateTest(id, actor)}?done=duplicated` };
-      case "delete": await deleteTest(id, actor); return { redirectTo: `${base}?done=deleted` };
+      case "duplicate": return { redirectTo: `${paths(actor, area).tests}/${await duplicateTest(id, actor)}?done=duplicated` };
+      case "duplicate_across": {
+        const to = area === "series" ? "course" : "series";
+        return { redirectTo: `${paths(actor, to).tests}/${await duplicateTest(id, actor, to)}?done=duplicated` };
+      }
+      case "delete": await deleteTest(id, actor); return { redirectTo: `${paths(actor, area).list}?done=deleted` };
       default: return { state: { error: "Unknown action." } };
     }
-    return { redirectTo: `${base}/${id}?done=${OP_MESSAGES[op]}` };
+    return { redirectTo: `${paths(actor, area).tests}/${id}?done=${OP_MESSAGES[op]}` };
   });
 }

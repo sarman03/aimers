@@ -7,6 +7,7 @@ import { slugify } from "@/lib/slug";
 import type { Actor } from "../actor";
 import { AdminRuleError, FieldError, NotFoundError, rethrowDuplicate } from "../errors";
 import { checkbox, intField, linesToList, objectId, objectIdList, optionalInt, optionalSlug, optionalText, requiredText } from "../form-data";
+import { NOT_SERIES } from "./series-batches";
 import { parseTopics, syllabusField, type SubjectTopics } from "./syllabus";
 
 export const courseSchema = z
@@ -65,7 +66,7 @@ async function toDoc(input: CourseInput, thumbnail: string | null) {
 export async function listCoursesAdmin(): Promise<CourseRow[]> {
   await connectDB();
   const [courses, cats, batches] = await Promise.all([
-    Course.find().sort({ order: 1, title: 1 }).lean(),
+    Course.find(NOT_SERIES).sort({ order: 1, title: 1 }).lean(),
     ExamCategory.find({}, { name: 1, order: 1 }).lean(),
     Batch.aggregate<{ _id: unknown; n: number }>([{ $group: { _id: "$course", n: { $sum: 1 } } }]),
   ]);
@@ -114,7 +115,7 @@ export async function updateCourse(id: string, input: CourseInput, thumbnail: st
   await connectDB();
   const doc = await toDoc(input, thumbnail);
   try {
-    const before = await Course.findByIdAndUpdate(id, { $set: doc }, { projection: { price: 1, isPublished: 1 } }).lean();
+    const before = await Course.findOneAndUpdate({ _id: id, ...NOT_SERIES }, { $set: doc }, { projection: { price: 1, isPublished: 1 } }).lean();
     if (!before) throw new NotFoundError("This course");
     await audit(actor, "updated", id, { title: input.title, price: { from: before.price, to: doc.price }, isPublished: { from: before.isPublished, to: doc.isPublished } });
   } catch (err) {
@@ -128,8 +129,9 @@ export async function deleteCourse(id: string, actor: Actor): Promise<void> {
   await connectDB();
   const batches = await Batch.countDocuments({ course: id });
   if (batches > 0) throw new AdminRuleError(`This course has ${batches} batch${batches === 1 ? "" : "es"}. Delete them first, or untick "Published" to hide the course.`);
-  const doc = await Course.findByIdAndDelete(id).lean();
+  const doc = await Course.findOneAndDelete({ _id: id, ...NOT_SERIES }).lean();
   if (!doc) throw new NotFoundError("This course");
+  await Course.updateMany({ includedIn: id }, { $pull: { includedIn: id } });
   await deleteImageByUrl(doc.thumbnail);
   await audit(actor, "deleted", id, { title: doc.title });
 }

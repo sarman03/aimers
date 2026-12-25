@@ -6,6 +6,7 @@ import { istDateTime } from "@/lib/admin/dates";
 import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { optionalText } from "@/lib/admin/form-data";
 import { writeAudit } from "@/lib/audit/write-audit";
+import { assertCourseBatches, onlyCourseBatches } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
 import { Chapter, Faculty, LiveClass, Subject, TeacherAssignment, Topic } from "@/lib/db/models";
 import { enqueueEmails } from "@/lib/email/queue";
@@ -30,7 +31,9 @@ const audit = (actor: Actor, action: string, id: string, meta: Record<string, un
 /** Batches the teacher is assigned to, each with the subjects they teach there, and those subjects' chapters and topics. */
 export async function teacherClassOptions(userId: string) {
   await connectDB();
-  const rows = await TeacherAssignment.find({ teacher: userId }).lean();
+  const assigned = await TeacherAssignment.find({ teacher: userId }).lean();
+  const allowed = new Set((await onlyCourseBatches(assigned.map((r) => r.batch))).map(String));
+  const rows = assigned.filter((r) => allowed.has(r.batch.toString()));
   const subjectIds = [...new Set(rows.flatMap((r) => r.subjects.map(String)))].map(oid);
   const [labels, subjects, chapters] = await Promise.all([
     batchLabels(rows.map((r) => r.batch)),
@@ -78,6 +81,7 @@ export async function requestClasses(input: TeacherClassInput, repeat: Repeat | 
   const batches = [...new Set(input.batches)];
   const rows = await TeacherAssignment.find({ teacher: actor.id, batch: { $in: batches.map(oid) } }).lean();
   if (rows.length !== batches.length) throw new FieldError("batches", "Choose only batches you teach");
+  await assertCourseBatches(batches);
   if (!rows.every((r) => r.subjects.some((s) => s.toString() === input.subjectId))) throw new FieldError("subjectId", "Choose a subject you teach in every chosen batch");
   const faculty = await facultyIdFor(actor.id);
   await checkRefs({ ...input, teacherId: "" });

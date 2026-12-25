@@ -15,7 +15,7 @@ export function GrantForm({ studentId, options }: { studentId: string; options: 
       <div className="sm:col-span-2"><FormAlert state={state} /></div>
       <input type="hidden" name="studentId" value={studentId} />
       <div className="sm:col-span-2"><CourseAccessField options={options} error={fe.batchIds} /></div>
-      <DateField name="validUntil" label="Access until (optional)" error={fe.validUntil} hint="Blank: the course's usual validity." />
+      <DateField name="validUntil" label="Access until (optional)" error={fe.validUntil} hint="Leave blank for lifetime access." />
       <div className="sm:pb-6"><SubmitButton pending={pending}>Grant access</SubmitButton></div>
     </form>
   );

@@ -1,6 +1,7 @@
 import mongoose, { type Types } from "mongoose";
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
+import { assertCourseBatches, onlyCourseBatches } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Chapter, CLASS_PLATFORMS, Course, Faculty, LiveClass, Subject, Topic, type LiveClassDoc } from "@/lib/db/models";
 import { notifyClassChange } from "@/lib/classes/notify";
@@ -78,11 +79,15 @@ export type AdminClassRow = {
 
 type LeanClass = LiveClassDoc & { _id: Types.ObjectId };
 
+/** "Course: Batch", or just the title for a test series, whose one batch is never shown. */
 export async function batchLabels(ids: Types.ObjectId[]): Promise<Map<string, string>> {
   const batches = await Batch.find({ _id: { $in: ids } }, { name: 1, course: 1 }).lean();
-  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) } }, { title: 1 }).lean();
-  const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
-  return new Map(batches.map((b) => [b._id.toString(), `${c.get(b.course.toString()) ?? "Course"}: ${b.name}`]));
+  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) } }, { title: 1, kind: 1 }).lean();
+  const c = new Map(courses.map((x) => [x._id.toString(), x]));
+  return new Map(batches.map((b) => {
+    const course = c.get(b.course.toString());
+    return [b._id.toString(), course?.kind === "test_series" ? course.title : `${course?.title ?? "Course"}: ${b.name}`];
+  }));
 }
 
 async function toRows(docs: LeanClass[]): Promise<AdminClassRow[]> {
@@ -155,6 +160,7 @@ export async function getClassAdmin(id: string): Promise<AdminClassRow | null> {
 
 export async function checkRefs(input: ClassUpdateInput) {
   if ((await Batch.countDocuments({ _id: { $in: input.batches } })) !== new Set(input.batches).size) throw new FieldError("batches", "A chosen batch no longer exists");
+  await assertCourseBatches(input.batches);
   if (!(await Subject.exists({ _id: input.subjectId }))) throw new FieldError("subjectId", "This subject no longer exists");
   if (input.chapterId && !(await Chapter.exists({ _id: input.chapterId, subject: input.subjectId }))) throw new FieldError("chapterId", "Choose a chapter of this subject");
   if (input.topicId) {
@@ -277,8 +283,10 @@ export async function classFormOptions() {
     Topic.find({}, { name: 1, chapter: 1, order: 1 }).sort({ order: 1, name: 1 }).lean(),
     Faculty.find({}, { name: 1 }).sort({ order: 1, name: 1 }).lean(),
   ]);
+  const allowed = new Set((await onlyCourseBatches(batches.map((b) => b._id))).map(String));
+  const courseBatches = batches.filter((b) => allowed.has(b._id.toString()));
   return {
-    batches: batches.map((b) => ({ value: b._id.toString(), label: batchMap.get(b._id.toString()) ?? "Batch" })),
+    batches: courseBatches.map((b) => ({ value: b._id.toString(), label: batchMap.get(b._id.toString()) ?? "Batch" })),
     subjects: subjects.map((s) => ({ value: s._id.toString(), label: s.name })),
     chapters: chapters.map((c) => ({ value: c._id.toString(), label: c.name, parent: c.subject.toString() })),
     topics: topics.map((t) => ({ value: t._id.toString(), label: t.name, parent: t.chapter.toString() })),

@@ -1,6 +1,6 @@
 import type { NavItem } from "@/components/dashboard/dashboard-frame";
 
-/** Grouped so the sections stay scannable in the sidebar. Labels are unchanged (tests click them by name). */
+/** Grouped so the sections stay scannable in the sidebar. Tests click them by name. */
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Overview", icon: "home" },
   { href: "/admin/students", label: "Students", icon: "students", group: "People" },
@@ -13,7 +13,8 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/lectures", label: "Recorded lectures", icon: "lectures", group: "Teaching" },
   { href: "/admin/materials", label: "Study materials", icon: "materials", group: "Teaching" },
   { href: "/admin/questions", label: "Question bank", icon: "questions", group: "Teaching" },
-  { href: "/admin/tests", label: "Tests", icon: "tests", group: "Teaching" },
+  { href: "/admin/test-series", label: "Test series", icon: "series", group: "Teaching" },
+  { href: "/admin/tests", label: "Chapter tests", icon: "tests", group: "Teaching" },
   { href: "/admin/reports", label: "Reports", icon: "reports", group: "Teaching" },
   { href: "/admin/exam-categories", label: "Exam categories", icon: "categories", group: "Catalogue" },
   { href: "/admin/subjects", label: "Subjects", icon: "subjects", group: "Catalogue" },

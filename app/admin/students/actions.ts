@@ -6,7 +6,7 @@ import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/adm
 import { enrolmentUpdateSchema, grantAccess, grantAccessSchema, setStudentStatus, signOutStudent, updateEnrolment } from "@/lib/admin/students/students";
 
 const DONE: Record<string, string> = {
-  extend: "Validity updated.",
+  extend: "End date updated.",
   suspend: "Enrolment suspended. The student has lost access.",
   reactivate: "Enrolment reactivated.",
   move: "Moved to the new batch.",
@@ -37,7 +37,7 @@ export async function grantEnrolmentAction(_prev: AdminFormState, fd: FormData):
     return toFormError(err);
   }
   refresh();
-  return { ok: true, at: Date.now(), message: done.skipped > 0 ? "Access granted. Courses they already had were left unchanged." : "Access granted." };
+  return { ok: true, at: Date.now(), message: done.skipped > 0 ? "Access granted. Anything they already had for life was left unchanged." : "Access granted." };
 }
 
 export async function setStudentStatusAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {

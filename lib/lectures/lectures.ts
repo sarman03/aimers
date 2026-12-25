@@ -6,6 +6,7 @@ import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { checkbox, objectId, optionalText, requiredText } from "@/lib/admin/form-data";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { facultyIdFor, teachesClass } from "@/lib/classes/access";
+import { assertCourseBatches, onlyCourseBatches } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
 import { APPROVED_CLASS, Batch, Chapter, Lecture, LectureProgress, LiveClass, Subject, TeacherAssignment, Topic, type LectureDoc } from "@/lib/db/models";
 import { storage } from "@/lib/storage";
@@ -129,6 +130,7 @@ export async function getLectureForStaff(actor: Actor, id: string): Promise<Staf
 async function checkRefs(actor: Actor, input: LectureInput) {
   const batches = [...new Set(input.batches)];
   if ((await Batch.countDocuments({ _id: { $in: batches } })) !== batches.length) throw new FieldError("batches", "A chosen batch no longer exists");
+  await assertCourseBatches(batches);
   if (!(await Subject.exists({ _id: input.subjectId }))) throw new FieldError("subjectId", "This subject no longer exists");
   if (input.chapterId && !(await Chapter.exists({ _id: input.chapterId, subject: input.subjectId }))) throw new FieldError("chapterId", "Choose a chapter of this subject");
   if (input.topicId) {
@@ -261,7 +263,7 @@ export async function lectureFormOptions(actor: Actor, now = new Date()) {
   ]);
   const chapterIds = new Set(chapters.map((c) => c._id.toString()));
   return {
-    batches: batchIds.map((b) => ({ value: b.toString(), label: labels.get(b.toString()) ?? "Batch" })).sort((a, b) => a.label.localeCompare(b.label)),
+    batches: (await onlyCourseBatches(batchIds)).map((b) => ({ value: b.toString(), label: labels.get(b.toString()) ?? "Batch" })).sort((a, b) => a.label.localeCompare(b.label)),
     subjects: subjects.map((s) => ({ value: s._id.toString(), label: s.name })),
     chapters: chapters.map((c) => ({ value: c._id.toString(), label: c.name, parent: c.subject.toString() })),
     topics: topics.filter((t) => chapterIds.has(t.chapter.toString())).map((t) => ({ value: t._id.toString(), label: t.name, parent: t.chapter.toString() })),

@@ -15,7 +15,8 @@ export function windowLine(t: Pick<StudentTestRow, "windowStart" | "windowEnd">)
   return null;
 }
 
-export function TestCard({ t }: { t: StudentTestRow }) {
+export function TestCard({ t, headingLevel = 3 }: { t: StudentTestRow; headingLevel?: 3 | 4 }) {
+  const Title = `h${headingLevel}` as "h3" | "h4";
   const when = windowLine(t);
   return (
     <li className="flex flex-col rounded-2xl border border-navy-100 bg-white p-5">
@@ -24,9 +25,9 @@ export function TestCard({ t }: { t: StudentTestRow }) {
         <span className="text-xs font-semibold text-slate-600">{t.typeLabel}</span>
         {t.isFree && <Badge tone="gold">Free</Badge>}
       </div>
-      <h3 className="mt-3 text-lg font-bold text-navy-900 [overflow-wrap:anywhere]">
+      <Title className="mt-3 text-lg font-bold text-navy-900 [overflow-wrap:anywhere]">
         <Link href={`/student/tests/${t.id}`} className="underline-offset-4 hover:underline">{t.title}</Link>
-      </h3>
+      </Title>
       <p className="mt-1 text-sm text-slate-600">{t.questions} questions · {t.durationMin} min · {t.maxScore} marks</p>
       {when && <p className="mt-1 text-sm text-slate-600">{when}</p>}
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">

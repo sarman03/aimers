@@ -38,7 +38,7 @@ export function paymentConfirmationEmail(args: {
   });
 }
 
-export function accessGrantedEmail(args: { studentName: string; courses: { title: string; batchName: string; validUntil: string }[]; link: string; needsPassword?: boolean }): Template {
+export function accessGrantedEmail(args: { studentName: string; courses: { title: string; batchName: string; access: string }[]; link: string; needsPassword?: boolean }): Template {
   const one = args.courses.length === 1;
   return renderEmail({
     subject: one ? `Your course is active: ${args.courses[0].title}` : "Your Aimers courses are active",
@@ -46,7 +46,7 @@ export function accessGrantedEmail(args: { studentName: string; courses: { title
     heading: one ? "Your course is active" : "Your courses are active",
     greeting: dear(args.studentName),
     paragraphs: [`The Aimers team has given you access to ${one ? "this course" : "these courses"}. There is nothing to pay.`],
-    details: args.courses.map((c) => [c.title, `${c.batchName}\nUntil ${c.validUntil}`]),
+    details: args.courses.map((c) => [c.title, `${c.batchName}\n${c.access}`]),
     button: { href: args.link, label: one ? "Open my course" : "Open my dashboard" },
     after: firstPassword(args.needsPassword),
   });
@@ -166,7 +166,7 @@ export function teacherWelcomeEmail(args: { teacherName: string; email: string; 
 }
 
 /** To the team: a student pressed "Enrol". */
-export function enrolmentRequestAlert(args: { studentName: string; mobile: string; email: string; city: string; courseTitle: string; link: string }): Template {
+export function enrolmentRequestAlert(args: { studentName: string; mobile: string; email: string; city: string; courseTitle: string; isSeries: boolean; link: string }): Template {
   return renderEmail({
     subject: `New enrolment request: ${args.studentName}, ${args.courseTitle}`,
     preview: `${args.studentName} wants to enrol.`,
@@ -175,7 +175,7 @@ export function enrolmentRequestAlert(args: { studentName: string; mobile: strin
     paragraphs: [
       [{ b: args.studentName }, " pressed \"Enrol\". If their message hasn't arrived, you can contact them with these details."],
     ],
-    details: [["Course", args.courseTitle], ["Mobile", args.mobile], ["Email", args.email], ["City", args.city]],
+    details: [[args.isSeries ? "Test series only" : "Course", args.courseTitle], ["Mobile", args.mobile], ["Email", args.email], ["City", args.city]],
     button: { href: args.link, label: "Open enrolment requests" },
   });
 }

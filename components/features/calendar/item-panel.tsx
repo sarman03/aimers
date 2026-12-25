@@ -91,10 +91,11 @@ function TestPanel({ t, role }: { t: CalendarTest; role: Role }) {
   return (
     <>
       <Facts rows={[
-        ["Type", `${t.typeLabel} test${t.status === "published" ? "" : t.status === "draft" ? ", draft: students can't see it" : ", closed"}`],
+        ["Part of", t.area === "series" ? "Test series" : "Chapter tests"],
+        ["Type", `${t.typeLabel}${t.status === "published" ? "" : t.status === "draft" ? ", draft: students can't see it" : ", closed"}`],
         ["When", testWindow(t)],
         ["Time allowed", `${t.durationMin} minutes`],
-        [t.batches.length === 1 ? "Batch" : "Batches", role !== "student" && t.batches.join(", ")],
+        [t.area === "series" ? "Test series" : t.batches.length === 1 ? "Batch" : "Batches", role !== "student" && t.batches.join(", ")],
         ["Free test", t.isFree && "Open to every student"],
       ]} />
       <div className="mt-5 flex flex-wrap gap-2">

@@ -4,7 +4,8 @@ import { Batch, Course, Enrolment, Payment, type PaymentDoc } from "@/lib/db/mod
 import { paymentConfirmationEmail } from "@/lib/email/templates";
 import { hasPassword } from "@/lib/auth/passwords";
 import { sendEmail } from "@/lib/email/send";
-import { formatDate, formatINR } from "@/lib/format";
+import { accessEnd, isLifetime } from "@/lib/access-end";
+import { formatINR } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
 import { nextReceiptNo } from "./receipt-number";
 
@@ -77,10 +78,12 @@ async function upsertEnrolment(payment: LeanPayment, validityDays: number, now: 
       }
     }
     const inDate = existing.status === "active" && existing.validUntil > now;
+    // A payment never takes lifetime access away.
+    const lifetime = isLifetime(existing.validUntil) && existing.status !== "refunded";
     const base = inDate ? existing.validUntil : now;
     const res = await Enrolment.updateOne(
       { _id: existing._id, payment: existing.payment },
-      { $set: { status: "active", validFrom: inDate ? existing.validFrom : now, validUntil: new Date(base.getTime() + validityDays * DAY), payment: payment._id, source, course: payment.course } },
+      { $set: { status: "active", validFrom: inDate ? existing.validFrom : now, validUntil: lifetime ? existing.validUntil : new Date(base.getTime() + validityDays * DAY), payment: payment._id, source, course: payment.course } },
     );
     if (res.modifiedCount === 1) return existing._id.toString();
   }
@@ -106,7 +109,7 @@ async function sendConfirmation(payment: LeanPayment, unlocks: { course: Types.O
       batchName: names(unlocks.map((x) => batchName.get(x.batch.toString()))),
       amount: formatINR(payment.amount / 100),
       receiptNo: payment.receiptNo ?? "",
-      validUntil: enrolment ? formatDate(enrolment.validUntil.toISOString()) : "",
+      validUntil: enrolment ? accessEnd(enrolment.validUntil) : "",
       link: absoluteUrl(`/student/courses/${enrolmentId}`),
       needsPassword: !(await hasPassword(payment.student.toString())),
     }),

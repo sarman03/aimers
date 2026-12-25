@@ -40,7 +40,7 @@ async function assignmentsFor(teacherIds: Types.ObjectId[]): Promise<Map<string,
     Batch.find({ _id: { $in: rows.map((r) => r.batch) } }, { name: 1, course: 1 }).lean(),
     Subject.find({ _id: { $in: rows.flatMap((r) => r.subjects) } }, { name: 1 }).lean(),
   ]);
-  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) } }, { title: 1 }).lean();
+  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) } }, { title: 1, kind: 1 }).lean();
   const b = new Map(batches.map((x) => [x._id.toString(), x]));
   const c = new Map(courses.map((x) => [x._id.toString(), x.title]));
   const s = new Map(subjects.map((x) => [x._id.toString(), x.name]));
@@ -187,7 +187,7 @@ export async function assignmentOptions() {
   await connectDB();
   const [batches, courses, subjects] = await Promise.all([
     Batch.find().sort({ startDate: -1 }).lean(),
-    Course.find({}, { title: 1, subjects: 1 }).lean(),
+    Course.find({}, { title: 1, subjects: 1, kind: 1 }).lean(),
     Subject.find({}, { name: 1 }).sort({ name: 1 }).lean(),
   ]);
   const c = new Map(courses.map((x) => [x._id.toString(), x]));
@@ -197,7 +197,7 @@ export async function assignmentOptions() {
     const ids = new Set((course?.subjects ?? []).map(String));
     return {
       value: b._id.toString(),
-      label: `${course?.title ?? "Course"}: ${b.name}`,
+      label: course?.kind === "test_series" ? `Test series: ${course.title}` : `${course?.title ?? "Course"}: ${b.name}`,
       subjects: ids.size ? all.filter((s) => ids.has(s.value)) : all,
     };
   });

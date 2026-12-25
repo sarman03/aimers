@@ -4,6 +4,7 @@ import { addedById, topicAdders } from "@/lib/admin/catalog/chapters";
 import { parseTopics, syllabusField } from "@/lib/admin/catalog/syllabus";
 import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
+import { NOT_SERIES } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Chapter, Course, Enrolment, ExamCategory, Subject, TeacherAssignment, Topic } from "@/lib/db/models";
 
@@ -52,7 +53,7 @@ export async function teacherCourses(userId: string, now = new Date()): Promise<
     }),
   );
   const students = new Map(counts.map((c) => [c._id.toString(), c.n]));
-  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) } }, { title: 1, slug: 1, syllabus: 1, subjects: 1, isPublished: 1, examCategory: 1 }).sort({ title: 1 }).lean();
+  const courses = await Course.find({ _id: { $in: batches.map((b) => b.course) }, ...NOT_SERIES }, { title: 1, slug: 1, syllabus: 1, subjects: 1, isPublished: 1, examCategory: 1 }).sort({ title: 1 }).lean();
   const publicExams = new Set((await ExamCategory.find({ _id: { $in: courses.map((c) => c.examCategory) }, isPublished: true }, { _id: 1 }).lean()).map((e) => e._id.toString()));
   return {
     subjects: [...summary.values()],

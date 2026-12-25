@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import type { StaffTestDetail, StaffTestRow } from "@/lib/exams/builder";
 import type { StaffResults } from "@/lib/exams/views";
+import { AREA_TEXT, testPaths, type TestArea } from "@/lib/exams/area";
 import { ANSWER_POLICY_LABELS } from "@/lib/exams/labels";
 import { formatDateTime } from "@/lib/format";
 import type { QuestionFormOptions } from "@/lib/questions/questions";
@@ -22,6 +23,11 @@ const STATUS_TONE: Record<TestStatus, string> = { draft: "bg-slate-100 text-slat
 
 export function TestStatusBadge({ status }: { status: TestStatus }) {
   return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold", STATUS_TONE[status])}>{STATUS_LABELS[status]}</span>;
+}
+
+/** Tells the two kinds of test apart wherever one is shown on its own. */
+export function AreaBadge({ area }: { area: TestArea }) {
+  return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset", area === "series" ? "bg-gold-50 text-gold-700 ring-gold-300" : "bg-navy-50 text-navy-800 ring-navy-200")}>{AREA_TEXT[area].one}</span>;
 }
 
 export function readStatus(v: string | string[] | undefined): TestStatus {
@@ -54,13 +60,13 @@ function windowText(start: string | null, end: string | null): string {
   return start ? `From ${formatDateTime(start)}` : `Until ${formatDateTime(end!)}`;
 }
 
-export function TestsTable({ rows, base, status }: { rows: StaffTestRow[]; base: string; status: TestStatus }) {
+export function TestsTable({ rows, base, status, area }: { rows: StaffTestRow[]; base: string; status: TestStatus; area: TestArea }) {
   if (rows.length === 0) {
     const text = { draft: "No drafts. Start a new test to build one.", published: "No published tests.", closed: "No closed tests." }[status];
     return <EmptyState title="Nothing here" description={text} />;
   }
   return (
-    <Table caption={`${STATUS_LABELS[status]} tests`} head={<><Th>Test</Th><Th>Batches</Th><Th>Questions</Th><Th>Window</Th><Th>Attempts</Th></>}>
+    <Table caption={`${STATUS_LABELS[status]} tests`} head={<><Th>Test</Th><Th>{area === "series" ? "Test series" : "Batches"}</Th><Th>Questions</Th><Th>Window</Th><Th>Attempts</Th></>}>
       {rows.map((t) => (
         <tr key={t.id}>
           <Td className="max-w-md">
@@ -77,12 +83,13 @@ export function TestsTable({ rows, base, status }: { rows: StaffTestRow[]; base:
   );
 }
 
-export function Breadcrumb({ base, current, test }: { base: string; current: string; test?: { id: string; title: string } }) {
+export function Breadcrumb({ role, area, current, test }: { role: "admin" | "teacher"; area: TestArea; current: string; test?: { id: string; title: string } }) {
   const link = "font-semibold text-navy-800 underline-offset-4 hover:underline";
+  const { list, tests } = testPaths(role, area);
   return (
     <nav aria-label="Breadcrumb" className="mb-3 text-sm text-slate-600 [overflow-wrap:anywhere]">
-      <Link href={base} className={link}>Tests</Link>
-      {test && <> / <Link href={`${base}/${test.id}`} className={link}>{test.title}</Link></>} / {current}
+      <Link href={list} className={link}>{AREA_TEXT[area].place}</Link>
+      {test && <> / <Link href={`${tests}/${test.id}`} className={link}>{test.title}</Link></>} / {current}
     </nav>
   );
 }
@@ -94,7 +101,7 @@ export function TestLifecycle({ t, base, action }: { t: StaffTestDetail; base: s
   return (
     <div className="flex flex-wrap items-start gap-2">
       {t.canManage && t.status === "draft" && (
-        <ActionButton action={action} fields={op("publish")} confirmText="Publish this test? Its questions are copied as they are now and students in its batches can see it.">Publish</ActionButton>
+        <ActionButton action={action} fields={op("publish")} confirmText={`Publish this test? Its questions are copied as they are now and ${t.area === "series" ? "everyone who has the series" : "students in its batches"} can see it.`}>Publish</ActionButton>
       )}
       {t.canManage && t.status === "published" && (
         <ActionButton action={action} fields={op("close")} confirmText="Close this test? Nobody can start it any more; attempts already running can finish.">Close test</ActionButton>
@@ -106,6 +113,7 @@ export function TestLifecycle({ t, base, action }: { t: StaffTestDetail; base: s
       )}
       {t.status !== "draft" && <Link href={`${base}/${t.id}/results`} className={buttonClasses({ variant: "outline", size: "sm", className: "min-h-11" })}>Results ({t.attempts})</Link>}
       <ActionButton action={action} fields={op("duplicate")}>Duplicate</ActionButton>
+      <ActionButton action={action} fields={op("duplicate_across")}>{t.area === "series" ? "Copy to Chapter tests" : "Copy to Test series"}</ActionButton>
       {t.canManage && t.attempts === 0 && (
         <ActionButton action={action} fields={op("delete")} tone="danger" confirmText="Delete this test for good?">Delete</ActionButton>
       )}
@@ -131,7 +139,7 @@ export function TestFacts({ t }: { t: StaffTestDetail }) {
       <Fact label="Duration">{f.durationMin} minutes</Fact>
       <Fact label="Attempts allowed">{f.maxAttempts}</Fact>
       <Fact label="Pass mark">{f.passingPercent == null ? "None" : `${f.passingPercent}%`}</Fact>
-      <Fact label="Batches">{[...(f.isFree ? ["Free for everyone"] : []), ...t.batchLabels].join(", ") || "None"}</Fact>
+      <Fact label={t.area === "series" ? "Test series" : "Batches"}>{[...(f.isFree ? ["Free for everyone"] : []), ...t.batchLabels].join(", ") || "None"}</Fact>
       <Fact label="Window">{windowText(f.windowStart ? `${f.windowStart}:00+05:30` : null, f.windowEnd ? `${f.windowEnd}:00+05:30` : null)}</Fact>
       <Fact label="Shuffling">{[f.shuffleQuestions && "Questions", f.shuffleOptions && "Options"].filter(Boolean).join(" and ") || "Off"}</Fact>
       <Fact label="Answers shown">{answers}</Fact>

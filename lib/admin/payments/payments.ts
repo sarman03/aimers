@@ -23,7 +23,7 @@ const istDayStart = (d: Date) => new Date(`${new Intl.DateTimeFormat("en-CA", { 
 export const offlinePaymentSchema = z.object({
   studentEmail: z.email({ error: "Enter a valid email address" }).trim().toLowerCase(),
   studentName: optionalText(100),
-  batchIds: z.array(objectId).min(1, "Choose at least one course").max(50),
+  batchIds: z.array(objectId).min(1, "Choose at least one course or test series").max(50),
   amount: intField("Amount", 1, 1_000_000),
   method: z.enum(OFFLINE_METHODS, { error: "Choose how they paid" }),
   paidOn: z

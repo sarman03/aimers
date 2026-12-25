@@ -1,14 +1,16 @@
 import mongoose, { type Types } from "mongoose";
 import type { Actor } from "@/lib/admin/actor";
 import { batchLabels } from "@/lib/admin/classes/classes";
-import { activeBatchIds } from "@/lib/classes/student";
 import { connectDB } from "@/lib/db/connect";
 import { Attempt, Chapter, Subject, Test } from "@/lib/db/models";
 import { userNames } from "@/lib/questions/questions";
+import { enrolmentsForTestBatches, testBatchIds } from "./access";
+import { areaOf, type TestArea } from "./area";
 import { eligibility, loadAttempt, type LeanAttempt, type LeanTest } from "./attempts";
 import type { AttemptResult } from "./evaluate";
 import { TEST_TYPE_LABELS } from "./labels";
 import { batchScope, canViewTest } from "./scope";
+import { typeGroupOf, type TypeGroupKey } from "./type-groups";
 
 const totalQuestions = (t: LeanTest) => t.sections.reduce((n, s) => n + s.questions.length, 0);
 const maxScore = (t: LeanTest) => t.sections.reduce((m, s) => m + s.questions.length * s.marksPerQuestion, 0);
@@ -145,6 +147,7 @@ export async function resultView(studentId: string, attemptId: string, now = new
 export type StudentTestState = "upcoming" | "open" | "in_progress" | "done" | "ended" | "closed";
 export type StudentTestRow = {
   id: string; title: string; typeLabel: string; durationMin: number; questions: number; maxScore: number; isFree: boolean;
+  area: TestArea; typeGroup: TypeGroupKey; batches: string[];
   windowStart: string | null; windowEnd: string | null; state: StudentTestState; attemptsUsed: number; maxAttempts: number;
   inProgressId: string | null; latest: { attemptId: string; score: number; maxScore: number; percent: number } | null;
 };
@@ -163,7 +166,7 @@ function stateOf(t: LeanTest, attempts: LeanAttempt[], now: Date): StudentTestSt
 /** Published tests for the student's active batches and free tests, plus any closed test they've taken. */
 export async function listStudentTests(studentId: string, now = new Date()): Promise<StudentTestRow[]> {
   await connectDB();
-  const batches = await activeBatchIds(studentId, now);
+  const batches = await testBatchIds(studentId, now);
   const taken: Types.ObjectId[] = await Attempt.distinct("test", { student: studentId });
   const tests = await Test.find(
     { $or: [{ status: "published", $or: [{ batches: { $in: batches } }, { isFree: true }] }, { _id: { $in: taken }, status: { $ne: "draft" } }] },
@@ -180,6 +183,7 @@ export async function listStudentTests(studentId: string, now = new Date()): Pro
     const open = mine.find((a) => a.status === "in_progress" && now.getTime() <= a.deadline.getTime());
     return {
       id: t._id.toString(), title: t.title, typeLabel: TEST_TYPE_LABELS[t.type], durationMin: t.durationMin, questions: totalQuestions(t), maxScore: maxScore(t), isFree: t.isFree,
+      area: areaOf(t), typeGroup: typeGroupOf(t.type), batches: t.batches.map(String),
       windowStart: t.windowStart?.toISOString() ?? null, windowEnd: t.windowEnd?.toISOString() ?? null, state: stateOf(t, mine, now),
       attemptsUsed: mine.length, maxAttempts: t.maxAttempts, inProgressId: open?._id.toString() ?? null,
       latest: last && r ? { attemptId: last._id.toString(), score: r.score, maxScore: r.maxScore, percent: r.percent } : null,
@@ -194,7 +198,7 @@ export type TestIntro = StudentTestRow & {
 };
 
 const BLOCKED: Record<string, string> = {
-  forbidden: "This test is for students enrolled in its batch.",
+  forbidden: "This test is for students enrolled in its course or test series.",
   closed: "This test is closed.",
   not_open: "This test hasn't opened yet.",
   ended: "The window for this test has ended.",
@@ -229,7 +233,7 @@ export async function testIntro(studentId: string, testId: string, now = new Dat
 // ---------- Staff results ----------
 
 export type StaffResults = {
-  test: { id: string; title: string; status: string; maxScore: number; questions: number };
+  test: { id: string; title: string; area: TestArea; status: string; maxScore: number; questions: number };
   stats: { attempted: number; average: number | null; highest: number | null; lowest: number | null; inProgress: number };
   rows: { attemptId: string; student: string; email: string; attemptNo: number; status: string; score: number | null; percent: number | null; timeTakenSec: number | null; submittedAt: string | null; batch: string }[];
 };
@@ -244,7 +248,7 @@ export async function testResultsForStaff(actor: Actor, testId: string): Promise
   const [names, emails, enrolments] = await Promise.all([
     userNames(students),
     mongoose.connection.db!.collection("users").find({ _id: { $in: students } }, { projection: { email: 1 } }).toArray(),
-    mongoose.connection.db!.collection("enrolments").find({ student: { $in: students }, batch: { $in: t.batches } }, { projection: { student: 1, batch: 1 } }).toArray(),
+    mongoose.connection.db!.collection("enrolments").find({ student: { $in: students }, ...(await enrolmentsForTestBatches(t.batches)) }, { projection: { student: 1, batch: 1 } }).toArray(),
   ]);
   const email = new Map(emails.map((u) => [u._id.toString(), u.email as string]));
   const labels = await batchLabels(enrolments.map((e) => e.batch as Types.ObjectId));
@@ -252,7 +256,7 @@ export async function testResultsForStaff(actor: Actor, testId: string): Promise
   const done = attempts.filter((a) => a.result).map((a) => (a.result as AttemptResult).score);
   const round2 = (n: number) => Math.round(n * 100) / 100;
   return {
-    test: { id: t._id.toString(), title: t.title, status: t.status, maxScore: maxScore(t), questions: totalQuestions(t) },
+    test: { id: t._id.toString(), title: t.title, area: areaOf(t), status: t.status, maxScore: maxScore(t), questions: totalQuestions(t) },
     stats: {
       attempted: done.length,
       average: done.length ? round2(done.reduce((a, b) => a + b, 0) / done.length) : null,

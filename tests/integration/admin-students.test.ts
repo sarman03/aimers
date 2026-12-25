@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { AuditLog, Batch, Course, EmailQueue, Enrolment, ExamCategory, Payment } from "@/lib/db/models";
 import { FieldError } from "@/lib/admin/errors";
-import { getStudentAdmin, grantAccess, grantEnrolment, listStudentsAdmin, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
+import { LIFETIME } from "@/lib/access-end";
+import { enrolmentUpdateSchema, getStudentAdmin, grantAccess, grantEnrolment, listStudentsAdmin, setStudentStatus, updateEnrolment } from "@/lib/admin/students/students";
 import { activateEnrolment, hasActiveEnrolment } from "@/lib/payments/enrolment";
 
 beforeAll(startTestDB);
@@ -41,11 +42,13 @@ describe("admin students", () => {
     const id = await grantEnrolment({ studentId: s.studentId, batchId: s.batchA }, actor);
     let e = await Enrolment.findById(id).lean();
     expect(e).toMatchObject({ source: "admin_grant", status: "active", payment: null });
-    expect(Math.round((e!.validUntil.getTime() - Date.now()) / 86_400_000)).toBe(30);
+    expect(e!.validUntil).toEqual(LIFETIME); // no date chosen, whatever the course's own validity
 
     await updateEnrolment(id, { op: "extend", validUntil: "2030-06-30" }, actor);
     e = await Enrolment.findById(id).lean();
     expect(e!.validUntil.toISOString()).toBe("2030-06-30T18:29:59.000Z");
+    await updateEnrolment(id, enrolmentUpdateSchema.parse({ op: "extend", validUntil: "" }), actor);
+    expect((await Enrolment.findById(id).lean())!.validUntil).toEqual(LIFETIME);
 
     await updateEnrolment(id, { op: "suspend" }, actor);
     expect(await hasActiveEnrolment(s.studentId, s.batchA)).toBe(false);
@@ -56,14 +59,14 @@ describe("admin students", () => {
     expect(await hasActiveEnrolment(s.studentId, s.batchB)).toBe(true);
     const other = await grantEnrolment({ studentId: s.studentId, batchId: s.batchA }, actor);
     await expect(updateEnrolment(other, { op: "move", batchId: s.batchB }, actor)).rejects.toThrow(FieldError);
-    expect(await AuditLog.countDocuments({ action: /^enrolment\./ })).toBe(6); // the refused move is not audited
+    expect(await AuditLog.countDocuments({ action: /^enrolment\./ })).toBe(7); // the refused move is not audited
 
     const detail = await getStudentAdmin(s.studentId);
     expect(detail!.enrolments).toHaveLength(2);
     expect(detail).toMatchObject({ name: "Simran Kaur" });
   });
 
-  it("gives free access to the chosen courses without touching ones the student already has", async () => {
+  it("gives free access to the chosen courses for life, keeping the payment on ones the student already has", async () => {
     const s = await setup();
     const cat = await ExamCategory.findOne().lean();
     const c2 = await Course.create({ title: "Nursing", slug: "nursing", examCategory: cat!._id, price: 1, validityDays: 60 });
@@ -71,14 +74,24 @@ describe("admin students", () => {
     const p = await Payment.create({ student: s.studentId, course: s.courseId, batch: s.batchA, amount: 100, method: "cash" });
     await activateEnrolment(p._id.toString());
     const both = { studentId: s.studentId, batchIds: [s.batchA, b2._id.toString()] };
-    expect(await grantAccess(both, actor)).toEqual({ granted: 1, skipped: 1 });
-    expect(await Enrolment.findOne({ batch: s.batchA }).lean()).toMatchObject({ source: "offline", payment: p._id });
+    expect(await grantAccess(both, actor)).toEqual({ granted: 2, skipped: 0 });
+    expect(await Enrolment.findOne({ batch: s.batchA }).lean()).toMatchObject({ source: "offline", payment: p._id, validUntil: LIFETIME });
     expect(await hasActiveEnrolment(s.studentId, b2._id.toString())).toBe(true);
-    await expect(grantAccess(both, actor)).rejects.toThrow(/already has access/);
-    // One email, only about the course that was new.
+    await expect(grantAccess(both, actor)).rejects.toThrow(/already has lifetime access/);
+    // One email about both, since both changed.
     const mail = await EmailQueue.find({ kind: "access_granted" }).lean();
     expect(mail).toHaveLength(1);
-    expect(mail[0].text).not.toContain("Crash");
+    expect(mail[0].text).toContain("Crash");
+    expect(mail[0].text).toContain("Lifetime access");
+    expect(mail[0].text).not.toContain("9999");
+  });
+
+  it("a later payment never shortens lifetime access", async () => {
+    const s = await setup();
+    const id = await grantEnrolment({ studentId: s.studentId, batchId: s.batchA }, actor);
+    const p = await Payment.create({ student: s.studentId, course: s.courseId, batch: s.batchA, amount: 100, method: "cash" });
+    await activateEnrolment(p._id.toString());
+    expect(await Enrolment.findById(id).lean()).toMatchObject({ status: "active", validUntil: LIFETIME, payment: p._id });
   });
 
   it("refunds the enrolment and its payment and revokes access", async () => {

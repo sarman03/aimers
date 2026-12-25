@@ -1,10 +1,11 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { Actor } from "@/lib/admin/actor";
 import { requireRole } from "@/lib/auth/session";
 import type { AdminFormState } from "@/lib/admin/form-data";
+import { CACHE_TAGS } from "@/lib/content/cache-tags";
 import {
   addQuestionsForm, questionOpForm, randomPickForm, saveTestForm, sectionForm, testOpForm, type ActionResult,
 } from "@/lib/exams/form-action";
@@ -16,6 +17,12 @@ async function actor(): Promise<Actor> {
   return { id: user.id, role: user.role };
 }
 
+/** After a change to a test itself: the website lists the published tests of each series. */
+function finishTest(r: ActionResult): AdminFormState {
+  if ("redirectTo" in r || r.state.ok) updateTag(CACHE_TAGS.catalog);
+  return finish(r);
+}
+
 function finish(r: ActionResult): AdminFormState {
   if ("redirectTo" in r) redirect(r.redirectTo);
   if (r.state.ok) refresh();
@@ -23,7 +30,7 @@ function finish(r: ActionResult): AdminFormState {
 }
 
 export async function saveTestAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
-  return finish(await saveTestForm(await actor(), fd, BASE));
+  return finishTest(await saveTestForm(await actor(), fd));
 }
 
 export async function sectionAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
@@ -43,5 +50,5 @@ export async function randomPickAction(_prev: AdminFormState, fd: FormData): Pro
 }
 
 export async function testOpAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
-  return finish(await testOpForm(await actor(), fd, BASE));
+  return finishTest(await testOpForm(await actor(), fd));
 }

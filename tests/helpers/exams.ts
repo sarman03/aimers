@@ -34,7 +34,7 @@ export async function examWorld() {
     return doc._id.toString();
   };
   const details = (over: Partial<TestDetailsInput> = {}): TestDetailsInput => ({
-    title: "Cell test", type: "chapter", instructions: "", batches: [a._id.toString()], isFree: false, durationMin: 30, windowStart: null, windowEnd: null,
+    title: "Cell test", area: "course", type: "chapter", instructions: "", batches: [a._id.toString()], isFree: false, durationMin: 30, windowStart: null, windowEnd: null,
     maxAttempts: 1, passingPercent: null, shuffleQuestions: false, shuffleOptions: false, showAnswers: "immediate", ...over,
   });
   return { exam, course, a, b, bio, chem, cell, genetics, admin, teacher, teacher2, student, other, q, details };

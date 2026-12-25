@@ -13,7 +13,7 @@ import { inScope, subjectScope } from "./scope";
 
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const MAX_IMPORT_ROWS = 1000;
-const PREVIEW_TTL_MS = 60 * 60 * 1000;
+export const PREVIEW_TTL_MS = 60 * 60 * 1000;
 
 export const OPTION_COLUMNS = OPTION_LETTERS.map((l) => `option_${l.toLowerCase()}`);
 export const IMPORT_COLUMNS = ["exam", "subject", "chapter", "topic", "difficulty", "question", ...OPTION_COLUMNS, "correct", "explanation", "marks", "negative_marks", "image_url"];
@@ -21,7 +21,8 @@ const REQUIRED = ["subject", "question", "option_a", "option_b", "correct"];
 
 export class ImportError extends Error {}
 
-type RawRow = Record<string, string>;
+/** One row of the file. `_line` is its row number in the sheet; `_dates` names cells Excel had turned into dates. */
+export type RawRow = Record<string, string>;
 
 /** "Option A", "option-a" and " OPTION_A " all become "option_a". */
 const header = (h: string) => h.replace(/^﻿/, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -32,15 +33,22 @@ const cellText = (v: unknown): string => {
   return unguardCell(String(v)).trim();
 };
 
-/** Reads a CSV or XLSX file into rows keyed by normalised column name. */
-export async function parseQuestionFile(fileName: string, bytes: Uint8Array): Promise<RawRow[]> {
+/** An Excel date cell holds the time as it was typed, a few milliseconds off. Midnight means no time was typed. */
+const dateTimeText = (d: Date) => {
+  const s = new Date(Math.round(d.getTime() / 60_000) * 60_000).toISOString().slice(0, 16);
+  return s.endsWith("T00:00") ? s.slice(0, 10) : s;
+};
+
+/** Reads a CSV or XLSX file into rows keyed by normalised column name. `dateTimes` are columns that hold a date and time. */
+export async function parseQuestionFile(fileName: string, bytes: Uint8Array, opts: { required?: string[]; dateTimes?: string[] } = {}): Promise<RawRow[]> {
+  const { required = REQUIRED, dateTimes = [] } = opts;
   if (bytes.byteLength === 0) throw new ImportError("The file is empty.");
   if (bytes.byteLength > MAX_IMPORT_BYTES) throw new ImportError("Files must be 2 MB or smaller. Split large question sets into several files.");
   const ext = fileName.toLowerCase().split(".").pop();
   let table: unknown[][];
   if (ext === "csv") {
     const text = new TextDecoder("utf-8").decode(bytes);
-    const parsed = Papa.parse<string[]>(text, { skipEmptyLines: "greedy" });
+    const parsed = Papa.parse<string[]>(text, { skipEmptyLines: false });
     table = parsed.data;
   } else if (ext === "xlsx") {
     try {
@@ -54,11 +62,16 @@ export async function parseQuestionFile(fileName: string, bytes: Uint8Array): Pr
   const [head, ...body] = table;
   if (!head) throw new ImportError("The file is empty.");
   const cols = head.map((h) => header(cellText(h)));
-  const missing = REQUIRED.filter((c) => !cols.includes(c));
+  const missing = required.filter((c) => !cols.includes(c));
   if (missing.length) throw new ImportError(`The first row must name the columns. Missing: ${missing.join(", ")}. Download the template to see the format.`);
   const rows = body
-    .map((r) => Object.fromEntries(cols.map((c, i) => [c, cellText(r[i])])) as RawRow)
-    .filter((r) => Object.values(r).some(Boolean));
+    .map((r, n) => {
+      const row: RawRow = Object.fromEntries(cols.map((c, i) => [c, r[i] instanceof Date && dateTimes.includes(c) ? dateTimeText(r[i]) : cellText(r[i])]));
+      if (!Object.values(row).some(Boolean)) return null;
+      const dates = cols.filter((c, i) => r[i] instanceof Date && !dateTimes.includes(c));
+      return { ...row, _line: String(n + 2), _dates: dates.join(",") }; // row 1 holds the column names
+    })
+    .filter((r) => r !== null);
   if (rows.length === 0) throw new ImportError("The file has column names but no questions.");
   if (rows.length > MAX_IMPORT_ROWS) throw new ImportError(`A file can hold up to ${MAX_IMPORT_ROWS} questions; this one has ${rows.length}. Split it into smaller files.`);
   return rows;
@@ -89,8 +102,10 @@ export async function validateImport(actor: Actor, raw: RawRow[], opts: { create
   const preview: PreviewRow[] = [];
   const valid: ResolvedRow[] = [];
   raw.forEach((r, i) => {
-    const line = i + 2; // row 1 holds the column names
+    const line = Number(r._line) || i + 2;
     const errors: string[] = [];
+    // Excel turns an answer such as 1/2 into a date. Saving that would put a wrong option in front of students.
+    for (const c of (r._dates ?? "").split(",").filter(Boolean)) errors.push(`Excel changed ${c} into a date. Format that cell as Text and type it again.`);
     const creates: string[] = [];
     let examCategoryId: string | null = null;
     if (r.exam) {
@@ -211,31 +226,41 @@ async function findOrCreate<T extends { _id: Types.ObjectId }>(
   }
 }
 
-/** Saves a previewed import once. Missing chapters and topics are created first, if the importer asked for that. */
-export async function commitImport(actor: Actor, batchId: string): Promise<{ imported: number; skipped: number; chapters: number; topics: number }> {
+/** Takes a preview, once. Question imports and test uploads can't be mixed up: `forTest` says which one is expected. */
+export async function claimPreview(actor: Actor, batchId: string, forTest: boolean) {
   await connectDB();
   if (!mongoose.isValidObjectId(batchId)) throw new ImportError("This preview has expired. Upload the file again.");
   const batch = await ImportBatch.findOneAndUpdate(
-    { _id: batchId, user: actor.id, usedAt: null, expiresAt: { $gt: new Date() } },
+    { _id: batchId, user: actor.id, usedAt: null, expiresAt: { $gt: new Date() }, test: forTest ? { $ne: null } : null },
     { $set: { usedAt: new Date() } },
   ).lean();
   if (!batch) throw new ImportError("This preview has expired or was already imported. Upload the file again.");
-  const scope = await subjectScope(actor);
-  const rows = batch.rows as ResolvedRow[];
+  return batch;
+}
+
+/** Checked rows as documents ready to insert, in the same order. Missing chapters and topics are created here. */
+export async function questionDocs(actor: Actor, rows: ResolvedRow[]) {
   const chapters = { n: 0 };
   const topics = { n: 0 };
   const docs = [];
   for (const row of rows) {
-    if (!inScope(scope, row.input.subjectId)) continue;
     const input = { ...row.input };
     if (row.newChapter) input.chapterId = await findOrCreate(Chapter, "subject", input.subjectId, row.newChapter, chapters);
     if (row.newTopic && input.chapterId) input.topicId = await findOrCreate(Topic, "chapter", input.chapterId, row.newTopic, topics);
-    docs.push({ ...toDoc(input), createdBy: new mongoose.Types.ObjectId(actor.id) });
+    docs.push({ _id: new mongoose.Types.ObjectId(), ...toDoc(input), createdBy: new mongoose.Types.ObjectId(actor.id) });
   }
+  return { docs, chapters: chapters.n, topics: topics.n };
+}
+
+/** Saves a previewed import once. Missing chapters and topics are created first, if the importer asked for that. */
+export async function commitImport(actor: Actor, batchId: string): Promise<{ imported: number; skipped: number; chapters: number; topics: number }> {
+  const batch = await claimPreview(actor, batchId, false);
+  const scope = await subjectScope(actor);
+  const { docs, chapters, topics } = await questionDocs(actor, (batch.rows as ResolvedRow[]).filter((r) => inScope(scope, r.input.subjectId)));
   if (docs.length) await Question.insertMany(docs);
   await writeAudit({
     actorId: actor.id, actorRole: actor.role, action: "question.imported", targetType: "import", targetId: batchId,
-    meta: { fileName: batch.fileName, imported: docs.length, skipped: batch.skipped, chaptersCreated: chapters.n, topicsCreated: topics.n },
+    meta: { fileName: batch.fileName, imported: docs.length, skipped: batch.skipped, chaptersCreated: chapters, topicsCreated: topics },
   });
-  return { imported: docs.length, skipped: batch.skipped ?? 0, chapters: chapters.n, topics: topics.n };
+  return { imported: docs.length, skipped: batch.skipped ?? 0, chapters, topics };
 }

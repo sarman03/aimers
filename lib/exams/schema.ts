@@ -3,6 +3,7 @@ import { z } from "zod";
 import { checkbox, intField, objectId, objectIdList, optionalInt, optionalText, requiredText } from "@/lib/admin/form-data";
 import { istDateTime } from "@/lib/admin/dates";
 import { DIFFICULTIES } from "@/lib/db/models/question";
+import { AREA_TEXT, TEST_AREAS } from "./area";
 import { ANSWER_POLICIES, TEST_TYPES } from "@/lib/db/models/test";
 
 export const MAX_SECTIONS = 10;
@@ -22,6 +23,8 @@ const quarter = (label: string, min: number) =>
 export const testDetailsSchema = z
   .object({
     title: requiredText("Title", 150),
+    /** Set when the test is made; saving details never moves a test. */
+    area: z.enum(TEST_AREAS).default("course"),
     type: z.enum(TEST_TYPES, { error: "Choose a type" }),
     instructions: optionalText(3000),
     batches: objectIdList,
@@ -36,7 +39,7 @@ export const testDetailsSchema = z
     showAnswers: z.enum(ANSWER_POLICIES, { error: "Choose when answers are shown" }),
   })
   .superRefine((v, ctx) => {
-    if (!v.isFree && v.batches.length === 0) ctx.addIssue({ code: "custom", path: ["batches"], message: "Choose at least one batch, or make the test free" });
+    if (!v.isFree && v.batches.length === 0) ctx.addIssue({ code: "custom", path: ["batches"], message: `${AREA_TEXT[v.area].choose}, or make the test free` });
     if (v.windowStart && v.windowEnd) {
       const len = istDateTime(v.windowEnd).getTime() - istDateTime(v.windowStart).getTime();
       if (len <= 0) ctx.addIssue({ code: "custom", path: ["windowEnd"], message: "The window must end after it starts" });

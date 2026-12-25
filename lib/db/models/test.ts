@@ -1,4 +1,5 @@
 import { Schema, model, models, type InferSchemaType, type Model } from "mongoose";
+import { TEST_AREAS } from "@/lib/exams/area";
 import { DIFFICULTIES } from "./question";
 
 export const TEST_TYPES = ["live", "practice", "chapter", "topic", "subject", "mock", "pyq", "special"] as const;
@@ -46,6 +47,8 @@ const schema = new Schema(
   {
     title: { type: String, required: true, trim: true },
     type: { type: String, enum: TEST_TYPES, required: true, default: "practice" },
+    // Test series or a course's own tests (lib/exams/area.ts). Its batches are all of that side.
+    area: { type: String, enum: TEST_AREAS, default: "course" },
     instructions: { type: String, default: "" },
     batches: [{ type: Schema.Types.ObjectId, ref: "Batch" }],
     isFree: { type: Boolean, default: false },

@@ -4,5 +4,5 @@ import { addQuestionsAction } from "../../actions";
 export const instant = false;
 
 export default function Page({ params, searchParams }: PageProps<"/admin/tests/[id]/add">) {
-  return <AddQuestionsPage role="admin" base="/admin/tests" action={addQuestionsAction} params={params} searchParams={searchParams} />;
+  return <AddQuestionsPage role="admin" area="course" action={addQuestionsAction} params={params} searchParams={searchParams} />;
 }

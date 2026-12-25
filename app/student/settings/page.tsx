@@ -4,7 +4,8 @@ import { getStudentProfile } from "@/lib/account/student-profile";
 import { todayInIndia } from "@/lib/auth/age";
 import { QUALIFICATIONS, STREAM_OPTIONS } from "@/lib/auth/registration-schema";
 import { requireRole } from "@/lib/auth/session";
-import { listCourses, listExamCategories } from "@/lib/content/catalog";
+import { listExamCategories } from "@/lib/content/catalog";
+import { listEnrolChoices } from "@/lib/content/test-series";
 import { formatDate } from "@/lib/format";
 import { saveStudentProfileAction } from "./actions";
 
@@ -12,9 +13,9 @@ export const instant = false;
 
 export default async function StudentSettingsPage() {
   const user = await requireRole(["student"], "/student/settings");
-  const [profile, categories, courses] = await Promise.all([getStudentProfile(user.id), listExamCategories(), listCourses()]);
+  const [profile, categories, choices] = await Promise.all([getStudentProfile(user.id), listExamCategories(), listEnrolChoices()]);
   // Keeps what they typed when this was a free text box, or a course no longer on the website.
-  const courseTitles = [...new Set([...courses.map((c) => c.title), profile.coursePreference])].filter(Boolean);
+  const courseTitles = [...new Set([...choices.map((c) => c.title), profile.coursePreference])].filter(Boolean);
   const year = Number(todayInIndia().slice(0, 4));
   const years = [...new Set([profile.targetYear, ...Array.from({ length: 6 }, (_, i) => year - 1 + i)])].filter((y) => y > 0).sort();
   return (

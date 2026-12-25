@@ -8,7 +8,8 @@ export const TEACHER_NAV: NavItem[] = [
   { href: "/teacher/lectures", label: "Recorded lectures", icon: "lectures" },
   { href: "/teacher/materials", label: "Study material", icon: "materials" },
   { href: "/teacher/questions", label: "Question bank", icon: "questions" },
-  { href: "/teacher/tests", label: "Tests", icon: "tests" },
+  { href: "/teacher/test-series", label: "Test series", icon: "series" },
+  { href: "/teacher/tests", label: "Chapter tests", icon: "tests" },
   { href: "/teacher/reports", label: "Reports", icon: "reports" },
   { href: "/teacher/settings", label: "Settings", icon: "settings" },
 ];

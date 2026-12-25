@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CalendarClock, ClipboardCheck, FileText, MonitorPlay } from "lucide-react";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import { EnrolmentStatus } from "@/components/features/payments/enrolment-status";
 import { ButtonLink } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth/session";
+import { accessEnd } from "@/lib/access-end";
 import { formatDate } from "@/lib/format";
 import { getMyEnrolment } from "@/lib/payments/student";
 
@@ -17,6 +18,8 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
   if (!e) notFound();
   const paid = (await searchParams).done === "paid";
   const usable = e.state === "active" || e.state === "expiring";
+  // An open series has its own page, with the schedule and its tests. An ended one stays here, to renew.
+  if (e.course.isSeries && usable && !paid) redirect(`/student/test-series/${e.course.id}`);
   return (
     <>
       {paid && (
@@ -32,15 +35,19 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
         <EnrolmentStatus state={e.state} daysLeft={e.daysLeft} />
       </div>
       <dl className="mt-6 grid gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:grid-cols-3">
+        {e.course.isSeries ? (
+          <div><dt className="text-sm text-slate-600">You have</dt><dd className="font-semibold text-navy-900">Test series: its tests, results and analysis</dd></div>
+        ) : (<>
         <div><dt className="text-sm text-slate-600">Batch</dt><dd className="font-semibold text-navy-900">{e.batch.name}</dd></div>
         <div><dt className="text-sm text-slate-600">Batch starts</dt><dd className="font-semibold text-navy-900">{formatDate(e.batch.startDate)}</dd></div>
-        <div><dt className="text-sm text-slate-600">{e.state === "expired" ? "Ended on" : "Valid until"}</dt><dd className="font-semibold text-navy-900">{formatDate(e.validUntil)}</dd></div>
+        </>)}
+        <div><dt className="text-sm text-slate-600">{e.state === "expired" ? "Ended on" : "Valid until"}</dt><dd className="font-semibold text-navy-900">{accessEnd(e.validUntil)}</dd></div>
       </dl>
       {!usable && (
         <div className="mt-6 rounded-xl border border-gold-300 bg-gold-50 p-4 text-sm text-navy-900">
           {e.state === "expired" ? (
             <>
-              <p className="font-bold">Your access to this course has ended.</p>
+              <p className="font-bold">Your access to this {e.course.isSeries ? "test series" : "course"} has ended.</p>
               {e.course.slug && <ButtonLink href={`/student/enrol/${e.course.slug}`} size="sm" className="mt-3">Renew access</ButtonLink>}
             </>
           ) : (
@@ -55,7 +62,7 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
             { title: "Recorded lectures", description: "Watch past lectures at your own pace.", icon: MonitorPlay, href: `/student/lectures?course=${e.course.id}` },
             { title: "Study material", description: "Notes and previous-year papers.", icon: FileText, href: `/student/materials?course=${e.course.id}` },
             { title: "Tests", description: "Chapter-wise and full-length tests.", icon: ClipboardCheck, href: "/student/tests" },
-          ]}
+          ].filter((x) => !e.course.isSeries || x.href === "/student/tests")}
         />
       )}
     </>

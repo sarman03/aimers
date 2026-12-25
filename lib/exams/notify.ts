@@ -1,9 +1,9 @@
 import mongoose, { type Types } from "mongoose";
-import { Enrolment } from "@/lib/db/models";
 import { enqueueEmails } from "@/lib/email/queue";
 import { testPublishedEmail } from "@/lib/email/templates";
 import { formatDateTime } from "@/lib/format";
 import { absoluteUrl } from "@/lib/seo";
+import { studentIdsForTestBatches } from "./access";
 
 type PublishedTest = {
   _id: Types.ObjectId | string; title: string; batches: Types.ObjectId[]; isFree: boolean; durationMin: number;
@@ -11,12 +11,12 @@ type PublishedTest = {
 };
 
 /**
- * Queues a "new test" email to each student with an active enrolment in the test's batches. Free tests are open to
+ * Queues a "new test" email to each student who can take it: enrolled in its batches, or in a course that includes its series. Free tests are open to
  * everyone and send nothing (they would reach every registered student).
  */
 export async function notifyTestPublished(test: PublishedTest, now = new Date()): Promise<number> {
   if (test.isFree || !test.batches.length) return 0;
-  const studentIds = await Enrolment.distinct("student", { batch: { $in: test.batches }, status: "active", validUntil: { $gt: now } });
+  const studentIds = await studentIdsForTestBatches(test.batches, now);
   if (!studentIds.length) return 0;
   const users = await mongoose.connection.db!.collection("users")
     .find({ _id: { $in: studentIds }, status: { $ne: "suspended" } }, { projection: { name: 1, email: 1 } })

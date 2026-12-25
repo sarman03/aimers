@@ -136,13 +136,13 @@ describe("building a test", () => {
 
     const adminTest = await createTest(w.details({ title: "Admin test" }), w.admin);
     const otherBatch = await createTest(w.details({ title: "Evening", batches: [w.b._id.toString()] }), w.admin);
-    expect((await listTestsForStaff(w.teacher, "draft")).map((r) => [r.title, r.canManage])).toEqual(expect.arrayContaining([["Cell test", true], ["Admin test", false]]));
-    expect((await listTestsForStaff(w.teacher, "draft")).map((r) => r.title)).not.toContain("Evening");
+    expect((await listTestsForStaff(w.teacher, "draft", "course")).map((r) => [r.title, r.canManage])).toEqual(expect.arrayContaining([["Cell test", true], ["Admin test", false]]));
+    expect((await listTestsForStaff(w.teacher, "draft", "course")).map((r) => r.title)).not.toContain("Evening");
     expect(await getTestForStaff(w.teacher, otherBatch)).toBeNull();
     expect((await getTestForStaff(w.teacher, adminTest))!.canManage).toBe(false);
     await expect(publishTest(adminTest, w.teacher)).rejects.toThrow("Only the teacher who made this test");
     expect(await getTestForStaff(w.teacher2, mine)).toBeNull();
-    expect((await testBatchOptions(w.teacher)).map((b) => b.value)).toEqual([w.a._id.toString()]);
+    expect((await testBatchOptions(w.teacher, "course")).map((b) => b.value)).toEqual([w.a._id.toString()]);
     // A teacher may copy an admin's test for their batch.
     const copy = await duplicateTest(adminTest, w.teacher);
     expect((await Test.findById(copy).lean())!.createdBy.toString()).toBe(w.teacher.id);

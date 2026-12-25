@@ -36,7 +36,7 @@ export function StudentProfileForm({ action, profile, exams, qualifications, str
       <SelectField name="stream" label="Stream" options={streams} defaultValue={profile.stream} clearable error={fe.stream} />
       <SelectField name="targetExam" label="Target exam" options={exams} defaultValue={profile.targetExam} required placeholder="Choose an exam" error={fe.targetExam} />
       <SelectField name="targetYear" label="Target year" options={years} defaultValue={String(profile.targetYear || "")} required placeholder="Choose a year" error={fe.targetYear} />
-      <SelectField name="coursePreference" label="Course you are interested in" options={courses} defaultValue={profile.coursePreference} clearable placeholder="Not sure yet" error={fe.coursePreference} />
+      <SelectField name="coursePreference" label="Course or test series you are interested in" options={courses} defaultValue={profile.coursePreference} clearable placeholder="Not sure yet" error={fe.coursePreference} />
       <div className="sm:col-span-2"><SubmitButton pending={pending}>Save changes</SubmitButton></div>
     </form>
   );

@@ -1,5 +1,7 @@
 export type EnrolMessageInput = {
   courseTitle: string;
+  /** Says plainly that only the tests are wanted, so nobody quotes the course fee. */
+  isSeries?: boolean;
   batchName?: string;
   name: string;
   mobile?: string;
@@ -16,7 +18,7 @@ export function enrolMessage(i: EnrolMessageInput): string {
     ["Name", i.name], ["Mobile", i.mobile], ["Email", i.email], ["City", place], ["Target exam", i.targetExam],
   ];
   return [
-    `Hello Aimers, I want to enrol in ${i.courseTitle}${i.batchName ? ` (${i.batchName})` : ""}.`,
+    `Hello Aimers, I want to enrol in ${i.courseTitle}${i.isSeries ? " (test series only)" : i.batchName ? ` (${i.batchName})` : ""}.`,
     "",
     "My details:",
     ...details.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`),

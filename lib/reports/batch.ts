@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/db/connect";
 import { Attempt, Batch, Chapter, Enrolment, Subject, Test } from "@/lib/db/models";
 import type { AttemptResult } from "@/lib/exams/evaluate";
 import { batchAttendance, type AttendanceSummary } from "@/lib/classes/attendance";
+import { enrolmentsForTestBatches } from "@/lib/exams/access";
 import { batchScope } from "@/lib/exams/scope";
 import { userNames } from "@/lib/questions/questions";
 import { accuracy, distribution, mean, mergeTallies, percentOf, type Bucket } from "./stats";
@@ -38,11 +39,7 @@ export async function reportBatches(actor: Actor): Promise<ReportBatchRow[]> {
   const ids = await scopedBatchIds(actor);
   const [labels, students, tests] = await Promise.all([
     batchLabels(ids),
-    Enrolment.aggregate<{ _id: Types.ObjectId; n: number }>([
-      { $match: { batch: { $in: ids } } },
-      { $group: { _id: { batch: "$batch", student: "$student" } } },
-      { $group: { _id: "$_id.batch", n: { $sum: 1 } } },
-    ]),
+    Promise.all(ids.map(async (b) => ({ _id: b, n: (await Enrolment.distinct("student", await enrolmentsForTestBatches([b]))).length }))),
     Test.aggregate<{ _id: Types.ObjectId; n: number }>([
       { $match: { batches: { $in: ids }, status: { $in: ["published", "closed"] } } },
       { $unwind: "$batches" },
@@ -100,16 +97,17 @@ export async function batchReport(actor: Actor, batchId: string, options: Report
 
   const [labels, enrolments, tests] = await Promise.all([
     batchLabels([bid]),
-    Enrolment.find({ batch: bid }, { student: 1, status: 1, validUntil: 1, createdAt: 1 }).sort({ createdAt: 1 }).lean(),
+    Enrolment.find(await enrolmentsForTestBatches([bid]), { student: 1, status: 1, validUntil: 1, createdAt: 1 }).sort({ createdAt: 1 }).lean(),
     Test.find({ batches: bid, status: { $in: ["published", "closed"] } }, { title: 1, status: 1, windowStart: 1, windowEnd: 1, publishedAt: 1, createdAt: 1, "sections.marksPerQuestion": 1, "sections.questions.key": 1 })
       .lean<LeanTestSummary[]>(),
   ]);
 
-  // The latest enrolment decides the shown status.
+  // The latest enrolment decides the shown status, but one that still works wins (a series can come from two courses).
   const statusOf = new Map<string, string>();
   for (const e of enrolments) {
     const expired = e.status === "active" && e.validUntil && e.validUntil <= now;
-    statusOf.set(e.student.toString(), STATUS_LABEL[expired ? "expired" : e.status] ?? e.status);
+    const label = STATUS_LABEL[expired ? "expired" : e.status] ?? e.status;
+    if (statusOf.get(e.student.toString()) !== STATUS_LABEL.active) statusOf.set(e.student.toString(), label);
   }
   const studentIds = [...statusOf.keys()].map((s) => new mongoose.Types.ObjectId(s));
   const [names, users] = await Promise.all([

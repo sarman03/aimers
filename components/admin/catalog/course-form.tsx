@@ -35,7 +35,7 @@ export function CourseForm({ initial, categories, subjects, faculty }: { initial
         <legend className="px-1 text-base font-bold">Price and validity</legend>
         <NumberField name="price" label="Price (₹)" defaultValue={initial?.price} min={0} error={fe.price} hint="For your records. Not shown on the website." />
         <NumberField name="mrp" label="MRP (₹, optional)" defaultValue={initial?.mrp} min={0} error={fe.mrp} hint="For your records. Not shown on the website." />
-        <NumberField name="validityDays" label="Validity (days)" defaultValue={initial?.validityDays ?? 365} min={1} max={3650} error={fe.validityDays} />
+        <NumberField name="validityDays" label="Validity (days)" defaultValue={initial?.validityDays ?? 365} min={1} max={3650} error={fe.validityDays} hint="Used when you record a payment, and shown on the website." />
         <TextField name="durationText" label="Duration" defaultValue={initial?.durationText} error={fe.durationText} hint="e.g. 6 months" />
         <NumberField name="order" label="Display order" defaultValue={initial?.order ?? 0} min={0} max={9999} error={fe.order} />
         <div className="grid content-end">

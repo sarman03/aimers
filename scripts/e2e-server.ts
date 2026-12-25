@@ -104,7 +104,7 @@ async function seedReports() {
     questions.push(q._id.toString());
   }
   const testId = await createTest({
-    title: "Reports seed test", type: "chapter", instructions: "", batches: [batch!._id.toString()], isFree: false, durationMin: 30, windowStart: null, windowEnd: null,
+    title: "Reports seed test", area: "course", type: "chapter", instructions: "", batches: [batch!._id.toString()], isFree: false, durationMin: 30, windowStart: null, windowEnd: null,
     maxAttempts: 1, passingPercent: null, shuffleQuestions: false, shuffleOptions: false, showAnswers: "immediate",
   }, admin);
   await addQuestions(testId, (await Test.findById(testId).lean())!.sections[0].key, questions, admin);
@@ -196,6 +196,11 @@ async function main() {
   await seedLogin({ email: "settings-student@example.com", name: "Simran Student", role: "student" }); // used only by account.spec.ts
   await seedLogin({ email: "settings-teacher@example.com", name: "Satnam Teacher", role: "teacher" }); // used only by account.spec.ts
   await seedSettingsTeacher();
+  await seedLogin({ email: "series-admin@example.com", name: "Sonia Admin", role: "admin" }); // used only by test-series.spec.ts
+  await seedLogin({ email: "series-buyer@example.com", name: "Bani Series", role: "student" }); // used only by test-series.spec.ts
+  await seedLogin({ email: "series-course@example.com", name: "Kabir Course", role: "student" }); // used only by test-series.spec.ts
+  await enrolForE2E("series-course@example.com", "university-entrance-foundation-2027");
+  await seedLogin({ email: "series-visitor@example.com", name: "Vani Visitor", role: "student" }); // used only by test-series.spec.ts
   await seedLogin({ email: "calendar-admin@example.com", name: "Cara Admin", role: "admin" }); // used only by calendar.spec.ts
   await seedLogin({ email: "calendar-teacher@example.com", name: "Kiran Calendar", role: "teacher" }); // used only by calendar.spec.ts
   await seedLogin({ email: "calendar-student@example.com", name: "Chetan Student", role: "student" }); // used only by calendar.spec.ts

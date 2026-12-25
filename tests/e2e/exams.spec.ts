@@ -42,7 +42,7 @@ test.afterAll(async () => {
 
 test("admin builds a test from the bank and publishes it", async () => {
   const page = admin;
-  await expect(page.getByRole("heading", { level: 1, name: "New test", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "New chapter test", exact: true })).toBeVisible();
   await page.getByLabel("Title").fill(TITLE);
   await page.getByLabel("Duration (minutes)").fill("30");
   await page.getByRole("checkbox", { name: /University Entrance 2027/ }).check();
@@ -88,7 +88,7 @@ test("admin builds a test from the bank and publishes it", async () => {
 
   await page.getByRole("button", { name: "Publish" }).click();
   await confirmDialog(page, "Publish");
-  await expect(page.getByText("Published. Students in its batches can see it now.")).toBeVisible();
+  await expect(page.getByText("Published. Its students can see it now.")).toBeVisible();
   await expect(page.getByText("Published", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Move question 2 up" })).toHaveCount(0);
 });

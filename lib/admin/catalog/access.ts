@@ -2,21 +2,24 @@ import { connectDB } from "@/lib/db/connect";
 import { Batch, Course } from "@/lib/db/models";
 import { FieldError } from "../errors";
 
-export type AccessOption = { batchId: string; courseId: string; course: string; batch: string; note: string; /** Ticked by "All courses". */ inAll: boolean };
+export type AccessOption = { batchId: string; courseId: string; course: string; batch: string; note: string; /** Ticked by its group's "All" button. */ inAll: boolean; isSeries: boolean };
 
-/** Every batch an admin can give access to. "All courses" picks each published course's earliest open batch. */
+/** Everything an admin can give access to: course batches and test series. "All" picks each published one's earliest open batch. */
 export async function accessOptions(): Promise<AccessOption[]> {
   await connectDB();
   const [courses, batches] = await Promise.all([
-    Course.find({}, { title: 1, isPublished: 1 }).sort({ order: 1, title: 1 }).lean(),
+    Course.find({}, { title: 1, isPublished: 1, kind: 1, includedIn: 1 }).sort({ order: 1, title: 1 }).lean(),
     Batch.find().sort({ startDate: 1, name: 1 }).lean(),
   ]);
+  const title = new Map(courses.map((c) => [c._id.toString(), c.title]));
   return courses.flatMap((c) => {
+    const isSeries = c.kind === "test_series";
+    const includedIn = (c.includedIn ?? []).map((id) => title.get(id.toString())).filter(Boolean);
     const own = batches.filter((b) => b.course.equals(c._id));
     const main = c.isPublished === false ? undefined : own.find((b) => b.isOpenForEnrolment !== false);
     return own.map((b) => ({
-      batchId: b._id.toString(), courseId: c._id.toString(), course: c.title, batch: b.name, inAll: b === main,
-      note: [c.isPublished === false && "hidden course", b.isOpenForEnrolment === false && "closed batch"].filter(Boolean).join(", "),
+      batchId: b._id.toString(), courseId: c._id.toString(), course: c.title, batch: b.name, inAll: b === main, isSeries,
+      note: [isSeries && includedIn.length > 0 && `already included in ${includedIn.join(" and ")}`, c.isPublished === false && (isSeries ? "hidden" : "hidden course"), b.isOpenForEnrolment === false && "closed batch"].filter(Boolean).join(", "),
     }));
   });
 }

@@ -3,6 +3,7 @@ import { Mail, Phone } from "lucide-react";
 import { PageHeader } from "@/components/admin/page-header";
 import { ActionButton } from "@/components/admin/students/action-button";
 import { WhatsAppIcon } from "@/components/brand/whatsapp-icon";
+import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireRole } from "@/lib/auth/session";
@@ -59,7 +60,7 @@ export default async function EnrolmentRequestsPage({ searchParams }: PageProps<
                   <time dateTime={r.lastClickedAt}>{formatDateTime(r.lastClickedAt)}</time>{r.clicks > 1 && ` · pressed ${r.clicks} times`}
                 </p>
               </div>
-              <p className="mt-1 text-[15px] text-navy-900">Wants: <strong>{r.course.title}</strong>{r.student.city && <span className="text-slate-600"> · {r.student.city}</span>}</p>
+              <p className="mt-1 text-[15px] text-navy-900">Wants: <strong>{r.course.title}</strong>{r.course.isSeries && <> <Badge tone="gold">Test series</Badge></>}{r.student.city && <span className="text-slate-600"> · {r.student.city}</span>}</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {r.student.mobile && <a href={`tel:${r.student.mobile.replace(/\s/g, "")}`} className={linkClass}><Phone className="h-4 w-4" aria-hidden /> {r.student.mobile}</a>}
                 {normalizeIndianNumber(r.student.mobile) && (

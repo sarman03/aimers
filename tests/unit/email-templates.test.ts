@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LIFETIME, accessUntil } from "@/lib/access-end";
 import { accessGrantedEmail, enquiryAlert, otpEmail } from "@/lib/email/templates";
 
 describe("email templates", () => {
@@ -11,11 +12,12 @@ describe("email templates", () => {
   });
 
   it("lists every course given, with its batch and end date", () => {
-    const course = (title: string) => ({ title, batchName: "Fateh Batch 2027", validUntil: "12 Jan 2028" });
+    const course = (title: string) => ({ title, batchName: "Fateh Batch 2027", access: accessUntil("2028-01-12T00:00:00Z") });
     const m = accessGrantedEmail({ studentName: "Asha", courses: [course("PAU CET & BSET"), course("PPMET & Nursing")], link: "https://x.test/student" });
     expect(m.subject).toBe("Your Aimers courses are active");
     expect(m.html).toContain("PAU CET &amp; BSET");
     expect(m.text).toContain("PPMET & Nursing: Fateh Batch 2027\nUntil 12 Jan 2028");
+    expect(accessUntil(LIFETIME)).toBe("Lifetime access");
   });
 
   it("escapes what visitors type in team alerts and leaves out empty details", () => {

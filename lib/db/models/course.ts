@@ -3,8 +3,26 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 /** One subject's topics in this course. The same subject can have a different syllabus in another course. */
 const syllabusSection = new Schema({ subject: { type: Schema.Types.ObjectId, ref: "Subject", required: true }, items: { type: [String], default: [] } }, { _id: false });
 
+/** A test series' schedule: pictures uploaded by staff, in page order. */
+const schedule = new Schema(
+  {
+    images: { type: [String], default: [] },
+    isPublic: { type: Boolean, default: true }, // also on the website, not only on students' dashboards
+    updatedAt: { type: Date, default: null },
+    updatedBy: { type: Schema.Types.ObjectId, default: null }, // users._id
+  },
+  { _id: false },
+);
+
+export const COURSE_KINDS = ["course", "test_series"] as const;
+
 const schema = new Schema(
   {
+    // A test series is sold like a course but gives tests only. Records from before series existed have no kind.
+    kind: { type: String, enum: COURSE_KINDS, default: "course" },
+    // For a test series: students of these courses get it too.
+    includedIn: { type: [{ type: Schema.Types.ObjectId, ref: "Course" }], default: [] },
+    schedule: { type: schedule, default: undefined },
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     examCategory: { type: Schema.Types.ObjectId, ref: "ExamCategory", required: true, index: true },

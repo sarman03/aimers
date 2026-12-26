@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Chapter, Course, ExamCategory, Subject, Topic } from "@/lib/db/models";
+import { Chapter, Course, ExamCategory, PlanItem, Subject, Topic } from "@/lib/db/models";
 import type { Actor } from "../actor";
 import { AdminRuleError, NotFoundError, rethrowDuplicate } from "../errors";
 import { objectIdList, requiredText } from "../form-data";
@@ -77,6 +77,8 @@ export async function deleteSubject(id: string, actor: Actor): Promise<void> {
   await connectDB();
   const courses = await Course.countDocuments({ subjects: id });
   if (courses > 0) throw new AdminRuleError(`This subject is used by ${courses} course${courses === 1 ? "" : "s"}. Remove it from them first.`);
+  const planned = await PlanItem.countDocuments({ subject: id });
+  if (planned > 0) throw new AdminRuleError(`This subject has ${planned} ${planned === 1 ? "entry" : "entries"} in the study plan. Remove ${planned === 1 ? "it" : "them"} first.`);
   const res = await Subject.deleteOne({ _id: id });
   if (res.deletedCount === 0) throw new NotFoundError("This subject");
   const chapterIds = (await Chapter.find({ subject: id }, { _id: 1 }).lean()).map((c) => c._id);

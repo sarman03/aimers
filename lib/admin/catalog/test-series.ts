@@ -1,6 +1,7 @@
 import type { Types } from "mongoose";
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
+import { dropPlanBatches } from "@/lib/plan/plan";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, ExamCategory, Payment, TeacherAssignment, Test } from "@/lib/db/models";
 import { studentIdsForTestBatches } from "@/lib/exams/access";
@@ -150,6 +151,7 @@ export async function deleteTestSeries(id: string, actor: Actor): Promise<void> 
   if (has) throw new AdminRuleError(`This test series has ${has}, so it can't be deleted. Untick "Published" to hide it instead.`);
   await TeacherAssignment.deleteMany({ batch: { $in: batches } });
   await Batch.deleteMany({ _id: { $in: batches } });
+  await dropPlanBatches(batches);
   await Course.deleteOne({ _id: series._id });
   await Promise.all((series.schedule?.images ?? []).map(deleteImageByUrl));
   await audit(actor, "deleted", id, { title: series.title });

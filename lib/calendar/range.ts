@@ -54,6 +54,7 @@ const fmt = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", 
 const long = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const month = fmt({ month: "long", year: "numeric" });
 const short = fmt({ weekday: "short" });
+const dayAndMonth = fmt({ day: "numeric", month: "long" });
 const dayMonth = fmt({ day: "numeric", month: "short" });
 const dayMonthYear = fmt({ day: "numeric", month: "short", year: "numeric" });
 
@@ -61,6 +62,13 @@ const dayMonthYear = fmt({ day: "numeric", month: "short", year: "numeric" });
 export const longDay = (day: string): string => long.format(utc(day)).replace(",", "");
 /** "Tue" */
 export const shortWeekday = (day: string): string => short.format(utc(day));
+
+/** "12 to 15 January", "30 January to 3 February", or "16 January" for one day. The year is left out. */
+export function formatDayRange(from: string, to: string): string {
+  if (from === to) return dayAndMonth.format(utc(from));
+  const start = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8))) : dayAndMonth.format(utc(from));
+  return `${start} to ${dayAndMonth.format(utc(to))}`;
+}
 
 export function rangeLabel(view: CalendarView, date: string): string {
   if (view === "day") return longDay(date);

@@ -6,7 +6,7 @@ import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { seriesBatchIds } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
-import { Attempt, Batch, Chapter, Question, Subject, Test, type TestDoc } from "@/lib/db/models";
+import { Attempt, Batch, Chapter, PlanItem, Question, Subject, Test, type TestDoc } from "@/lib/db/models";
 import { DIFFICULTY_LABELS } from "@/lib/questions/labels";
 import { inScope, subjectScope } from "@/lib/questions/scope";
 import { AREA_TEXT, areaFilter, areaOf, type TestArea } from "./area";
@@ -306,6 +306,7 @@ export async function deleteTest(id: string, actor: Actor): Promise<void> {
   const t = await managed(actor, id);
   if (await hasAttempts(t._id)) throw new AdminRuleError("Students have taken this test, so it can't be deleted. Close it instead.");
   await Test.deleteOne({ _id: id });
+  await PlanItem.updateMany({ test: t._id }, { $set: { test: null } }); // a planned test goes back to being only planned
   await audit(actor, "deleted", id, { title: t.title });
 }
 

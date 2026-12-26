@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { writeAudit } from "@/lib/audit/write-audit";
+import { dropPlanBatches } from "@/lib/plan/plan";
 import { connectDB } from "@/lib/db/connect";
 import { Batch, Course, Enrolment, Payment } from "@/lib/db/models";
 import type { Actor } from "../actor";
@@ -85,6 +86,7 @@ export async function deleteBatch(id: string, actor: Actor): Promise<void> {
   }
   const doc = await Batch.findByIdAndDelete(id).lean();
   if (!doc) throw new NotFoundError("This batch");
+  await dropPlanBatches([doc._id]);
   await audit(actor, "deleted", id, { course: doc.course.toString(), name: doc.name });
 }
 

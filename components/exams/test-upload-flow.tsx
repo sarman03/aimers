@@ -53,7 +53,7 @@ function Summary({ p }: { p: TestUploadPreview }) {
 }
 
 /** Upload → check → create a draft. Nothing is saved until "Create draft test", and only when the whole file is right. */
-export function TestUploadFlow({ template, previewAction, commitAction }: { template: string; previewAction: Action; commitAction: Action }) {
+export function TestUploadFlow({ template, planId, previewAction, commitAction }: { template: string; /** The planned test this file is for. */ planId?: string; previewAction: Action; commitAction: Action }) {
   const [checked, check, checking] = useActionState(previewAction, {});
   const [saved, save, saving] = useActionState(commitAction, {});
   const p = checked.preview;
@@ -89,6 +89,8 @@ export function TestUploadFlow({ template, previewAction, commitAction }: { temp
         className="grid max-w-3xl gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6"
       >
         <h2 className="font-bold">2. Upload it</h2>
+        {planId && <input type="hidden" name="plan" value={planId} />}
+        {planId && <p className="text-sm text-slate-700">You can leave test_title, test_series and test_type blank: they come from the study plan. Fill opens_at with the date and time.</p>}
         <FileField label="Excel or CSV file" hint="One file makes one test: up to 300 questions and 2 MB." />
         <label className="flex min-h-11 items-center gap-3 text-sm font-medium text-navy-900">
           <input type="checkbox" name="createMissing" defaultChecked={p?.createMissing} className="h-5 w-5 accent-navy-900" /> Create missing chapters and topics

@@ -3,6 +3,6 @@ import { commitTestUploadAction, previewTestUploadAction } from "../../actions";
 
 export const instant = false;
 
-export default function Page() {
-  return <UploadTestPage role="teacher" previewAction={previewTestUploadAction} commitAction={commitTestUploadAction} />;
+export default function Page({ searchParams }: PageProps<"/teacher/test-series/tests/upload">) {
+  return <UploadTestPage role="teacher" previewAction={previewTestUploadAction} commitAction={commitTestUploadAction} searchParams={searchParams} />;
 }

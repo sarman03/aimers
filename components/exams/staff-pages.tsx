@@ -14,6 +14,8 @@ import { getTestForStaff, listTestsForStaff, testBatchOptions } from "@/lib/exam
 import { PATTERN_KEYS, PATTERNS, isPattern, patternSummary, type PatternKey } from "@/lib/exams/patterns";
 import type { TestUploadState } from "@/lib/exams/upload-form";
 import { testResultsForStaff } from "@/lib/exams/views";
+import { planDays } from "@/lib/plan/labels";
+import { getPlanItem, plannedType, type PlanRow } from "@/lib/plan/plan";
 import { questionQuery, readQuestionFilters } from "@/lib/questions/filters";
 import { listQuestions, questionFormOptions } from "@/lib/questions/questions";
 import { cn } from "@/lib/utils";
@@ -62,7 +64,7 @@ export async function ChapterTestsPage({ role, searchParams }: { role: Role; sea
         description="Chapter, topic and practice tests for your course batches. Only students of the batches you choose get them."
         action={newTestLink(role, "course")}
       />
-      <p className="mb-5 text-sm text-slate-600">Making a test for the test series? <Link href={testPaths(role, "series").list} className="font-semibold text-navy-800 underline underline-offset-4">Go to Test series</Link></p>
+      <p className="mb-5 text-sm text-slate-600">Students who bought only a test series don&rsquo;t get these. Put scheduled tests in Test series. <Link href={testPaths(role, "series").list} className="font-semibold text-navy-800 underline underline-offset-4">Go to Test series</Link></p>
       <TestsList actor={actor} role={role} area="course" searchParams={searchParams} />
     </>
   );
@@ -112,30 +114,63 @@ const NO_SERIES = {
 
 type UploadAction = (prev: TestUploadState, fd: FormData) => Promise<TestUploadState>;
 
+const canMake = (p: PlanRow, area: TestArea) => p.kind === "test" && p.canEdit && !p.test && p.area === area;
+
+/** Opened from a planned test that already has its test, or that isn't theirs to make. */
+function PlanNotReady({ role, area, plan }: { role: Role; area: TestArea; plan: PlanRow | null }) {
+  const made = plan?.test;
+  return (
+    <>
+      <Breadcrumb role={role} area={area} current="New" />
+      <EmptyState
+        title={made ? "This test has already been made" : "This planned test can't be used here"}
+        description={made ? `“${made.title}” was made from this entry of the study plan.` : "It may have been changed or deleted, or it is for batches you don't teach."}
+        action={<Link href={made ? `${testPaths(role, made.area).tests}/${made.id}` : `/${role}/study-plan`} className={buttonClasses()}>{made ? "Open the test" : "Go to the study plan"}</Link>}
+      />
+    </>
+  );
+}
+
+function PlannedNote({ plan }: { plan: PlanRow }) {
+  return (
+    <div className="mb-6 max-w-3xl rounded-2xl border border-gold-300 bg-gold-50 p-4 text-sm text-navy-900">
+      <p className="font-bold [overflow-wrap:anywhere]">From the study plan: {plan.title}, {planDays(plan)} {plan.toDay.slice(0, 4)}</p>
+      <p className="mt-1">{[plan.subject, plan.unit].filter(Boolean).join(" · ")}</p>
+      {plan.syllabus && <p className="mt-1 whitespace-pre-line">{plan.syllabus}</p>}
+    </div>
+  );
+}
+
 /** Makes a series test from one Excel or CSV file. */
-export async function UploadTestPage({ role, previewAction, commitAction }: { role: Role; previewAction: UploadAction; commitAction: UploadAction }) {
+export async function UploadTestPage({ role, previewAction, commitAction, searchParams }: { role: Role; previewAction: UploadAction; commitAction: UploadAction; searchParams: SP }) {
   const path = `${testPaths(role, "series").tests}/upload`;
-  const actor = await staff(role, path);
+  const { plan: planned } = await searchParams;
+  const planId = typeof planned === "string" ? planned : "";
+  const actor = await staff(role, planId ? `${path}?plan=${encodeURIComponent(planId)}` : path);
+  const plan = planId ? await getPlanItem(actor, planId) : null;
+  if (planId && (!plan || !canMake(plan, "series"))) return <PlanNotReady role={role} area="series" plan={plan} />;
   const series = await testBatchOptions(actor, "series");
   return (
     <>
       <Breadcrumb role={role} area="series" current="Upload from Excel" />
       <PageHeader title="Upload a series test" description="Make a whole test from one Excel file. You see it before anything is saved, and it starts as a draft. Its questions are added to the question bank too." />
-      {series.length === 0 ? <EmptyState {...NO_SERIES[role]} /> : <TestUploadFlow template={`${path}/template`} previewAction={previewAction} commitAction={commitAction} />}
+      {plan && <PlannedNote plan={plan} />}
+      {series.length === 0 ? <EmptyState {...NO_SERIES[role]} /> : <TestUploadFlow key={plan?.id} planId={plan?.id} template={`${path}/template`} previewAction={previewAction} commitAction={commitAction} />}
     </>
   );
 }
 
 /** Start from a full paper or from nothing. Links, so the form below opens with that paper's settings. */
-function PatternPicker({ path, chosen }: { path: string; chosen?: PatternKey }) {
+function PatternPicker({ path, chosen, plan }: { path: string; chosen?: PatternKey; plan?: string }) {
+  const href = (pattern?: PatternKey) => { const q = new URLSearchParams({ ...(pattern && { pattern }), ...(plan && { plan }) }).toString(); return q ? `${path}?${q}` : path; };
   const card = (on: boolean) => cn("block h-full rounded-2xl border-2 p-4", on ? "border-navy-900 bg-navy-50" : "border-navy-100 bg-white hover:border-navy-300");
   return (
     <nav aria-label="Start from" className="mb-6 max-w-3xl">
       <ul className="grid gap-3 sm:grid-cols-2">
-        <li><Link href={path} aria-current={chosen ? undefined : "true"} className={card(!chosen)}><span className="block font-bold text-navy-900">Blank test</span><span className="mt-1 block text-sm text-slate-600">Set your own sections, marks and time.</span></Link></li>
+        <li><Link href={href()} aria-current={chosen ? undefined : "true"} className={card(!chosen)}><span className="block font-bold text-navy-900">Blank test</span><span className="mt-1 block text-sm text-slate-600">Set your own sections, marks and time.</span></Link></li>
         {PATTERN_KEYS.map((k) => (
           <li key={k}>
-            <Link href={`${path}?pattern=${k}`} aria-current={k === chosen ? "true" : undefined} className={card(k === chosen)}>
+            <Link href={href(k)} aria-current={k === chosen ? "true" : undefined} className={card(k === chosen)}>
               <span className="block font-bold text-navy-900">{PATTERNS[k].label}</span>
               <span className="mt-1 block text-sm text-slate-600">{patternSummary(k)}</span>
               <span className="mt-1 block text-sm text-slate-600">{PATTERNS[k].sections.map((s) => `${s.name} ${s.questions}`).join(" · ")}</span>
@@ -147,10 +182,15 @@ function PatternPicker({ path, chosen }: { path: string; chosen?: PatternKey }) 
   );
 }
 
-export async function NewTestPage({ role, area, action, searchParams }: { role: Role; area: TestArea; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>; /** Series tests only: they can start from a full paper. */ searchParams?: SP }) {
-  const asked = (await searchParams)?.pattern;
-  const pattern = isPattern(asked) ? asked : undefined;
-  const actor = await staff(role, `${testPaths(role, area).tests}/new`);
+export async function NewTestPage({ role, area, action, searchParams }: { role: Role; area: TestArea; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>; searchParams: SP }) {
+  const { pattern: asked, plan: planned } = await searchParams;
+  // Series tests can start from a full paper.
+  const pattern = area === "series" && isPattern(asked) ? asked : undefined;
+  const path = `${testPaths(role, area).tests}/new`;
+  const planId = typeof planned === "string" ? planned : "";
+  const actor = await staff(role, planId ? `${path}?plan=${encodeURIComponent(planId)}` : path);
+  const plan = planId ? await getPlanItem(actor, planId) : null;
+  if (planId && (!plan || !canMake(plan, area))) return <PlanNotReady role={role} area={area} plan={plan} />;
   const batchOptions = await testBatchOptions(actor, area);
   const nothing = area === "series"
     ? NO_SERIES[role]
@@ -163,8 +203,12 @@ export async function NewTestPage({ role, area, action, searchParams }: { role: 
         <EmptyState {...nothing} />
       ) : (
         <>
-          {searchParams && <PatternPicker path={`${testPaths(role, area).tests}/new`} chosen={pattern} />}
-          <TestDetailsForm key={pattern ?? "blank"} action={action} area={area} batchOptions={batchOptions} pattern={pattern} />
+          {plan && <PlannedNote plan={plan} />}
+          {area === "series" && <PatternPicker path={path} chosen={pattern} plan={plan?.id} />}
+          <TestDetailsForm
+            key={`${pattern ?? "blank"}${plan?.id ?? ""}`} action={action} area={area} batchOptions={batchOptions} pattern={pattern}
+            plan={plan ? { id: plan.id, title: plan.title, type: plannedType(plan), batches: plan.batches.map((b) => b.id), day: plan.fromDay, days: planDays(plan) } : undefined}
+          />
         </>
       )}
     </>

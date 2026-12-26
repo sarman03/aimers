@@ -13,13 +13,15 @@ import { PATTERNS, type PatternKey } from "@/lib/exams/patterns";
 const TYPES = Object.entries(TEST_TYPE_LABELS).map(([value, label]) => ({ value, label }));
 const POLICIES = Object.entries(ANSWER_POLICY_LABELS).map(([value, label]) => ({ value, label }));
 
-export function TestDetailsForm({ action, area, id, initial, pattern, batchOptions, locked }: {
+export function TestDetailsForm({ action, area, id, initial, pattern, plan, batchOptions, locked }: {
   action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
   area: TestArea;
   id?: string;
   initial?: StaffTestDetail["form"];
   /** A new test only: the paper to start from. Its sections are added when the test is made. */
   pattern?: PatternKey;
+  /** A new test only: the planned test it becomes. */
+  plan?: { id: string; title: string; type: string; batches: string[]; day: string; days: string };
   batchOptions: { value: string; label: string }[];
   /** Students have taken the test: duration and shuffling can't change. */
   locked?: boolean;
@@ -32,20 +34,21 @@ export function TestDetailsForm({ action, area, id, initial, pattern, batchOptio
       {id && <input type="hidden" name="id" value={id} />}
       <input type="hidden" name="area" value={area} />
       {pattern && <input type="hidden" name="pattern" value={pattern} />}
-      <TextField name="title" label="Title" defaultValue={initial?.title} required error={fe.title} placeholder={area === "series" ? "PPMET full-length test 1" : "Cell biology – chapter test"} />
+      {plan && <input type="hidden" name="plan" value={plan.id} />}
+      <TextField name="title" label="Title" defaultValue={initial?.title ?? plan?.title} required error={fe.title} placeholder={area === "series" ? "PPMET full-length test 1" : "Cell biology – chapter test"} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <SelectField name="type" label="Type" options={TYPES} defaultValue={initial?.type ?? (area === "series" ? "mock" : "chapter")} required error={fe.type} />
+        <SelectField name="type" label="Type" options={TYPES} defaultValue={initial?.type ?? plan?.type ?? (area === "series" ? "mock" : "chapter")} required error={fe.type} />
         <NumberField name="durationMin" label="Duration (minutes)" defaultValue={initial?.durationMin ?? paper?.durationMin ?? 60} min={5} max={300} required error={fe.durationMin} hint={locked ? "Fixed: students have taken this test." : "5 to 300 minutes."} />
         <NumberField name="maxAttempts" label="Attempts allowed" defaultValue={initial?.maxAttempts ?? 1} min={1} max={20} required error={fe.maxAttempts} />
         <NumberField name="passingPercent" label="Pass mark (%)" defaultValue={initial?.passingPercent ?? null} min={0} max={100} error={fe.passingPercent} hint="Optional. Leave blank for no pass or fail." />
       </div>
 
-      <CheckboxGroup name="batches" legend={AREA_TEXT[area].chooseLegend} options={batchOptions} defaultValues={initial?.batches} error={fe.batches} />
+      <CheckboxGroup name="batches" legend={AREA_TEXT[area].chooseLegend} options={batchOptions} defaultValues={initial?.batches ?? plan?.batches} error={fe.batches} />
       <CheckboxField name="isFree" label="Free test: any signed-in student can take it" defaultChecked={initial?.isFree} />
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
         <legend className="mb-1 text-sm font-semibold text-navy-900">Window <span className="font-normal text-slate-600">(optional, India time)</span></legend>
-        <DateTimeField name="windowStart" label="Opens" defaultValue={initial?.windowStart} error={fe.windowStart} />
+        <DateTimeField name="windowStart" label="Opens" defaultValue={initial?.windowStart ?? (plan && `${plan.day}T10:00`)} error={fe.windowStart} hint={plan && `Planned for ${plan.days}. 10:00 am is only a suggestion: set the real time.`} />
         <DateTimeField name="windowEnd" label="Closes" defaultValue={initial?.windowEnd} error={fe.windowEnd} hint="Time left is cut short if a student starts close to this." />
       </fieldset>
 

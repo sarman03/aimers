@@ -33,11 +33,8 @@ export function readYesNo(v: string): boolean | null {
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/**
- * India time as "YYYY-MM-DDTHH:mm" from "2027-01-10 10:00", "10/01/2027 10:00 AM" (day first, as in India) or
- * "10 Jan 2027 10:00 AM". "date-only" when the time is missing, null when it isn't a real date.
- */
-export function readDateTime(v: string): string | "date-only" | null {
+/** The day at the start of a cell, as "YYYY-MM-DD", and whatever follows it. Null when it isn't a real date. */
+function splitDay(v: string): { day: string; rest: string } | null {
   const s = v.trim().replace(/\s+/g, " ");
   const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(.*)$/.exec(s);
   const dayFirst = /^(\d{1,2})[-/. ]([a-z]{3,9}|\d{1,2})[-/. ,]+(\d{4})(.*)$/i.exec(s);
@@ -49,6 +46,23 @@ export function readDateTime(v: string): string | "date-only" | null {
   } else return null;
   const real = new Date(Date.UTC(y, m - 1, d));
   if (real.getUTCFullYear() !== y || real.getUTCMonth() !== m - 1 || real.getUTCDate() !== d) return null;
+  return { day: `${y}-${pad(m)}-${pad(d)}`, rest };
+}
+
+/** A day only, "YYYY-MM-DD", from "2027-01-10", "10/01/2027" (day first) or "10 Jan 2027". Null if it isn't one, or has a time. */
+export function readDay(v: string): string | null {
+  const d = splitDay(v);
+  return d && !d.rest.trim() ? d.day : null;
+}
+
+/**
+ * India time as "YYYY-MM-DDTHH:mm" from "2027-01-10 10:00", "10/01/2027 10:00 AM" (day first, as in India) or
+ * "10 Jan 2027 10:00 AM". "date-only" when the time is missing, null when it isn't a real date.
+ */
+export function readDateTime(v: string): string | "date-only" | null {
+  const split = splitDay(v);
+  if (!split) return null;
+  const { day, rest } = split;
   if (!rest.trim()) return "date-only";
   const time = /^[T, ]+(\d{1,2})[:.](\d{2})(?::\d{2})? ?(am|pm|a\.m\.|p\.m\.)?$/i.exec(rest);
   if (!time) return null;
@@ -60,5 +74,5 @@ export function readDateTime(v: string): string | "date-only" | null {
     h = (h % 12) + (half === "p" ? 12 : 0);
   }
   if (h > 23 || min > 59) return null;
-  return `${y}-${pad(m)}-${pad(d)}T${pad(h)}:${pad(min)}`;
+  return `${day}T${pad(h)}:${pad(min)}`;
 }

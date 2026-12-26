@@ -6,6 +6,7 @@ import { deleteTestSeries } from "@/lib/admin/catalog/test-series";
 import { deleteSubject } from "@/lib/admin/catalog/subjects";
 import { AuditLog, Enrolment, PlanItem, TeacherAssignment, Test } from "@/lib/db/models";
 import { addQuestions, createTest, deleteTest, publishTest, unpublishTest } from "@/lib/exams/builder";
+import { saveTestForm } from "@/lib/exams/form-action";
 import { deletePlanItem, getPlanItem, linkPlanToTest, listPlan, makePlannedTest, planBatchOptions, savePlanItem } from "@/lib/plan/plan";
 import { planItemSchema, type PlanItemInput } from "@/lib/plan/schema";
 import { studentPlan } from "@/lib/plan/student";
@@ -157,6 +158,25 @@ describe("from planned to real test", () => {
     expect(await Test.countDocuments()).toBe(1);
     const cls = await savePlanItem(w.admin, w.input());
     await expect(w.make(cls)).rejects.toThrow("Only a planned test");
+  });
+
+  it("is made by the test form, in the right place", async () => {
+    const w = await world();
+    const form = (over: Record<string, string>) => {
+      const fd = new FormData();
+      for (const [k, v] of Object.entries({ title: "Made", area: "series", type: "chapter", durationMin: "60", maxAttempts: "1", showAnswers: "immediate", batches: w.s.batchId, windowStart: "2027-01-18T16:00", ...over })) fd.set(k, v);
+      return fd;
+    };
+    const id = await savePlanItem(w.admin, w.planned());
+    const r = await saveTestForm(w.admin, form({ plan: id }));
+    const test = (await getPlanItem(w.admin, id))!.test!;
+    expect(r).toEqual({ redirectTo: `/admin/test-series/tests/${test.id}?done=created` });
+    expect(await saveTestForm(w.admin, form({ plan: id }))).toMatchObject({ state: { error: expect.stringContaining("already been made") } });
+    // A teacher can't use a plan entry that isn't theirs.
+    const other = await savePlanItem(w.admin, w.planned({ title: "Other" }));
+    await TeacherAssignment.create({ teacher: w.teacher2.id, batch: w.s.batchId, subjects: [w.chem._id] });
+    expect(await saveTestForm(w.teacher2, form({ plan: other }))).toMatchObject({ state: { error: expect.stringContaining("only entries of subjects you teach") } });
+    expect(await Test.countDocuments()).toBe(1);
   });
 
   it("goes with its series, and keeps its subject from being deleted", async () => {

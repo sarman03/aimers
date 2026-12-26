@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Actor } from "@/lib/admin/actor";
+import { AdminRuleError, NotFoundError } from "@/lib/admin/errors";
 import { getCurrentUser } from "@/lib/auth/session";
 import { encodeTable } from "@/lib/questions/export";
 import { ImportError, MAX_IMPORT_BYTES } from "@/lib/questions/import";
@@ -18,9 +19,9 @@ export async function previewUploadForm(actor: Actor, fd: FormData): Promise<Tes
   if (!(file instanceof File) || file.size === 0) return { error: "Choose a .xlsx or .csv file." };
   if (file.size > MAX_IMPORT_BYTES) return { error: "Files must be 2 MB or smaller." };
   try {
-    return { preview: await previewTestUpload(actor, file.name, new Uint8Array(await file.arrayBuffer()), fd.get("createMissing") === "on") };
+    return { preview: await previewTestUpload(actor, file.name, new Uint8Array(await file.arrayBuffer()), fd.get("createMissing") === "on", String(fd.get("plan") ?? "") || undefined) };
   } catch (err) {
-    if (err instanceof ImportError) return { error: err.message };
+    if (err instanceof ImportError || err instanceof AdminRuleError || err instanceof NotFoundError) return { error: err.message };
     throw err;
   }
 }

@@ -1,14 +1,16 @@
 import mongoose from "mongoose";
 import type { Actor } from "@/lib/admin/actor";
 import { istDateTime } from "@/lib/admin/dates";
-import { AdminRuleError, FieldError } from "@/lib/admin/errors";
+import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { ImportBatch, Question } from "@/lib/db/models";
 import {
   IMPORT_COLUMNS, ImportError, OPTION_COLUMNS, PREVIEW_TTL_MS, claimPreview, parseQuestionFile, questionDocs, validateImport,
   type PreviewRow, type RawRow, type ResolvedRow,
 } from "@/lib/questions/import";
 import { inScope, subjectScope } from "@/lib/questions/scope";
+import { makePlannedTest, plannedTest, plannedType, type PlanRow } from "@/lib/plan/plan";
 import { createTest, testBatchOptions } from "./builder";
+import { TEST_TYPE_LABELS } from "./labels";
 import { MAX_QUESTIONS, MAX_SECTIONS, sectionSchema, testDetailsSchema, type SectionInput, type TestDetailsInput } from "./schema";
 import { SKIP_NEEDS_OPTIONS } from "./skip";
 import { TEST_COLUMNS, readDateTime, readShowAnswers, readTestType, readYesNo, type TestColumn } from "./upload-fields";
@@ -22,7 +24,7 @@ export const UPLOAD_COLUMNS = [...TEST_COLUMNS, "section", ...IMPORT_COLUMNS, "b
 const REQUIRED = ["test_title", "duration_minutes", "subject", "question", "option_a", "option_b", "correct"];
 
 type Section = SectionInput & { lines: number[] };
-type StoredTest = { details: TestDetailsInput; sections: Section[] };
+type StoredTest = { details: TestDetailsInput; sections: Section[]; /** The planned test this becomes. */ planId?: string };
 
 export type TestUploadPreview = {
   /** Set only when nothing is wrong: a test is made from the whole file or not at all. */
@@ -47,7 +49,7 @@ const COLUMN_OF: Record<string, TestColumn> = {
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Reads the test's own columns. A value may be repeated on later rows, but can't change: one file makes one test. */
-async function readDetails(actor: Actor, rows: RawRow[]): Promise<{ details: TestDetailsInput | null; series: string[]; problems: string[] }> {
+async function readDetails(actor: Actor, rows: RawRow[], plan: PlanRow | null): Promise<{ details: TestDetailsInput | null; series: string[]; problems: string[] }> {
   const problems: string[] = [];
   const cell = {} as Record<TestColumn, string>;
   for (const c of TEST_COLUMNS) {
@@ -55,6 +57,13 @@ async function readDetails(actor: Actor, rows: RawRow[]): Promise<{ details: Tes
     cell[c] = first?.[c] ?? "";
     const other = first && rows.find((r) => r[c] && !same(r[c], first[c]));
     if (other) problems.push(`${c}: row ${other._line} differs from row ${first._line}. One file makes one test.`);
+  }
+
+  // The plan already knows these, so a file made from it may leave them blank.
+  if (plan) {
+    cell.test_title ||= plan.title;
+    cell.test_series ||= plan.batches.map((b) => b.label).join(";");
+    cell.test_type ||= TEST_TYPE_LABELS[plannedType(plan)];
   }
 
   const options = await testBatchOptions(actor, "series");
@@ -168,11 +177,12 @@ function markSkipOption(preview: PreviewRow[]) {
 }
 
 /** Checks a whole file. If nothing is wrong, keeps it for an hour so "Create draft test" makes exactly what was shown. */
-export async function previewTestUpload(actor: Actor, fileName: string, bytes: Uint8Array, createMissing: boolean): Promise<TestUploadPreview> {
+export async function previewTestUpload(actor: Actor, fileName: string, bytes: Uint8Array, createMissing: boolean, planId?: string): Promise<TestUploadPreview> {
+  const plan = planId ? await plannedTest(actor, planId) : null;
   const raw = await parseQuestionFile(fileName, bytes, { required: REQUIRED, dateTimes: ["opens_at", "closes_at"] });
   if (raw.length > MAX_QUESTIONS) throw new ImportError(`A test can have at most ${MAX_QUESTIONS} questions; this file has ${raw.length}.`);
   const ignored = Object.keys(raw[0]).filter((c) => c && !c.startsWith("_") && !UPLOAD_COLUMNS.includes(c));
-  const { details, series, problems } = await readDetails(actor, raw);
+  const { details, series, problems } = await readDetails(actor, raw, plan);
   const { sections, rows, problems: sectionProblems } = readSections(raw);
   problems.push(...sectionProblems);
   const { preview, valid } = await validateImport(actor, rows, { createMissing });
@@ -181,7 +191,7 @@ export async function previewTestUpload(actor: Actor, fileName: string, bytes: U
 
   let batchId: string | null = null;
   if (details && problems.length === 0 && preview.every((r) => r.ok)) {
-    const test: StoredTest = { details, sections };
+    const test: StoredTest = { details, sections, ...(plan && { planId: plan.id }) };
     const b = await ImportBatch.create({ user: new mongoose.Types.ObjectId(actor.id), fileName, rows: valid, test, createMissing, expiresAt: new Date(Date.now() + PREVIEW_TTL_MS) });
     batchId = b._id.toString();
   }
@@ -194,8 +204,8 @@ export async function previewTestUpload(actor: Actor, fileName: string, bytes: U
 
 /** Makes the draft test from a checked file: its questions are added to the bank, then the test. Returns the test's id. */
 export async function commitTestUpload(actor: Actor, batchId: string): Promise<string> {
-  const batch = await claimPreview(actor, batchId, true);
-  const { details, sections } = batch.test as StoredTest;
+  const batch = await claimPreview(actor, batchId, "test");
+  const { details, sections, planId } = batch.test as StoredTest;
   const rows = batch.rows as ResolvedRow[];
   // Access can change between the check and now.
   const scope = await subjectScope(actor);
@@ -204,11 +214,12 @@ export async function commitTestUpload(actor: Actor, batchId: string): Promise<s
   const idOfLine = new Map(rows.map((r, i) => [r.line, docs[i]._id]));
   try {
     await Question.insertMany(docs);
-    return await createTest(details, actor, sections.map(({ lines, ...s }) => ({ ...s, questionIds: lines.map((l) => idOfLine.get(l)!) })));
+    const make = () => createTest(details, actor, sections.map(({ lines, ...s }) => ({ ...s, questionIds: lines.map((l) => idOfLine.get(l)!) })));
+    return planId ? await makePlannedTest(actor, planId, make) : await make();
   } catch (err) {
     // All or nothing: without its test, a failed upload would leave loose copies in the bank.
     await Question.deleteMany({ _id: { $in: docs.map((d) => d._id) } });
-    if (err instanceof FieldError || err instanceof AdminRuleError) throw new ImportError(`${err.message}. Upload the file again.`);
+    if (err instanceof FieldError || err instanceof AdminRuleError || err instanceof NotFoundError) throw new ImportError(`${err.message.replace(/\.$/, "")}. Upload the file again.`);
     throw err;
   }
 }

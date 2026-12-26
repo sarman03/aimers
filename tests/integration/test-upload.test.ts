@@ -6,6 +6,7 @@ import { publishTest } from "@/lib/exams/builder";
 import { UPLOAD_COLUMNS, commitTestUpload, previewTestUpload } from "@/lib/exams/upload";
 import { readDateTime, readShowAnswers, readTestType, readYesNo } from "@/lib/exams/upload-fields";
 import { uploadTemplate } from "@/lib/exams/upload-template";
+import { getPlanItem, savePlanItem } from "@/lib/plan/plan";
 import { ImportError, commitImport, parseQuestionFile, previewImport } from "@/lib/questions/import";
 import { toWorkbook } from "@/lib/questions/xlsx";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
@@ -69,6 +70,21 @@ describe("a correct file", () => {
     await publishTest(t._id.toString(), w.admin);
     await expect(commitTestUpload(w.admin, p.batchId!)).rejects.toThrow("already imported"); // a double click makes one test
     expect(await Test.countDocuments()).toBe(1);
+  });
+
+  it("becomes a planned test, which fills in what the file leaves blank", async () => {
+    const { w, s } = await world();
+    const planId = await savePlanItem(w.admin, { kind: "test", unit: "", title: "Biology test 1", syllabus: "", subjectId: w.bio._id.toString(), fromDay: "2027-01-17", toDay: "2027-01-17", batches: [s.batchId] });
+    const bytes = file(q({ duration_minutes: "60" }));
+    expect((await previewTestUpload(w.admin, "t.csv", bytes, false)).batchId).toBeNull(); // without the plan, the title is missing
+    const [p, again] = [await previewTestUpload(w.admin, "t.csv", bytes, false, planId), await previewTestUpload(w.admin, "t.csv", bytes, false, planId)];
+    expect(p).toMatchObject({ problems: [], series: ["PAU Test Series"], details: { title: "Biology test 1", type: "chapter" } });
+    const testId = await commitTestUpload(w.admin, p.batchId!);
+    expect((await getPlanItem(w.admin, planId))!.test).toMatchObject({ id: testId, status: "draft" });
+    // A second file for the same entry makes nothing, and leaves no questions behind.
+    await expect(commitTestUpload(w.admin, again.batchId!)).rejects.toThrow("already been made");
+    expect([await Test.countDocuments(), await Question.countDocuments()]).toEqual([1, 1]);
+    await expect(previewTestUpload(w.teacher, "t.csv", bytes, false, planId)).rejects.toThrow("only entries of subjects you teach");
   });
 
   it("can go to several series, or be free without one", async () => {

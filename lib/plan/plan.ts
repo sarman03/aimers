@@ -202,11 +202,20 @@ export async function linkPlanToTest(actor: Actor, planId: string, testId: strin
   await audit(actor, "test_made", planId, { test: testId });
 }
 
-/** Makes a test for a planned one. If they can't be joined, the new test is removed again, so none is left loose. */
-export async function makePlannedTest(actor: Actor, planId: string, make: () => Promise<string>): Promise<string> {
-  const doc = await managed(actor, planId);
+/** Full-length for a test over several subjects, a chapter test for the rest. Staff can change it. */
+export const plannedType = (p: PlanRow) => (p.subjectId ? "chapter" : "mock");
+
+/** A planned test that can still become a real one. Throws when it can't. */
+export async function plannedTest(actor: Actor, id: string): Promise<PlanRow> {
+  const doc = await managed(actor, id);
   if (doc.kind !== "test") throw new AdminRuleError("Only a planned test can become a test.");
   if (doc.test) throw new AdminRuleError(ALREADY);
+  return (await toPlanRows([doc], actor))[0];
+}
+
+/** Makes a test for a planned one. If they can't be joined, the new test is removed again, so none is left loose. */
+export async function makePlannedTest(actor: Actor, planId: string, make: () => Promise<string>): Promise<string> {
+  await plannedTest(actor, planId);
   const testId = await make();
   try {
     await linkPlanToTest(actor, planId, testId);

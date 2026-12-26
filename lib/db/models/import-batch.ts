@@ -8,6 +8,8 @@ const schema = new Schema(
     rows: { type: [Schema.Types.Mixed], default: [] },
     /** Set only for a test upload: its details, and its sections with the rows that belong to each (lib/exams/upload.ts). */
     test: { type: Schema.Types.Mixed, default: null },
+    /** A checked study plan file: its rows are plan entries, not questions (lib/plan/import.ts). */
+    plan: { type: Boolean, default: false },
     skipped: { type: Number, default: 0 },
     createMissing: { type: Boolean, default: false },
     usedAt: { type: Date, default: null },

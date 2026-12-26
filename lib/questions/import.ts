@@ -40,8 +40,8 @@ const dateTimeText = (d: Date) => {
 };
 
 /** Reads a CSV or XLSX file into rows keyed by normalised column name. `dateTimes` are columns that hold a date and time. */
-export async function parseQuestionFile(fileName: string, bytes: Uint8Array, opts: { required?: string[]; dateTimes?: string[] } = {}): Promise<RawRow[]> {
-  const { required = REQUIRED, dateTimes = [] } = opts;
+export async function parseQuestionFile(fileName: string, bytes: Uint8Array, opts: { required?: string[]; dateTimes?: string[]; /** What a row is, for messages. */ rowName?: string } = {}): Promise<RawRow[]> {
+  const { required = REQUIRED, dateTimes = [], rowName = "questions" } = opts;
   if (bytes.byteLength === 0) throw new ImportError("The file is empty.");
   if (bytes.byteLength > MAX_IMPORT_BYTES) throw new ImportError("Files must be 2 MB or smaller. Split large question sets into several files.");
   const ext = fileName.toLowerCase().split(".").pop();
@@ -72,8 +72,8 @@ export async function parseQuestionFile(fileName: string, bytes: Uint8Array, opt
       return { ...row, _line: String(n + 2), _dates: dates.join(",") }; // row 1 holds the column names
     })
     .filter((r) => r !== null);
-  if (rows.length === 0) throw new ImportError("The file has column names but no questions.");
-  if (rows.length > MAX_IMPORT_ROWS) throw new ImportError(`A file can hold up to ${MAX_IMPORT_ROWS} questions; this one has ${rows.length}. Split it into smaller files.`);
+  if (rows.length === 0) throw new ImportError(`The file has column names but no ${rowName}.`);
+  if (rows.length > MAX_IMPORT_ROWS) throw new ImportError(`A file can hold up to ${MAX_IMPORT_ROWS} ${rowName}; this one has ${rows.length}. Split it into smaller files.`);
   return rows;
 }
 
@@ -226,12 +226,15 @@ async function findOrCreate<T extends { _id: Types.ObjectId }>(
   }
 }
 
-/** Takes a preview, once. Question imports and test uploads can't be mixed up: `forTest` says which one is expected. */
-export async function claimPreview(actor: Actor, batchId: string, forTest: boolean) {
+/** What a kept preview was checked as. One kind is never taken as another. */
+const PREVIEW_KIND = { questions: { test: null, plan: { $ne: true } }, test: { test: { $ne: null } }, plan: { plan: true } };
+
+/** Takes a preview, once. */
+export async function claimPreview(actor: Actor, batchId: string, kind: keyof typeof PREVIEW_KIND) {
   await connectDB();
   if (!mongoose.isValidObjectId(batchId)) throw new ImportError("This preview has expired. Upload the file again.");
   const batch = await ImportBatch.findOneAndUpdate(
-    { _id: batchId, user: actor.id, usedAt: null, expiresAt: { $gt: new Date() }, test: forTest ? { $ne: null } : null },
+    { _id: batchId, user: actor.id, usedAt: null, expiresAt: { $gt: new Date() }, ...PREVIEW_KIND[kind] },
     { $set: { usedAt: new Date() } },
   ).lean();
   if (!batch) throw new ImportError("This preview has expired or was already imported. Upload the file again.");
@@ -254,7 +257,7 @@ export async function questionDocs(actor: Actor, rows: ResolvedRow[]) {
 
 /** Saves a previewed import once. Missing chapters and topics are created first, if the importer asked for that. */
 export async function commitImport(actor: Actor, batchId: string): Promise<{ imported: number; skipped: number; chapters: number; topics: number }> {
-  const batch = await claimPreview(actor, batchId, false);
+  const batch = await claimPreview(actor, batchId, "questions");
   const scope = await subjectScope(actor);
   const { docs, chapters, topics } = await questionDocs(actor, (batch.rows as ResolvedRow[]).filter((r) => inScope(scope, r.input.subjectId)));
   if (docs.length) await Question.insertMany(docs);

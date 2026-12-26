@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SeriesScheduleView } from "@/components/exams/series-schedule";
 import { StudentTestGroups } from "@/components/exams/student-test-groups";
+import { ScheduleView } from "@/components/plan/schedule-view";
+import { studentSchedule } from "@/lib/content/schedule";
 import { requireRole } from "@/lib/auth/session";
 import { requestNow } from "@/lib/classes/status";
 import { listMySeries } from "@/lib/exams/my-series";
@@ -17,6 +19,7 @@ export default async function MySeriesPage({ params }: PageProps<"/student/test-
   const series = (await listMySeries(user.id, now)).find((s) => s.id === id);
   if (!series) notFound();
   const tests = (await listStudentTests(user.id, now)).filter((t) => t.batches.includes(series.batchId));
+  const schedule = await studentSchedule({ course: series.id, batch: series.batchId, isSeries: true });
   return (
     <>
       <nav aria-label="Breadcrumb" className="text-sm text-slate-600">
@@ -28,10 +31,11 @@ export default async function MySeriesPage({ params }: PageProps<"/student/test-
         {series.includedIn && <div><dt className="text-sm text-slate-600">Included in</dt><dd className="font-semibold text-navy-900">{series.includedIn}</dd></div>}
         <div><dt className="text-sm text-slate-600">Valid until</dt><dd className="font-semibold text-navy-900">{accessEnd(series.validUntil)}</dd></div>
       </dl>
-      {series.schedule.images.length > 0 && (
+      {(schedule.entries.length > 0 || series.schedule.images.length > 0) && (
         <section aria-labelledby="schedule" className="mt-10 max-w-4xl">
-          <h2 id="schedule" className="mb-1 text-xl font-bold">Schedule</h2>
-          <SeriesScheduleView title={series.title} schedule={series.schedule} />
+          <h2 id="schedule" className="mb-3 text-xl font-bold">Schedule</h2>
+          {schedule.entries.length > 0 && <ScheduleView schedule={schedule} />}
+          {series.schedule.images.length > 0 && <div className="mt-6"><SeriesScheduleView title={series.title} schedule={series.schedule} /></div>}
         </section>
       )}
       <section aria-labelledby="tests" className="mt-10">

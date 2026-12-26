@@ -1,7 +1,8 @@
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck, ClipboardList } from "lucide-react";
 import Link from "next/link";
-import type { CalendarClass, CalendarTest } from "@/lib/calendar/items";
+import type { CalendarClass, CalendarPlan, CalendarTest } from "@/lib/calendar/items";
 import { formatDateTime, formatTime } from "@/lib/format";
+import { PLAN_LABELS, planDays } from "@/lib/plan/labels";
 import { cn } from "@/lib/utils";
 import { HOUR_PX, type Colours } from "./style";
 
@@ -82,6 +83,33 @@ export function TestItem({ t, open, detailed, className }: { t: CalendarTest; op
       <span className="min-w-0">
         <span className="block truncate">{only}{t.title}{state && ` (${state})`}</span>
         {detailed && <span className="block text-xs font-normal opacity-85">{testWindow(t)}</span>}
+      </span>
+    </Link>
+  );
+}
+
+/** A line of the study plan: whole days, so it never sits in the hours. Planned tests look like tests to come. */
+export function PlanItem({ p: { id, entry }, open, colours, detailed, className }: { p: CalendarPlan; open: Open; colours: Colours; detailed?: boolean; className?: string }) {
+  const test = entry.kind === "test";
+  const label = test ? "Planned test" : PLAN_LABELS[entry.kind];
+  return (
+    <Link
+      href={open(`plan:${id}`)}
+      scroll={false}
+      prefetch={false}
+      data-calendar-item
+      aria-label={[label, entry.title, entry.subject, planDays(entry)].join(", ")}
+      className={cn(
+        "flex min-w-0 items-start gap-1.5 rounded-lg border px-2 py-1 text-xs transition hover:brightness-95 focus-visible:z-20",
+        test ? "border-dashed border-navy-700 bg-white font-semibold text-navy-900" : cn("border-l-4 border-transparent font-medium", colours.box(entry.subjectId)),
+        detailed && "px-3 py-2.5 text-sm",
+        className,
+      )}
+    >
+      {test && <ClipboardList aria-hidden className="mt-px h-3.5 w-3.5 shrink-0" />}
+      <span className="min-w-0">
+        <span className="block truncate">{!test && !detailed && `${label}: `}{entry.title}</span>
+        {detailed && <span className="block text-xs font-normal opacity-85">{[label, entry.subject, planDays(entry)].join(" · ")}</span>}
       </span>
     </Link>
   );

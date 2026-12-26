@@ -15,7 +15,7 @@ import { testCountText } from "@/components/features/public/test-series-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
 import { SeriesScheduleView } from "@/components/exams/series-schedule";
-import { PublicScheduleList } from "@/components/features/schedule/public-schedule";
+import { ScheduleView } from "@/components/plan/schedule-view";
 import { publicSchedule } from "@/lib/content/schedule";
 import { getSiteContent } from "@/lib/content/site-content";
 import { getTestSeries, listTestSeries } from "@/lib/content/test-series";
@@ -157,7 +157,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
             <section>
               <h2 className={H2}>Class schedule</h2>
               <p className="mt-3 text-[15px] text-slate-600">All times are India time. Times can change; your dashboard always has the latest.</p>
-              {schedule.entries.length > 0 && <div className="mt-6"><PublicScheduleList schedule={schedule} /></div>}
+              {schedule.entries.length > 0 && <div className="mt-6"><ScheduleView schedule={schedule} /></div>}
               {course.schedulePictures && <div className="mt-8"><SeriesScheduleView title={course.title} schedule={course.schedulePictures} /></div>}
             </section>
           )}

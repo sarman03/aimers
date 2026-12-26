@@ -36,7 +36,7 @@ test("an admin starts instalments with a new student, then records the next one"
   const email = `parts.${stamp}@example.com`;
   await page.getByLabel("Student email").fill(email);
   await page.getByLabel("Student name (new students only)").fill(`Parts ${stamp}`);
-  await page.getByRole("checkbox", { name: /PAU CET & BSET Course 2027/ }).check();
+  await page.getByRole("checkbox", { name: /^PAU CET & BSET Course 2027/ }).check();
   await page.getByLabel("Amount received (₹)").fill("4000");
   await page.getByLabel("Paid by").selectOption("upi_offline");
   await page.getByRole("checkbox", { name: "Paying in instalments" }).check();

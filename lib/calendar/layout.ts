@@ -63,10 +63,15 @@ export type TestBar<T> = { item: T; from: number; to: number; lane: number; befo
 
 /** Bars across the shown days, each in the first lane with room. `before`/`after`: it carries on outside them. */
 export function testBars<T extends Windowed>(tests: T[], days: string[]): TestBar<T>[] {
+  return dayBars(tests, days, testDays);
+}
+
+/** The same for anything that lasts whole days. */
+export function dayBars<T>(items: T[], days: string[], daysOf: (item: T) => { first: string; last: string } | null): TestBar<T>[] {
   const lanes: number[] = [];
-  return tests
+  return items
     .flatMap((item) => {
-      const d = testDays(item);
+      const d = daysOf(item);
       return d && d.last >= days[0] && d.first <= days[days.length - 1] ? [{ item, ...d }] : [];
     })
     .sort((a, b) => a.first.localeCompare(b.first) || b.last.localeCompare(a.last))

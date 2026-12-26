@@ -34,7 +34,7 @@ async function fits(page: Page, name: string) {
   await page.setViewportSize(size);
 }
 
-test("classes appear on the course page by week, month and in full, and follow changes", async ({ browser }) => {
+test("classes appear on the course page by week and in full, and follow changes", async ({ browser }) => {
   test.setTimeout(120_000);
   const title = `Optics ${Date.now().toString(36)}`;
   const admin = await login(browser, "fees-admin@example.com", "/admin/classes/new");
@@ -62,9 +62,6 @@ test("classes appear on the course page by week, month and in full, and follow c
   await expect(mine).toHaveCount(2);
   await expect(section.getByText("6:10 am").first()).toBeVisible();
   await fits(visitor, "schedule-week");
-  await section.getByRole("button", { name: "Month", exact: true }).click();
-  expect(await mine.count()).toBeGreaterThanOrEqual(2);
-  await fits(visitor, "schedule-month");
   await section.getByRole("button", { name: "Full schedule" }).click();
   await expect(mine).toHaveCount(4);
   await fits(visitor, "schedule-full");

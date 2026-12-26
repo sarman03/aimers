@@ -11,7 +11,7 @@ import { ExamIcon } from "@/components/features/public/exam-icon";
 import { testCountText } from "@/components/features/public/test-series-card";
 import { SeriesScheduleView } from "@/components/exams/series-schedule";
 import { Reveal } from "@/components/motion/motion";
-import { PublicScheduleList } from "@/components/features/schedule/public-schedule";
+import { ScheduleView } from "@/components/plan/schedule-view";
 import { publicSchedule } from "@/lib/content/schedule";
 import { getSiteContent } from "@/lib/content/site-content";
 import { getTestSeries, listTestSeries, type SeriesTest } from "@/lib/content/test-series";
@@ -108,7 +108,7 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
           {(schedule.entries.length > 0 || series.schedule) && (
             <section>
               <h2 className={H2}>Schedule</h2>
-              {schedule.entries.length > 0 && <div className="mt-6"><PublicScheduleList schedule={schedule} /></div>}
+              {schedule.entries.length > 0 && <div className="mt-6"><ScheduleView schedule={schedule} /></div>}
               {series.schedule && <div className="mt-6"><SeriesScheduleView title={series.title} schedule={series.schedule} /></div>}
             </section>
           )}

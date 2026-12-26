@@ -49,8 +49,8 @@ function TestLinks({ p, role }: { p: PlanRow; role: Role }) {
   const { tests } = testPaths(role, p.area);
   return (
     <>
-      <Link href={`${tests}/new?plan=${p.id}`} className={link}>Make test<span className="sr-only">: {p.title}</span></Link>
-      {p.area === "series" && <Link href={`${tests}/upload?plan=${p.id}`} className={link}>Upload from Excel<span className="sr-only">: {p.title}</span></Link>}
+      <Link href={`${tests}/new?plan=${p.id}`} className={link} aria-label={`Make test: ${p.title}`}>Make test</Link>
+      {p.area === "series" && <Link href={`${tests}/upload?plan=${p.id}`} className={link} aria-label={`Upload from Excel: ${p.title}`}>Upload from Excel</Link>}
     </>
   );
 }

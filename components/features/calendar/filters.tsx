@@ -8,7 +8,7 @@ import type { Role } from "@/lib/auth/roles";
 import { useReady } from "@/lib/ui/use-ready";
 import { cn } from "@/lib/utils";
 
-const KIND: Option[] = [{ value: "class", label: "Classes only" }, { value: "test", label: "Tests only" }];
+const KIND: Option[] = [{ value: "class", label: "Classes only" }, { value: "test", label: "Tests only" }, { value: "plan", label: "Study plan only" }];
 const STATUS: Option[] = [
   { value: "pending", label: "Waiting for approval" }, { value: "scheduled", label: "Scheduled" }, { value: "cancelled", label: "Cancelled" }, { value: "all", label: "All, even declined" },
 ];
@@ -48,7 +48,7 @@ export function CalendarFilterBar({ role, base, state: loaded, options }: { role
         {role === "admin" && select("course", "Course", "All courses", options.courses)}
         {role !== "student" && select("batch", "Batch", "All batches", options.batches)}
         {role === "admin" && select("subject", "Subject", "All subjects", options.subjects)}
-        {select("kind", "Show", "Classes and tests", KIND)}
+        {select("kind", "Show", "Everything", KIND)}
         {role === "admin" && select("status", "Status", "Not declined", STATUS)}
       </div>
       {role === "teacher" && (

@@ -9,6 +9,8 @@ import { seriesInfo, type SeriesInfo } from "@/lib/classes/series";
 import { connectDB } from "@/lib/db/connect";
 import { APPROVED_CLASS, Attempt, Batch, Course, Faculty, LiveClass, Question, Subject, TeacherAssignment, Test, type LiveClassDoc, type TestDoc } from "@/lib/db/models";
 import { TEST_TYPE_LABELS } from "@/lib/exams/labels";
+import { toDateInput } from "@/lib/admin/dates";
+import { during, findPlan, stillPlanned, toPlanRows, visiblePlan, type PlanRow } from "@/lib/plan/plan";
 import type { CalendarFilters } from "./range";
 
 type User = { id: string; role: Role };
@@ -30,7 +32,9 @@ export type CalendarTest = {
   /** The student's latest finished attempt. Filled in only by calendarItem(). */
   resultId: string | null;
 };
-export type CalendarData = { classes: CalendarClass[]; tests: CalendarTest[]; undated: CalendarTest[] };
+/** A line of the study plan: days without a time. Gone once a planned test's real test is published. */
+export type CalendarPlan = { kind: "plan"; id: string; title: string; entry: PlanRow };
+export type CalendarData = { classes: CalendarClass[]; tests: CalendarTest[]; undated: CalendarTest[]; plan: CalendarPlan[] };
 
 const oid = (id: string) => new mongoose.Types.ObjectId(id);
 const users = () => mongoose.connection.db!.collection("users");
@@ -132,6 +136,19 @@ async function findTests(user: User, { from, to }: { from: Date; to: Date }, f: 
   return { dated, undated: undated.slice(0, OPEN_ANY_TIME_LIMIT) };
 }
 
+const toCalendarPlan = (entry: PlanRow): CalendarPlan => ({ kind: "plan", id: entry.id, title: entry.title, entry });
+
+async function findPlanned(user: User, range: { from: Date; to: Date }, f: CalendarFilters, inBatches: Filter[], now: Date): Promise<CalendarPlan[]> {
+  if (f.kind === "class") return [];
+  // The plan has no teacher and no status, so those filters leave it out.
+  if (user.role === "admin" && (f.teacher || (f.status && f.status !== "all"))) return [];
+  const and: Filter[] = [await visiblePlan(user, now), ...inBatches, during(toDateInput(range.from), toDateInput(new Date(range.to.getTime() - 1)))];
+  if (f.kind === "test") and.push({ kind: "test" });
+  if (f.subject) and.push({ subject: oid(f.subject) });
+  const rows = await toPlanRows(await stillPlanned(await findPlan({ $and: and })), user);
+  return rows.filter((r) => !(user.role === "teacher" && f.mine) || r.canEdit).map(toCalendarPlan);
+}
+
 /** Everything this person's calendar shows between two moments. Filters narrow what they may see, never widen it. */
 export async function calendarItems(user: User, range: { from: Date; to: Date }, f: CalendarFilters, now = new Date()): Promise<CalendarData> {
   await connectDB();
@@ -140,16 +157,17 @@ export async function calendarItems(user: User, range: { from: Date; to: Date },
     if (f.batch) inBatches.push({ batches: oid(f.batch) });
     if (f.course && user.role === "admin") inBatches.push({ batches: { $in: await Batch.distinct("_id", { course: oid(f.course) }) } });
   }
-  const [classes, tests] = await Promise.all([
-    f.kind === "test" ? [] : findClasses(user, range, f, inBatches, now),
-    f.kind === "class" ? { dated: [], undated: [] } : findTests(user, range, f, inBatches, now),
+  const [classes, tests, plan] = await Promise.all([
+    f.kind === "test" || f.kind === "plan" ? [] : findClasses(user, range, f, inBatches, now),
+    f.kind === "class" || f.kind === "plan" ? { dated: [], undated: [] } : findTests(user, range, f, inBatches, now),
+    findPlanned(user, range, f, inBatches, now),
   ]);
   const [c, dated, undated] = await Promise.all([toCalendarClasses(classes, user, now), toCalendarTests(tests.dated), toCalendarTests(tests.undated)]);
-  return { classes: c, tests: dated, undated };
+  return { classes: c, tests: dated, undated, plan };
 }
 
-/** One item for the side panel, from "class:<id>" or "test:<id>"; null if it's gone or not theirs to see. */
-export async function calendarItem(user: User, ref: string, now = new Date()): Promise<CalendarClass | CalendarTest | null> {
+/** One item for the side panel, from "class:<id>", "test:<id>" or "plan:<id>"; null if it's gone or not theirs to see. */
+export async function calendarItem(user: User, ref: string, now = new Date()): Promise<CalendarClass | CalendarTest | CalendarPlan | null> {
   const [kind, id] = ref.split(":");
   if (!mongoose.isValidObjectId(id)) return null;
   await connectDB();
@@ -159,6 +177,10 @@ export async function calendarItem(user: User, ref: string, now = new Date()): P
     const item = { ...(await toCalendarClasses([doc], user, now))[0], series: await seriesInfo(id, now) };
     if (user.role !== "student") return item;
     return { ...item, myMark: (await withStudentMarks(user.id, [item]))[0].myMark };
+  }
+  if (kind === "plan") {
+    const [entry] = await toPlanRows(await stillPlanned(await findPlan({ $and: [{ _id: oid(id) }, await visiblePlan(user, now)] })), user);
+    return entry ? toCalendarPlan(entry) : null;
   }
   const doc = await Test.findOne({ $and: [{ _id: oid(id) }, kind === "test" ? await visibleTests(user, now) : NOTHING] }, TEST_FIELDS).lean<LeanTest>();
   if (!doc) return null;

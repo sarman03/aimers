@@ -6,8 +6,11 @@ import { JoinButton } from "@/components/features/classes/join-button";
 import { ButtonLink } from "@/components/ui/button";
 import { toDateTimeInput } from "@/lib/admin/dates";
 import type { Role } from "@/lib/auth/roles";
-import type { CalendarClass, CalendarTest } from "@/lib/calendar/items";
+import type { CalendarClass, CalendarPlan, CalendarTest } from "@/lib/calendar/items";
 import { formatDateTime, formatDay, formatTime } from "@/lib/format";
+import { testPaths } from "@/lib/exams/area";
+import { PLAN_LABELS, planDays } from "@/lib/plan/labels";
+import type { PlanRow } from "@/lib/plan/plan";
 import { testWindow } from "./item";
 import { PanelDialog } from "./panel-dialog";
 
@@ -107,11 +110,36 @@ function TestPanel({ t, role }: { t: CalendarTest; role: Role }) {
   );
 }
 
-export function ItemPanel({ item, role, closeHref, serverNow }: { item: CalendarClass | CalendarTest | null; role: Role; closeHref: string; serverNow: number }) {
+function PlanPanel({ p, role }: { p: PlanRow; role: Role }) {
+  const test = p.kind === "test";
+  const { tests } = testPaths(role === "admin" ? "admin" : "teacher", p.test?.area ?? p.area);
+  return (
+    <>
+      <Facts rows={[
+        ["Study plan", test ? "Planned test" : PLAN_LABELS[p.kind]],
+        ["When", `${planDays(p)} ${p.toDay.slice(0, 4)}`],
+        ["Time", test && "To be announced"],
+        ["Subject", p.subject],
+        ["Chapter", p.unit !== p.title && p.unit],
+        [test ? "Syllabus" : "Notes", p.syllabus && <span className="whitespace-pre-line">{p.syllabus}</span>],
+        ["For", role !== "student" && p.batches.map((b) => b.label).join(", ")],
+      ]} />
+      {role !== "student" && p.canEdit && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          {p.test ? <ButtonLink href={`${tests}/${p.test.id}`}>Open draft test</ButtonLink> : test && <ButtonLink href={`${tests}/new?plan=${p.id}`}>Make test</ButtonLink>}
+          <ButtonLink href={`/${role}/study-plan/${p.id}`} variant="outline">Edit</ButtonLink>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function ItemPanel({ item, role, closeHref, serverNow }: { item: CalendarClass | CalendarTest | CalendarPlan | null; role: Role; closeHref: string; serverNow: number }) {
   return (
     <PanelDialog key={item?.id ?? "gone"} title={item?.title ?? "Not found"} closeHref={closeHref}>
       {!item ? <p>This is no longer available. It may have been deleted or moved.</p>
         : item.kind === "class" ? <ClassPanel c={item} role={role} returnTo={closeHref} serverNow={serverNow} />
+        : item.kind === "plan" ? <PlanPanel p={item.entry} role={role} />
         : <TestPanel t={item} role={role} />}
     </PanelDialog>
   );

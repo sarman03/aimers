@@ -4,6 +4,9 @@ import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { examWorld } from "../helpers/exams";
 import { calendarItem, calendarItems, calendarOptions } from "@/lib/calendar/items";
 import { parseCalendar, rangeFor, type CalendarFilters } from "@/lib/calendar/range";
+import { makePlannedTest, savePlanItem } from "@/lib/plan/plan";
+import { addDays } from "@/lib/calendar/range";
+import { toDateInput } from "@/lib/admin/dates";
 import { Attempt, Course, Batch, Enrolment, Faculty, LiveClass, Test } from "@/lib/db/models";
 
 beforeAll(startTestDB);
@@ -152,3 +155,34 @@ describe("opening one item", () => {
 });
 
 it("a month never asks for more than 42 days", () => expect(rangeFor("month", "2027-05-01").days.length).toBeLessThanOrEqual(42));
+
+describe("the study plan on the calendar", () => {
+  it("shows each person their own entries as whole days, and filters them", async () => {
+    const w = await world();
+    const today = toDateInput(now);
+    const item = (title: string, over: object = {}) => savePlanItem(w.admin, { kind: "classes", unit: "", title, syllabus: "", subjectId: w.bio._id.toString(), fromDay: addDays(today, -3), toDay: addDays(today, 2), batches: [w.a._id.toString()], ...over });
+    const cell = await item("Cell");
+    await item("Atoms", { subjectId: w.chem._id.toString() });
+    await item("Evening", { batches: [w.b._id.toString()] });
+    await item("Later", { fromDay: addDays(today, 20), toDay: addDays(today, 21) });
+    const testItem = await item("Cell test", { kind: "test", fromDay: addDays(today, 3), toDay: addDays(today, 3) });
+    const plan = async (user: Parameters<typeof see>[0], f: Partial<CalendarFilters> = {}) => titles((await see(user, f)).raw.plan);
+    expect(await plan(w.admin)).toEqual(["Atoms", "Cell", "Cell test", "Evening"]);
+    expect(await plan(w.teacher)).toEqual(["Atoms", "Cell", "Cell test"]);
+    expect(await plan(w.teacher, { mine: true })).toEqual(["Cell", "Cell test"]); // Atoms is Chemistry
+    expect(await plan(w.student)).toEqual(["Atoms", "Cell", "Cell test"]);
+    expect(await plan(w.other)).toEqual(["Evening"]);
+    expect(await plan(w.admin, { kind: "test" })).toEqual(["Cell test"]);
+    expect(await plan(w.admin, { kind: "class" })).toEqual([]);
+    expect(await plan(w.admin, { teacher: w.tara._id.toString() })).toEqual([]);
+    expect(await plan(w.student, { subject: w.chem._id.toString(), kind: "plan" })).toEqual(["Atoms"]);
+    expect(await calendarItem(w.student, `plan:${cell}`, now)).toMatchObject({ kind: "plan", title: "Cell", entry: { canEdit: false } });
+    expect(await calendarItem(w.teacher, `plan:${cell}`, now)).toMatchObject({ entry: { canEdit: true } });
+    expect(await calendarItem(w.other, `plan:${cell}`, now)).toBeNull();
+    // The real test takes the planned one's place.
+    await makePlannedTest(w.admin, testItem, async () => (await w.test("Real test"))._id.toString());
+    const d = await see(w.student);
+    expect([d.tests, titles(d.raw.plan)]).toEqual([["Real test"], ["Atoms", "Cell"]]);
+    expect(await calendarItem(w.student, `plan:${testItem}`, now)).toBeNull();
+  });
+});

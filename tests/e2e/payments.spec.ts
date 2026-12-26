@@ -53,10 +53,10 @@ test("a student enrols through WhatsApp and an admin unlocks all courses from th
   await row.getByRole("link", { name: "Activate access" }).click();
   await expect(admin.getByRole("heading", { level: 1, name: "Record offline payment" })).toBeVisible();
   await expect(admin.getByLabel("Student email")).toHaveValue(BUYER);
-  await expect(admin.getByRole("checkbox", { name: /PPMET & Nursing Course 2027/ })).toBeChecked();
-  await expect(admin.getByRole("checkbox", { name: /PAU CET & BSET Course 2027/ })).not.toBeChecked();
+  await expect(admin.getByRole("checkbox", { name: /^PPMET & Nursing Course 2027/ })).toBeChecked();
+  await expect(admin.getByRole("checkbox", { name: /^PAU CET & BSET Course 2027/ })).not.toBeChecked();
   await admin.getByRole("button", { name: "All courses" }).click();
-  await expect(admin.getByRole("checkbox", { name: /PAU CET & BSET Course 2027/ })).toBeChecked();
+  await expect(admin.getByRole("checkbox", { name: /^PAU CET & BSET Course 2027/ })).toBeChecked();
   await admin.getByLabel("Amount received (₹)").fill("5000");
   const paid = new Date(Date.now() - 1000);
   await admin.getByRole("button", { name: "Record payment" }).click();
@@ -88,7 +88,7 @@ test("an admin records an offline payment for a new student and manages the enro
   const email = `offline.${stamp}@example.com`;
   await page.getByLabel("Student email").fill(email);
   await page.getByLabel("Student name (new students only)").fill(`Offline ${stamp}`);
-  await page.getByRole("checkbox", { name: /PAU CET & BSET Course 2027/ }).check();
+  await page.getByRole("checkbox", { name: /^PAU CET & BSET Course 2027/ }).check();
   await page.getByLabel("Amount received (₹)").fill("6000");
   await page.getByLabel("Paid by").selectOption("bank_transfer");
   await page.getByLabel("Reference (optional)").fill(`UTR-${stamp}`);

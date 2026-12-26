@@ -5,6 +5,8 @@ import { SeriesScheduleView } from "@/components/exams/series-schedule";
 import { ComingSoonGrid } from "@/components/dashboard/coming-soon-grid";
 import { EnrolmentStatus } from "@/components/features/payments/enrolment-status";
 import { ButtonLink } from "@/components/ui/button";
+import { ScheduleView } from "@/components/plan/schedule-view";
+import { studentSchedule } from "@/lib/content/schedule";
 import { requireRole } from "@/lib/auth/session";
 import { accessEnd } from "@/lib/access-end";
 import { formatDate } from "@/lib/format";
@@ -24,6 +26,7 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
   // An open series has its own page, with the schedule and its tests. An ended one stays here, to renew.
   if (e.course.isSeries && usable && !paid) redirect(`/student/test-series/${e.course.id}`);
   const plan = e.state === "paused" ? (await listPlans({ student: user.id, status: "active" })).find((p) => p.batchIds.includes(e.batch.id)) : undefined;
+  const schedule = usable && !e.course.isSeries ? await studentSchedule({ course: e.course.id, batch: e.batch.id, isSeries: false }) : null;
   return (
     <>
       {paid && (
@@ -75,10 +78,11 @@ export default async function MyCoursePage({ params, searchParams }: PageProps<"
           ].filter((x) => !e.course.isSeries || x.href === "/student/tests")}
         />
       )}
-      {usable && !e.course.isSeries && e.course.schedule.images.length > 0 && (
+      {schedule && (schedule.entries.length > 0 || e.course.schedule.images.length > 0) && (
         <section aria-labelledby="schedule" className="mt-10 max-w-4xl">
-          <h2 id="schedule" className="mb-1 text-xl font-bold">Schedule</h2>
-          <SeriesScheduleView title={e.course.title} schedule={e.course.schedule} />
+          <h2 id="schedule" className="mb-3 text-xl font-bold">Schedule</h2>
+          {schedule.entries.length > 0 && <ScheduleView schedule={schedule} />}
+          {e.course.schedule.images.length > 0 && <div className="mt-6"><SeriesScheduleView title={e.course.title} schedule={e.course.schedule} /></div>}
         </section>
       )}
     </>

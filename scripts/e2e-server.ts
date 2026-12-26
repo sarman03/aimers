@@ -5,6 +5,7 @@ import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import { Batch, Course, Enrolment, ExamCategory, Faculty, InstalmentPlan, LiveClass, Payment, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
+import { createTestSeries, testSeriesSchema } from "@/lib/admin/catalog/test-series";
 import { saveAnswer, startAttempt, submitAttempt } from "@/lib/exams/attempts";
 import { addQuestions, createTest, publishTest } from "@/lib/exams/builder";
 import { istDateTime, toDateInput } from "@/lib/admin/dates";
@@ -151,6 +152,28 @@ async function seedRepeats() {
   await TeacherAssignment.create({ teacher: teacher!._id.toString(), batch: batch._id, subjects: [physics!._id] });
 }
 
+/**
+ * For study-plan.spec.ts: a test series for each of the two 2027 courses, a Biology teacher of both, a student of the
+ * PPMET course, and one who has only its series.
+ */
+async function seedStudyPlan() {
+  const users = mongoose.connection.db!.collection("users");
+  const id = async (email: string) => (await users.findOne({ email }))!._id.toString();
+  const admin = { id: await id("plan-admin@example.com"), role: "admin" as const };
+  const biology = await Subject.findOne({ name: "Biology" }).lean();
+  const courses = await Course.find({ slug: { $in: ["pau-cet-complete-course-2027", "ppmet-complete-course-2027"] } }).lean();
+  for (const c of courses) {
+    const input = testSeriesSchema.parse({ title: c.title.replace("Course", "Test Series"), examCategory: c.examCategory.toString(), includedIn: [c._id.toString()], isPublished: "on" });
+    const series = await createTestSeries(input, admin);
+    for (const course of [c._id, series]) {
+      const batch = await Batch.findOne({ course }).sort({ startDate: 1 }).lean();
+      await TeacherAssignment.create({ teacher: await id("plan-teacher@example.com"), batch: batch!._id, subjects: [biology!._id] });
+    }
+  }
+  await enrolForE2E("plan-course@example.com", "ppmet-complete-course-2027");
+  await enrolForE2E("plan-series@example.com", "ppmet-nursing-test-series-2027");
+}
+
 /** For instalments.spec.ts: a student whose second instalment is 10 days late, so access is paused. */
 async function seedLateFees() {
   const user = await mongoose.connection.db!.collection("users").findOne({ email: "fees-student@example.com" });
@@ -227,6 +250,11 @@ async function main() {
   await seedLogin({ email: "fees-admin@example.com", name: "Farah Admin", role: "admin" }); // used only by instalments.spec.ts
   await seedLogin({ email: "fees-student@example.com", name: "Falak Student", role: "student" }); // used only by instalments.spec.ts
   await seedLateFees();
+  await seedLogin({ email: "plan-admin@example.com", name: "Pia Admin", role: "admin" }); // used only by study-plan.spec.ts
+  await seedLogin({ email: "plan-teacher@example.com", name: "Param Teacher", role: "teacher" }); // used only by study-plan.spec.ts
+  await seedLogin({ email: "plan-course@example.com", name: "Prabh Course", role: "student" }); // used only by study-plan.spec.ts
+  await seedLogin({ email: "plan-series@example.com", name: "Pavni Series", role: "student" }); // used only by study-plan.spec.ts
+  await seedStudyPlan();
   // For courses.spec.ts: a syllabus with class headings and typed numbers.
   const maths = await Subject.findOne({ name: "Mathematics" }).lean();
   await Course.updateOne({ slug: "pau-cet-complete-course-2027", "syllabus.subject": maths!._id }, { $set: { "syllabus.$.items": ["CLASS 11 MATHEMATICS (10+1)", "1. Sets", "2. Relations and Functions", "3. Trigonometric Functions", "CLASS 12 MATHEMATICS (10+2)", "1. Matrices", "2. Determinants"] } });

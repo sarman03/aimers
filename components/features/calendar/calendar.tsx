@@ -1,26 +1,27 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { PageHeader } from "@/components/admin/page-header";
 import { ButtonLink } from "@/components/ui/button";
 import { toDateInput } from "@/lib/admin/dates";
 import type { Role } from "@/lib/auth/roles";
 import { calendarItem, calendarItems, calendarOptions, type CalendarClass } from "@/lib/calendar/items";
-import { testBars, testDays } from "@/lib/calendar/layout";
+import { dayBars, testBars, testDays } from "@/lib/calendar/layout";
 import { calendarHref, longDay, parseCalendar, rangeFor, rangeLabel, shortWeekday, step, VIEWS } from "@/lib/calendar/range";
 import { requestNow } from "@/lib/classes/status";
 import { cn } from "@/lib/utils";
 import { CalendarFilterBar } from "./filters";
-import { ClassItem, TestItem, type Open } from "./item";
+import { ClassItem, PlanItem, TestItem, type Open } from "./item";
 import { ItemPanel } from "./item-panel";
 import { MonthView } from "./month-view";
 import { subjectColours } from "./style";
 import { TimeGrid, type GridColumn } from "./time-grid";
 
 const ABOUT: Record<Role, string> = {
-  admin: "Every class and test. Click a free time to schedule a class, or an item to manage it. All times are India time.",
+  admin: "Every class, test and study plan entry. Click a free time to schedule a class, or an item to manage it. All times are India time.",
   teacher: "Your classes, and the classes and tests of your batches. Click a free time to ask for a class. All times are India time.",
-  student: "Your live classes and tests. All times are India time.",
+  student: "Your live classes, tests and study plan. All times are India time.",
 };
 const NAMES = { day: "Day", week: "Week", month: "Month" } as const;
 const arrow = "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-navy-200 bg-white text-navy-900 hover:bg-navy-50";
@@ -43,8 +44,9 @@ export async function Calendar({ user, searchParams }: { user: { id: string; rol
   const colours = subjectColours(options.subjects);
   const classesOn = (day: string) => data.classes.filter((c) => toDateInput(new Date(c.startAt)) === day);
   const testsOn = (day: string) => data.tests.filter((t) => { const d = testDays(t); return d && d.first <= day && day <= d.last; });
+  const planOn = (day: string) => data.plan.filter((p) => p.entry.fromDay <= day && day <= p.entry.toDay);
   const scheduleBase = role === "student" ? undefined : `/${role}/classes/new`;
-  const empty = data.classes.length === 0 && data.tests.length === 0;
+  const empty = data.classes.length === 0 && data.tests.length === 0 && data.plan.length === 0;
 
   let columns: GridColumn[] = [];
   if (view === "week") {
@@ -70,16 +72,25 @@ export async function Calendar({ user, searchParams }: { user: { id: string; rol
   }
 
   const bars = testBars(data.tests, range.days);
-  const weekStrip = bars.length > 0 && (
+  const planBars = dayBars(data.plan, range.days, (p) => ({ first: p.entry.fromDay, last: p.entry.toDay }));
+  const strip = (label: string, items: { key: string; bar: (typeof bars)[number] | (typeof planBars)[number]; item: (className: string) => ReactNode }[]) => items.length > 0 && (
     <div className="grid gap-y-1 border-b border-navy-100 py-1.5" style={{ gridTemplateColumns: "3.5rem repeat(7, minmax(7rem, 1fr))" }}>
-      <span className="sticky left-0 z-20 row-start-1 bg-white pr-2 text-right text-xs leading-6 text-slate-500">Tests</span>
-      {bars.map((b) => (
-        <div key={b.item.id} className="min-w-0 px-px" style={{ gridColumn: `${b.from + 2} / ${b.to + 3}`, gridRow: b.lane + 1 }}>
-          <TestItem t={b.item} open={open} className={cn(b.before && "rounded-l-none", b.after && "rounded-r-none")} />
+      <span className="sticky left-0 z-20 row-start-1 bg-white pr-2 text-right text-xs leading-6 text-slate-500">{label}</span>
+      {items.map(({ key, bar: b, item }) => (
+        <div key={key} className="min-w-0 px-px" style={{ gridColumn: `${b.from + 2} / ${b.to + 3}`, gridRow: b.lane + 1 }}>
+          {item(cn(b.before && "rounded-l-none", b.after && "rounded-r-none"))}
         </div>
       ))}
     </div>
   );
+  const weekStrip = (
+    <>
+      {strip("Tests", bars.map((b) => ({ key: b.item.id, bar: b, item: (c) => <TestItem t={b.item} open={open} className={c} /> })))}
+      {strip("Plan", planBars.map((b) => ({ key: b.item.id, bar: b, item: (c) => <PlanItem p={b.item} open={open} colours={colours} className={c} /> })))}
+    </>
+  );
+  // On a phone, what runs over several days is listed once above the days instead of in each of them.
+  const running = data.plan.filter((p) => p.entry.fromDay !== p.entry.toDay);
 
   return (
     <>
@@ -104,21 +115,28 @@ export async function Calendar({ user, searchParams }: { user: { id: string; rol
       <div className="mt-5">
         {empty && <p role="status" className="mb-4 rounded-xl bg-white p-4 text-sm text-slate-700 ring-1 ring-navy-100">Nothing scheduled for this {view}{role === "student" ? "." : ", or nothing that matches the filters."}</p>}
 
-        {view === "month" && <MonthView days={range.days} month={date.slice(0, 7)} today={today} classesOn={classesOn} testsOn={testsOn} open={open} dayHref={(d) => href({ view: "day", date: d })} colours={colours} />}
+        {view === "month" && <MonthView days={range.days} month={date.slice(0, 7)} today={today} classesOn={classesOn} testsOn={testsOn} planOn={planOn} open={open} dayHref={(d) => href({ view: "day", date: d })} colours={colours} />}
 
         {view === "week" && (
           <>
             <div className="hidden md:block"><TimeGrid columns={columns} strip={weekStrip} open={open} colours={colours} scheduleBase={scheduleBase} serverNow={nowMs} /></div>
             <div className="grid gap-5 md:hidden">
+              {running.length > 0 && (
+                <section aria-label="Chapters this week">
+                  <h3 className="mb-2 font-bold">Chapters this week</h3>
+                  <div className="grid gap-2">{running.map((p) => <PlanItem key={p.id} p={p} open={open} colours={colours} detailed />)}</div>
+                </section>
+              )}
               {range.days.map((day) => {
-                const [tests, classes] = [testsOn(day), classesOn(day)];
-                if (tests.length + classes.length === 0) return null;
+                const [tests, classes, plan] = [testsOn(day), classesOn(day), planOn(day).filter((p) => !running.includes(p))];
+                if (tests.length + classes.length + plan.length === 0) return null;
                 return (
                   <section key={day} aria-label={longDay(day)}>
                     <h3 className={cn("mb-2 font-bold", day === today && "text-gold-700")}>{longDay(day).replace(/ \d{4}$/, "")}{day === today && " (today)"}</h3>
                     <div className="grid gap-2">
                       {tests.map((t) => <TestItem key={t.id} t={t} open={open} detailed />)}
                       {classes.map((c) => <ClassItem key={c.id} c={c} open={open} colours={colours} size="row" />)}
+                      {plan.map((p) => <PlanItem key={p.id} p={p} open={open} colours={colours} detailed />)}
                     </div>
                   </section>
                 );
@@ -130,6 +148,7 @@ export async function Calendar({ user, searchParams }: { user: { id: string; rol
         {view === "day" && (
           <>
             {data.tests.length > 0 && <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{data.tests.map((t) => <TestItem key={t.id} t={t} open={open} detailed />)}</div>}
+            {data.plan.length > 0 && <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{data.plan.map((p) => <PlanItem key={p.id} p={p} open={open} colours={colours} detailed />)}</div>}
             <TimeGrid columns={columns} open={open} colours={colours} scheduleBase={scheduleBase} serverNow={nowMs} />
           </>
         )}

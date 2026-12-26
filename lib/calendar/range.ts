@@ -3,7 +3,7 @@ import { istDate, toDateInput } from "@/lib/admin/dates";
 /** Date maths for the calendar. A "day" is always a "YYYY-MM-DD" string in India time; weeks start on Monday. */
 export const VIEWS = ["day", "week", "month"] as const;
 export type CalendarView = (typeof VIEWS)[number];
-export const KINDS = ["", "class", "test"] as const;
+export const KINDS = ["", "class", "test", "plan"] as const;
 export const STATUSES = ["", "pending", "scheduled", "cancelled", "all"] as const;
 
 export type CalendarFilters = {
@@ -90,7 +90,7 @@ export function parseCalendar(sp: Params, opts: { now: Date; phone: boolean }): 
   return {
     view: oneOf("view", VIEWS, opts.phone ? "day" : "week"),
     date: isDay(get("date")) ? get("date") : toDateInput(opts.now),
-    item: /^(class|test):[a-f0-9]{24}$/.test(get("item")) ? get("item") : "",
+    item: /^(class|test|plan):[a-f0-9]{24}$/.test(get("item")) ? get("item") : "",
     teacher: get("teacher") === "none" ? "none" : id("teacher"),
     course: id("course"), batch: id("batch"), subject: id("subject"),
     kind: oneOf("kind", KINDS, ""),

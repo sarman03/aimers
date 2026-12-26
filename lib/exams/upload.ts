@@ -9,6 +9,7 @@ import {
 } from "@/lib/questions/import";
 import { inScope, subjectScope } from "@/lib/questions/scope";
 import { makePlannedTest, plannedTest, plannedType, type PlanRow } from "@/lib/plan/plan";
+import type { TestArea } from "./area";
 import { createTest, testBatchOptions } from "./builder";
 import { TEST_TYPE_LABELS } from "./labels";
 import { MAX_QUESTIONS, MAX_SECTIONS, sectionSchema, testDetailsSchema, type SectionInput, type TestDetailsInput } from "./schema";
@@ -16,7 +17,7 @@ import { SKIP_NEEDS_OPTIONS } from "./skip";
 import { TEST_COLUMNS, readDateTime, readShowAnswers, readTestType, readYesNo, type TestColumn } from "./upload-fields";
 
 /*
- * One file makes one test of a test series: each row is a question, and the test's own columns are filled in the first
+ * One file makes one test: each row is a question, and the test's own columns are filled in the first
  * row. The questions go through the same checks as a question import and are added to the question bank as well.
  */
 
@@ -35,7 +36,8 @@ export type TestUploadPreview = {
   /** Columns in the file that aren't in the template. Usually a misspelt name, so staff are told. */
   ignored: string[];
   details: TestDetailsInput | null;
-  series: string[];
+  /** Names of the test series or course batches that get it. */
+  givenTo: string[];
   sections: (SectionInput & { questions: number })[];
   rows: PreviewRow[];
 };
@@ -49,7 +51,7 @@ const COLUMN_OF: Record<string, TestColumn> = {
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** Reads the test's own columns. A value may be repeated on later rows, but can't change: one file makes one test. */
-async function readDetails(actor: Actor, rows: RawRow[], plan: PlanRow | null): Promise<{ details: TestDetailsInput | null; series: string[]; problems: string[] }> {
+async function readDetails(actor: Actor, rows: RawRow[], plan: PlanRow | null): Promise<{ details: TestDetailsInput | null; givenTo: string[]; problems: string[] }> {
   const problems: string[] = [];
   const cell = {} as Record<TestColumn, string>;
   for (const c of TEST_COLUMNS) {
@@ -66,14 +68,17 @@ async function readDetails(actor: Actor, rows: RawRow[], plan: PlanRow | null): 
     cell.test_type ||= TEST_TYPE_LABELS[plannedType(plan)];
   }
 
-  const options = await testBatchOptions(actor, "series");
-  const batches: string[] = [];
-  const series: string[] = [];
+  // The column takes test series or course batches; which of them it names decides who the test is for.
+  const [series, courses] = await Promise.all([testBatchOptions(actor, "series"), testBatchOptions(actor, "course")]);
+  const options = [...series.map((o) => ({ ...o, area: "series" as const })), ...courses.map((o) => ({ ...o, area: "course" as const }))];
+  const chosen: typeof options = [];
   for (const name of cell.test_series.split(/[;\n]/).map((s) => s.trim()).filter(Boolean)) {
     const found = options.find((o) => same(o.label, name));
-    if (!found) problems.push(`test_series: "${name}" isn't one of your test series. ${options.length ? `Use: ${options.map((o) => o.label).join("; ")}.` : "You have none yet."}`);
-    else if (!batches.includes(found.value)) { batches.push(found.value); series.push(found.label); }
+    if (!found) problems.push(`test_series: "${name}" isn't one of your test series or batches. ${options.length ? `Use: ${options.map((o) => o.label).join("; ")}.` : "You have none yet."}`);
+    else if (!chosen.includes(found)) chosen.push(found);
   }
+  const area: TestArea = chosen[0]?.area ?? "series";
+  if (chosen.some((o) => o.area !== area)) problems.push("test_series: write test series or course batches, not both. A test for a series already reaches the courses that include it.");
 
   const read = <T>(c: TestColumn, fallback: T, f: (v: string) => T | null, hint: string): T => {
     if (!cell[c]) return fallback;
@@ -90,10 +95,10 @@ async function readDetails(actor: Actor, rows: RawRow[], plan: PlanRow | null): 
   };
   const candidate = {
     title: cell.test_title,
-    area: "series",
+    area,
     type: read("test_type", "mock", readTestType, "See the choices in the template."),
     instructions: cell.instructions,
-    batches,
+    batches: chosen.map((o) => o.value),
     isFree: yesNo("free", false),
     durationMin: cell.duration_minutes,
     windowStart: when("opens_at"),
@@ -117,7 +122,7 @@ async function readDetails(actor: Actor, rows: RawRow[], plan: PlanRow | null): 
   } else if (parsed.data.windowEnd && istDateTime(parsed.data.windowEnd) <= new Date()) {
     problems.push("closes_at: this time has already passed.");
   }
-  return { details: parsed.success ? parsed.data : null, series, problems };
+  return { details: parsed.success ? parsed.data : null, givenTo: chosen.map((o) => o.label), problems };
 }
 
 /**
@@ -182,7 +187,7 @@ export async function previewTestUpload(actor: Actor, fileName: string, bytes: U
   const raw = await parseQuestionFile(fileName, bytes, { required: REQUIRED, dateTimes: ["opens_at", "closes_at"] });
   if (raw.length > MAX_QUESTIONS) throw new ImportError(`A test can have at most ${MAX_QUESTIONS} questions; this file has ${raw.length}.`);
   const ignored = Object.keys(raw[0]).filter((c) => c && !c.startsWith("_") && !UPLOAD_COLUMNS.includes(c));
-  const { details, series, problems } = await readDetails(actor, raw, plan);
+  const { details, givenTo, problems } = await readDetails(actor, raw, plan);
   const { sections, rows, problems: sectionProblems } = readSections(raw);
   problems.push(...sectionProblems);
   const { preview, valid } = await validateImport(actor, rows, { createMissing });
@@ -196,7 +201,7 @@ export async function previewTestUpload(actor: Actor, fileName: string, bytes: U
     batchId = b._id.toString();
   }
   return {
-    batchId, fileName, createMissing, problems, ignored, details, series,
+    batchId, fileName, createMissing, problems, ignored, details, givenTo,
     sections: sections.map(({ lines, ...s }) => ({ ...s, questions: lines.length })),
     rows: preview,
   };

@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import type { StaffTestDetail, StaffTestRow } from "@/lib/exams/builder";
 import type { StaffResults } from "@/lib/exams/views";
-import { AREA_TEXT, testPaths, type TestArea } from "@/lib/exams/area";
+import { AREA_TEXT, isArea, testsPath, type TestArea } from "@/lib/exams/area";
 import { ANSWER_POLICY_LABELS } from "@/lib/exams/labels";
 import { formatDateTime } from "@/lib/format";
 import type { QuestionFormOptions } from "@/lib/questions/questions";
@@ -25,22 +25,47 @@ export function TestStatusBadge({ status }: { status: TestStatus }) {
   return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold", STATUS_TONE[status])}>{STATUS_LABELS[status]}</span>;
 }
 
-/** Tells the two kinds of test apart wherever one is shown on its own. */
+/** Who a test is for. */
 export function AreaBadge({ area }: { area: TestArea }) {
-  return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset", area === "series" ? "bg-gold-50 text-gold-700 ring-gold-300" : "bg-navy-50 text-navy-800 ring-navy-200")}>{AREA_TEXT[area].one}</span>;
+  return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ring-inset", area === "series" ? "bg-gold-50 text-gold-700 ring-gold-300" : "bg-navy-50 text-navy-800 ring-navy-200")}>{AREA_TEXT[area].who}</span>;
 }
 
 export function readStatus(v: string | string[] | undefined): TestStatus {
   return v === "draft" || v === "closed" ? v : "published";
 }
 
-export function StatusTabs({ base, current }: { base: string; current: TestStatus }) {
+/** Every test, or only those for one group of students. Unknown values mean every test. */
+export const readWho = (v: string | string[] | undefined): TestArea | undefined => (isArea(v) ? v : undefined);
+
+function listHref(base: string, status: TestStatus, who?: TestArea) {
+  const q = new URLSearchParams({ ...(status !== "published" && { status }), ...(who && { who }) }).toString();
+  return q ? `${base}?${q}` : base;
+}
+
+export function WhoFilter({ base, status, current }: { base: string; status: TestStatus; current?: TestArea }) {
+  return (
+    <nav aria-label="Who gets the test" className="mb-4 flex flex-wrap gap-2">
+      {([undefined, "series", "course"] as const).map((who) => (
+        <Link
+          key={who ?? "all"}
+          href={listHref(base, status, who)}
+          aria-current={who === current ? "page" : undefined}
+          className={cn("inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold", who === current ? "border-navy-900 bg-navy-900 text-white" : "border-navy-200 bg-white text-navy-900 hover:bg-navy-50")}
+        >
+          {who ? AREA_TEXT[who].who : "All tests"}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function StatusTabs({ base, current, who }: { base: string; current: TestStatus; who?: TestArea }) {
   return (
     <nav aria-label="Test status" className="mb-4 flex flex-wrap gap-1 border-b border-navy-100">
       {(["published", "draft", "closed"] as const).map((s) => (
         <Link
           key={s}
-          href={s === "published" ? base : `${base}?status=${s}`}
+          href={listHref(base, s, who)}
           aria-current={s === current ? "page" : undefined}
           className={cn(
             "-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-semibold",
@@ -60,20 +85,23 @@ function windowText(start: string | null, end: string | null): string {
   return start ? `From ${formatDateTime(start)}` : `Until ${formatDateTime(end!)}`;
 }
 
-export function TestsTable({ rows, base, status, area }: { rows: StaffTestRow[]; base: string; status: TestStatus; area: TestArea }) {
+export function TestsTable({ rows, base, status }: { rows: StaffTestRow[]; base: string; status: TestStatus }) {
   if (rows.length === 0) {
     const text = { draft: "No drafts. Start a new test to build one.", published: "No published tests.", closed: "No closed tests." }[status];
     return <EmptyState title="Nothing here" description={text} />;
   }
   return (
-    <Table caption={`${STATUS_LABELS[status]} tests`} head={<><Th>Test</Th><Th>{area === "series" ? "Test series" : "Batches"}</Th><Th>Questions</Th><Th>Window</Th><Th>Attempts</Th></>}>
+    <Table caption={`${STATUS_LABELS[status]} tests`} head={<><Th>Test</Th><Th>Who gets it</Th><Th>Questions</Th><Th>Window</Th><Th>Attempts</Th></>}>
       {rows.map((t) => (
         <tr key={t.id}>
           <Td className="max-w-md">
             <Link href={`${base}/${t.id}`} className="font-semibold text-navy-900 underline-offset-4 hover:underline [overflow-wrap:anywhere]">{t.title}</Link>
             <span className="mt-0.5 block text-xs text-slate-600">{t.typeLabel} · {t.durationMin} min</span>
           </Td>
-          <Td className="text-sm">{[...(t.isFree ? ["Free"] : []), ...t.batches].join(", ") || "—"}</Td>
+          <Td className="text-sm">
+            {[...(t.isFree ? ["Free for everyone"] : []), ...t.batches].join(", ") || "—"}
+            {t.batches.length > 0 && <span className="mt-0.5 block text-xs text-slate-600">{AREA_TEXT[t.area].who}</span>}
+          </Td>
           <Td className="tabular-nums">{t.questionCount}</Td>
           <Td className="text-sm">{windowText(t.windowStart, t.windowEnd)}</Td>
           <Td className="tabular-nums">{t.attempts > 0 ? <Link href={`${base}/${t.id}/results`} className="font-semibold text-navy-800 underline underline-offset-4">{t.attempts}</Link> : 0}</Td>
@@ -83,12 +111,12 @@ export function TestsTable({ rows, base, status, area }: { rows: StaffTestRow[];
   );
 }
 
-export function Breadcrumb({ role, area, current, test }: { role: "admin" | "teacher"; area: TestArea; current: string; test?: { id: string; title: string } }) {
+export function Breadcrumb({ role, current, test }: { role: "admin" | "teacher"; current: string; test?: { id: string; title: string } }) {
   const link = "font-semibold text-navy-800 underline-offset-4 hover:underline";
-  const { list, tests } = testPaths(role, area);
+  const tests = testsPath(role);
   return (
     <nav aria-label="Breadcrumb" className="mb-3 text-sm text-slate-600 [overflow-wrap:anywhere]">
-      <Link href={list} className={link}>{AREA_TEXT[area].place}</Link>
+      <Link href={tests} className={link}>Tests</Link>
       {test && <> / <Link href={`${tests}/${test.id}`} className={link}>{test.title}</Link></>} / {current}
     </nav>
   );
@@ -102,7 +130,7 @@ export function TestLifecycle({ t, base, action }: { t: StaffTestDetail; base: s
   return (
     <div className="flex flex-wrap items-start gap-2">
       {t.canManage && t.status === "draft" && (
-        <ActionButton action={action} fields={op("publish")} confirmText={`Publish this test? ${off}Its questions are copied as they are now and ${t.area === "series" ? "everyone who has the series" : "students in its batches"} can see it.`}>Publish</ActionButton>
+        <ActionButton action={action} fields={op("publish")} confirmText={`Publish this test? ${off}Its questions are copied as they are now and ${t.area === "series" ? "everyone who has the series, and students of the courses that include it," : "students in its batches"} can see it.`}>Publish</ActionButton>
       )}
       {t.canManage && t.status === "published" && (
         <ActionButton action={action} fields={op("close")} confirmText="Close this test? Nobody can start it any more; attempts already running can finish.">Close test</ActionButton>
@@ -114,7 +142,6 @@ export function TestLifecycle({ t, base, action }: { t: StaffTestDetail; base: s
       )}
       {t.status !== "draft" && <Link href={`${base}/${t.id}/results`} className={buttonClasses({ variant: "outline", size: "sm", className: "min-h-11" })}>Results ({t.attempts})</Link>}
       <ActionButton action={action} fields={op("duplicate")}>Duplicate</ActionButton>
-      <ActionButton action={action} fields={op("duplicate_across")}>{t.area === "series" ? "Copy to Chapter tests" : "Copy to Test series"}</ActionButton>
       {t.canManage && t.attempts === 0 && (
         <ActionButton action={action} fields={op("delete")} tone="danger" confirmText="Delete this test for good?">Delete</ActionButton>
       )}
@@ -192,7 +219,8 @@ export function TestSections({ t, base, actions, options, editable }: { t: Staff
           {editable && options && (
             <div className="mt-4 grid gap-4 border-t border-navy-100 pt-4">
               <div className="flex flex-wrap items-center gap-3">
-                <Link href={`${base}/${t.id}/add?section=${s.key}`} className={buttonClasses({ variant: "secondary", size: "sm", className: "min-h-11" })}>Choose from question bank</Link>
+                <Link href={`${base}/${t.id}/write?section=${s.key}`} className={buttonClasses({ size: "sm", className: "min-h-11" })}>Type new questions</Link>
+                <Link href={`${base}/${t.id}/add?section=${s.key}`} className={buttonClasses({ variant: "outline", size: "sm", className: "min-h-11" })}>Choose from question bank</Link>
                 <span className="text-sm text-slate-600">or pick at random:</span>
               </div>
               <RandomPickForm action={actions.randomPick} testId={t.id} sectionKey={s.key} options={options} />

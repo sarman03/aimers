@@ -8,7 +8,6 @@ import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/adm
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
 import { deleteImageByUrl, ImageError, imageFromForm } from "@/lib/media/images";
 import { scheduleForm } from "@/lib/exams/schedule-form";
-import { commitUploadForm, previewUploadForm, type TestUploadState } from "@/lib/exams/upload-form";
 
 export async function saveTestSeriesAction(_prev: AdminFormState, fd: FormData): Promise<AdminFormState> {
   const actor = await adminActor();
@@ -55,15 +54,4 @@ export async function scheduleAction(_prev: AdminFormState, fd: FormData): Promi
   updateTag(CACHE_TAGS.catalog);
   refresh();
   return state;
-}
-
-export async function previewTestUploadAction(_prev: TestUploadState, fd: FormData): Promise<TestUploadState> {
-  return previewUploadForm(await adminActor(), fd);
-}
-
-/** Makes a draft, which the website doesn't list, so its cached pages stay as they are. */
-export async function commitTestUploadAction(_prev: TestUploadState, fd: FormData): Promise<TestUploadState> {
-  const r = await commitUploadForm(await adminActor(), fd);
-  if ("redirectTo" in r) redirect(r.redirectTo);
-  return r.state;
 }

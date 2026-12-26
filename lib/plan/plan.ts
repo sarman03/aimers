@@ -24,7 +24,7 @@ export type PlanView = {
 };
 export type PlanRow = PlanView & {
   batches: { id: string; label: string }[];
-  /** Where its test belongs: a planned test for course batches becomes a chapter test. */
+  /** Who its test is for: everyone with the series, or the students of course batches only. */
   area: TestArea;
   test: { id: string; title: string; status: "draft" | "published" | "closed"; area: TestArea } | null;
   canEdit: boolean;
@@ -146,6 +146,14 @@ export async function getPlanItem(actor: Actor, id: string): Promise<PlanRow | n
   await connectDB();
   const docs = await findPlan({ $and: [{ _id: oid(id) }, await visiblePlan(actor)] });
   return (await toPlanRows(docs, actor))[0] ?? null;
+}
+
+/** The next planned tests this person can make and hasn't yet, for the top of the Tests page. */
+export async function testsToMake(actor: Actor, today: string, limit = 5): Promise<PlanRow[]> {
+  await connectDB();
+  const docs = await findPlan({ $and: [{ kind: "test", test: null, toDay: { $gte: today } }, await visiblePlan(actor)] });
+  const rule = await changeRule(actor);
+  return toPlanRows(docs.filter((d) => mayChange(rule, d)).slice(0, limit), actor);
 }
 
 /** Who a line can be for. Everything offers course batches; only tests offer test series. */

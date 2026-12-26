@@ -109,7 +109,6 @@ describe("staff views", () => {
     const report = (await batchReport(w.admin, series.batchId, { lastN: 3, below: 40 }))!;
     expect(report.students.map((s) => [s.name, s.status]).sort()).toEqual([["Om", "Active"], ["Sia", "Active"], ["buyer", "Active"]]);
     const results = (await testResultsForStaff(w.admin, seriesTest))!;
-    expect(results.test.area).toBe("series");
     expect(Object.fromEntries(results.rows.map((r) => [r.student, r.batch]))).toEqual({ buyer: "PAU Test Series", Sia: "Crash: Morning" });
   });
 

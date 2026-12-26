@@ -102,7 +102,7 @@ export function CheckboxField({ name, label, defaultChecked, hint }: { name: str
   );
 }
 
-export function CheckboxGroup({ name, legend, options, defaultValues = [], error }: { name: string; legend: string; options: { value: string; label: string }[]; defaultValues?: string[]; error?: string }) {
+export function CheckboxGroup({ name, legend, options, defaultValues = [], error }: { name: string; legend: string; options: { value: string; label: string; hint?: string }[]; defaultValues?: string[]; error?: string }) {
   const errorId = `${useFieldIds(name)}-error`;
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
@@ -110,14 +110,14 @@ export function CheckboxGroup({ name, legend, options, defaultValues = [], error
       {options.length === 0 ? (
         <p className="mt-1.5 text-sm text-slate-600">Nothing to choose yet.</p>
       ) : (
-        <div className="mt-1.5 grid gap-x-4 sm:grid-cols-2">
+        <div className="@container"><div className="mt-1.5 grid gap-x-4 @md:grid-cols-2">
           {options.map((o) => (
             <label key={o.value} className="flex min-h-11 items-center gap-3 text-sm text-navy-900">
-              <input type="checkbox" name={name} value={o.value} defaultChecked={defaultValues.includes(o.value)} className="h-5 w-5 accent-navy-900" />
-              {o.label}
+              <input type="checkbox" name={name} value={o.value} defaultChecked={defaultValues.includes(o.value)} className="h-5 w-5 shrink-0 accent-navy-900" />
+              {o.hint ? <span>{o.label}<span className="block text-xs text-slate-600">{o.hint}</span></span> : o.label}
             </label>
           ))}
-        </div>
+        </div></div>
       )}
       {error && <p id={errorId} className="mt-1 text-sm text-red-700">{error}</p>}
     </fieldset>

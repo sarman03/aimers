@@ -8,7 +8,7 @@ import { toDateTimeInput } from "@/lib/admin/dates";
 import type { Role } from "@/lib/auth/roles";
 import type { CalendarClass, CalendarPlan, CalendarTest } from "@/lib/calendar/items";
 import { formatDateTime, formatDay, formatTime } from "@/lib/format";
-import { testPaths } from "@/lib/exams/area";
+import { AREA_TEXT, testsPath } from "@/lib/exams/area";
 import { PLAN_LABELS, planDays } from "@/lib/plan/labels";
 import type { PlanRow } from "@/lib/plan/plan";
 import { testWindow } from "./item";
@@ -94,7 +94,7 @@ function TestPanel({ t, role }: { t: CalendarTest; role: Role }) {
   return (
     <>
       <Facts rows={[
-        ["Part of", t.area === "series" ? "Test series" : "Chapter tests"],
+        ["For", role !== "student" && AREA_TEXT[t.area].who],
         ["Type", `${t.typeLabel}${t.status === "published" ? "" : t.status === "draft" ? ", draft: students can't see it" : ", closed"}`],
         ["When", testWindow(t)],
         ["Time allowed", `${t.durationMin} minutes`],
@@ -112,7 +112,7 @@ function TestPanel({ t, role }: { t: CalendarTest; role: Role }) {
 
 function PlanPanel({ p, role }: { p: PlanRow; role: Role }) {
   const test = p.kind === "test";
-  const { tests } = testPaths(role === "admin" ? "admin" : "teacher", p.test?.area ?? p.area);
+  const tests = testsPath(role === "admin" ? "admin" : "teacher");
   return (
     <>
       <Facts rows={[

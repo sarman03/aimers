@@ -10,11 +10,6 @@ import { toXlsx } from "./xlsx";
 
 export const MAX_EXPORT_ROWS = 5000;
 
-const EXAMPLE = [
-  "PAU CET", "Biology", "Cell", "Mitochondria", "easy", "Which organelle is called the powerhouse of the cell?",
-  "Nucleus", "Mitochondria", "Ribosome", "Golgi body", "", "", "B", "Mitochondria produce most of the cell's ATP.", "1", "0", "",
-];
-
 /** Header plus one row per question, in exactly the import format. */
 export async function exportTable(actor: Actor, f: QuestionFilters): Promise<string[][]> {
   await connectDB();
@@ -38,8 +33,6 @@ export async function exportTable(actor: Actor, f: QuestionFilters): Promise<str
   });
   return [IMPORT_COLUMNS, ...rows];
 }
-
-export const templateTable = (): string[][] => [IMPORT_COLUMNS, EXAMPLE];
 
 export function encodeTable(table: string[][], format: "csv" | "xlsx"): { body: Uint8Array | string; type: string; ext: string } {
   if (format === "xlsx") return { body: toXlsx(table), type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ext: "xlsx" };

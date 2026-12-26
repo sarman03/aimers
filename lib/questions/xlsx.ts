@@ -48,7 +48,7 @@ function sheetXml({ rows, widths, highlight = [], choices = {} }: Sheet): string
   // Excel allows at most 255 characters of choices and separates them with commas.
   const lists = Object.entries(choices)
     .map(([name, values]) => ({ col: head.indexOf(name), text: values.join(",") }))
-    .filter((l) => l.col >= 0 && l.text && l.text.length <= 255)
+    .filter((l) => l.col >= 0 && l.text && l.text.length <= 255 && !choices[head[l.col]].some((v) => v.includes(",")))
     .map((l) => `<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="${colName(l.col)}2:${colName(l.col)}${LAST_CHOICE_ROW}"><formula1>"${esc(l.text)}"</formula1></dataValidation>`);
   const validations = lists.length ? `<dataValidations count="${lists.length}">${lists.join("")}</dataValidations>` : "";
   return `${XML}<worksheet xmlns="${MAIN}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${data}</sheetData>${validations}</worksheet>`;

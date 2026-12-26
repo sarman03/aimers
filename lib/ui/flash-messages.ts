@@ -40,6 +40,7 @@ export function flashMessage(done: string, n?: string | null): string | undefine
     const count = Number(n);
     return count > 1 ? `${count} questions saved.` : "Question saved.";
   }
+  if (done === "questions_written") return n === "1" ? "Question added to the test." : `${Number(n)} questions added to the test.`;
   if (done === "plan_uploaded") return `${n === "1" ? "1 entry" : `${Number(n)} entries`} added to the study plan.`;
   if (done === "series_created" || done === "series_requested") {
     const [count, skipped] = (n ?? "").split("-").map(Number);

@@ -4,9 +4,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { AuditLog, Batch, Chapter, Course, ExamCategory, ImportBatch, Question, Subject, TeacherAssignment, Topic } from "@/lib/db/models";
 import { toCsv } from "@/lib/csv";
-import { encodeTable, exportTable, templateTable } from "@/lib/questions/export";
+import { encodeTable, exportTable } from "@/lib/questions/export";
 import { IMPORT_COLUMNS, ImportError, commitImport, parseQuestionFile, previewImport } from "@/lib/questions/import";
-import { toXlsx } from "@/lib/questions/xlsx";
+import { questionTemplate } from "@/lib/questions/template";
+import { toWorkbook, toXlsx } from "@/lib/questions/xlsx";
 
 beforeAll(startTestDB);
 afterAll(stopTestDB);
@@ -149,11 +150,19 @@ describe("export", () => {
     expect(again.validCount).toBe(2);
   });
 
-  it("offers a template that imports cleanly when its chapter and topic exist", async () => {
+  it("offers a template that uploads cleanly, with a guide and the teacher's own chapters", async () => {
     const s = await setup();
-    const p = await previewImport(s.admin, "t.csv", enc(toCsv(templateTable())), true);
-    expect(p.preview[0]).toMatchObject({ ok: true, creates: ['topic "Mitochondria"'] });
-    expect(s).toBeTruthy();
+    const chem = (await Subject.findOne({ name: "Chemistry" }))!;
+    await Chapter.create({ name: "Bonding", subject: chem._id });
+    const sheets = await questionTemplate(s.teacher);
+    expect(sheets.map((x) => x.name)).toEqual(["Questions", "How to fill", "Chapters and topics"]);
+    const guide = sheets[1].rows.map((r) => r[0]);
+    for (const column of IMPORT_COLUMNS) expect(guide).toContain(column);
+    expect(sheets[2].rows.some((r) => r[0] === "Biology" && r[1] === "Cell")).toBe(true);
+    expect(sheets[2].rows.flat()).not.toContain("Bonding"); // they don't teach Chemistry
+    expect((await questionTemplate(s.admin))[2].rows.flat()).toContain("Bonding");
+    const p = await previewImport(s.teacher, "t.xlsx", toWorkbook(sheets), false);
+    expect(p).toMatchObject({ validCount: 2, errorCount: 0 });
   });
 
   it("exports only the teacher's subjects", async () => {

@@ -118,7 +118,7 @@ describe("the series a student has", () => {
     await publishedTest(w, { title: "Class", type: "topic" });
     await mongoose.connection.db!.collection("tests").updateOne({ title: "Class" }, { $unset: { area: 1 } }); // made before series existed
     const rows = await listStudentTests(w.student.id);
-    expect(rows.map((r) => [r.title, r.area, r.typeGroup]).sort()).toEqual([["Class", "course", "chapter"], ["Full", "series", "full"]]);
+    expect(rows.map((r) => [r.title, r.typeGroup]).sort()).toEqual([["Class", "chapter"], ["Full", "full"]]);
     expect(rows.find((r) => r.title === "Full")!.batches).toEqual([s.batchId]);
     expect(await Course.countDocuments({ schedule: { $exists: true } })).toBe(0); // no empty schedules saved
   });

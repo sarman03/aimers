@@ -1,18 +1,21 @@
 import type { Actor } from "@/lib/admin/actor";
+import { AdminRuleError } from "@/lib/admin/errors";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import {
-  addQuestions, addRandomQuestions, addSection, createTest, deleteTest, duplicateTest, moveQuestion, publishTest, releaseAnswers,
-  removeQuestion, removeSection, setTestClosed, swapQuestion, testArea, unpublishTest, updateSection, updateTestDetails,
+  addQuestions, assertCanAddQuestions, addRandomQuestions, addSection, createTest, deleteTest, duplicateTest, moveQuestion, publishTest, releaseAnswers,
+  removeQuestion, removeSection, setTestClosed, swapQuestion, unpublishTest, updateSection, updateTestDetails,
 } from "./builder";
 import { makePlannedTest } from "@/lib/plan/plan";
-import { testPaths, type TestArea } from "./area";
+import { readNewQuestions } from "@/lib/questions/form-action";
+import { createQuestions, deleteQuestion } from "@/lib/questions/questions";
+import { testsPath } from "./area";
 import { PATTERNS, isPattern } from "./patterns";
 import { randomPickSchema, sectionSchema, testDetailsSchema } from "./schema";
 
 export type ActionResult = { state: AdminFormState } | { redirectTo: string };
 
 const ok = (message: string): ActionResult => ({ state: { ok: true, at: Date.now(), message } });
-const paths = (actor: Actor, area: TestArea) => testPaths(actor.role === "admin" ? "admin" : "teacher", area);
+const home = (actor: Actor) => testsPath(actor.role === "admin" ? "admin" : "teacher");
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Runs a service call, turning known admin errors into form state. */
@@ -36,7 +39,7 @@ export async function saveTestForm(actor: Actor, fd: FormData): Promise<ActionRe
     if (!id) {
       const make = () => createTest(parsed.data, actor, sections);
       const plan = fd.get("plan");
-      return { redirectTo: `${paths(actor, parsed.data.area).tests}/${plan ? await makePlannedTest(actor, String(plan), make) : await make()}?done=created` };
+      return { redirectTo: `${home(actor)}/${plan ? await makePlannedTest(actor, String(plan), make) : await make()}?done=created` };
     }
     await updateTestDetails(id, parsed.data, actor);
     return ok("Details saved.");
@@ -90,6 +93,26 @@ export async function addQuestionsForm(actor: Actor, fd: FormData): Promise<Acti
   });
 }
 
+/** Questions typed on the test itself: saved to the question bank and put in the section, or neither. */
+export async function writeQuestionsForm(actor: Actor, fd: FormData): Promise<ActionResult> {
+  const id = String(fd.get("id"));
+  const section = String(fd.get("sectionKey") ?? "");
+  const read = readNewQuestions(fd);
+  if ("state" in read) return read;
+  return run(async () => {
+    await assertCanAddQuestions(id, section, read.inputs.length, actor);
+    const ids = await createQuestions(read.inputs, actor);
+    try {
+      const r = await addQuestions(id, section, ids, actor);
+      if (r.added !== ids.length) throw new AdminRuleError("The questions couldn't be added to this test. Reload the page and try again.");
+    } catch (err) {
+      for (const q of ids) await deleteQuestion(q, actor);
+      throw err;
+    }
+    return { redirectTo: `${home(actor)}/${id}?done=questions_written&n=${ids.length}` };
+  });
+}
+
 export async function randomPickForm(actor: Actor, fd: FormData): Promise<ActionResult> {
   const id = String(fd.get("id"));
   const section = String(fd.get("sectionKey"));
@@ -111,21 +134,16 @@ export async function testOpForm(actor: Actor, fd: FormData): Promise<ActionResu
   const id = String(fd.get("id"));
   const op = String(fd.get("op"));
   return run(async () => {
-    const area = await testArea(id);
     switch (op) {
       case "publish": await publishTest(id, actor); break;
       case "unpublish": await unpublishTest(id, actor); break;
       case "close": await setTestClosed(id, true, actor); break;
       case "reopen": await setTestClosed(id, false, actor); break;
       case "release": await releaseAnswers(id, actor); break;
-      case "duplicate": return { redirectTo: `${paths(actor, area).tests}/${await duplicateTest(id, actor)}?done=duplicated` };
-      case "duplicate_across": {
-        const to = area === "series" ? "course" : "series";
-        return { redirectTo: `${paths(actor, to).tests}/${await duplicateTest(id, actor, to)}?done=duplicated` };
-      }
-      case "delete": await deleteTest(id, actor); return { redirectTo: `${paths(actor, area).list}?done=deleted` };
+      case "duplicate": return { redirectTo: `${home(actor)}/${await duplicateTest(id, actor)}?done=duplicated` };
+      case "delete": await deleteTest(id, actor); return { redirectTo: `${home(actor)}?done=deleted` };
       default: return { state: { error: "Unknown action." } };
     }
-    return { redirectTo: `${paths(actor, area).tests}/${id}?done=${OP_MESSAGES[op]}` };
+    return { redirectTo: `${home(actor)}/${id}?done=${OP_MESSAGES[op]}` };
   });
 }

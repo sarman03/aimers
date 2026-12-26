@@ -32,6 +32,8 @@ const inDays = (n: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia
 test("an admin starts instalments with a new student, then records the next one", async ({ browser }) => {
   const page = await login(browser, "fees-admin@example.com", "/admin/payments/new");
   await expect(page.getByRole("heading", { level: 1, name: "Record offline payment" })).toBeVisible();
+  // The extra fields open only once the page's code has loaded, which a busy computer delays.
+  await expect(page.locator("form[data-ready]").filter({ has: page.getByLabel("Student email") })).toBeVisible();
   const stamp = Date.now().toString(36);
   const email = `parts.${stamp}@example.com`;
   await page.getByLabel("Student email").fill(email);

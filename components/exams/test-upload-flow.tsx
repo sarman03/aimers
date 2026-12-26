@@ -5,6 +5,7 @@ import { startTransition, useActionState } from "react";
 import { FileField, ProblemRows, ReadyRows } from "@/components/questions/import-parts";
 import { Button } from "@/components/ui/button";
 import { istDateTime } from "@/lib/admin/dates";
+import { AREA_TEXT } from "@/lib/exams/area";
 import { ANSWER_POLICY_LABELS, TEST_TYPE_LABELS } from "@/lib/exams/labels";
 import { PATTERN_KEYS, PATTERNS, patternTotals } from "@/lib/exams/patterns";
 import type { TestUploadPreview } from "@/lib/exams/upload";
@@ -23,7 +24,7 @@ function Summary({ p }: { p: TestUploadPreview }) {
   if (!d) return null;
   const marks = p.sections.reduce((n, s) => n + s.marksPerQuestion * s.questions, 0);
   const facts: [string, string][] = [
-    ["Test series", p.series.join(", ") || "None"],
+    [AREA_TEXT[d.area].who, p.givenTo.join(", ") || "None"],
     ["Type", TEST_TYPE_LABELS[d.type]],
     ["Duration", `${d.durationMin} minutes`],
     ["Total", `${count(p.rows.length, "question")}, ${count(marks, "mark")}`],

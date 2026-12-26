@@ -26,6 +26,8 @@ const nextConfig: NextConfig = {
       { source: "/faculty", destination: "/about#faculty", permanent: true },
       // Faculty profiles and teacher logins are edited together under Teachers.
       { source: "/admin/faculty/:path*", destination: "/admin/teachers/:path*", permanent: false },
+      // Every test now lives under Tests, whoever it is for.
+      { source: "/:role(admin|teacher)/test-series/tests/:path*", destination: "/:role/tests/:path*", permanent: false },
       // Online checkout is off: students enrol through WhatsApp.
       { source: "/student/checkout/:slug", destination: "/student/enrol/:slug", permanent: false },
     ];

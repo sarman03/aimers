@@ -88,8 +88,15 @@ test("a question and its options can have images; other files are refused with t
 
 test("CSV import previews row problems and imports the good rows", async () => {
   const page = admin;
-  await page.goto("/admin/questions/import");
-  await expect(page.getByRole("heading", { level: 1, name: "Import questions", exact: true })).toBeVisible();
+  await page.goto("/admin/questions");
+  await page.getByRole("link", { name: "Upload from Excel" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Upload questions", exact: true })).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Excel template" }).click()]);
+  expect(download.suggestedFilename()).toBe("aimers-questions-template.xlsx");
+  if (process.env.SHOTS) {
+    await download.saveAs(`${process.env.SHOTS}/bank-template.xlsx`);
+    await page.screenshot({ path: `${process.env.SHOTS}/bank-upload.png` });
+  }
   const header = "exam,subject,chapter,topic,difficulty,question,option_a,option_b,option_c,option_d,correct,explanation,marks,negative_marks";
   const csv = [
     header,
@@ -97,7 +104,7 @@ test("CSV import previews row problems and imports the good rows", async () => {
     `PAU CET,Chemistry,,,medium,pH of pure water ${stamp}?,5,7,9,14,B,At 25 °C.,4,1`,
     `PAU CET,Astrology,,,easy,Bad row ${stamp},x,y,,,A,,1,0`,
   ].join("\n");
-  await page.getByLabel("CSV or Excel file").setInputFiles({ name: "questions.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByLabel("Excel or CSV file").setInputFiles({ name: "questions.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.getByRole("button", { name: "Check file" }).click();
   await expect(page.getByText("1 question is ready")).toBeVisible();
   await expect(page.getByText('Subject "Astrology" doesn\'t exist. Add it under Subjects first.')).toBeVisible();
@@ -106,8 +113,8 @@ test("CSV import previews row problems and imports the good rows", async () => {
   await page.getByRole("button", { name: "Check file" }).click();
   await expect(page.getByText("2 questions are ready")).toBeVisible();
   await expect(page.getByText('Creates chapter "Motion"')).toBeVisible();
-  await page.getByRole("button", { name: "Import 2 questions" }).click();
-  await expect(page.getByText(/Imported 2 questions\. 1 row with problems was skipped\. Created 1 chapter and 0 topics\./)).toBeVisible();
+  await page.getByRole("button", { name: "Add 2 questions" }).click();
+  await expect(page.getByText(/Added 2 questions\. 1 row with problems was skipped\. Created 1 chapter and 0 topics\./)).toBeVisible();
 });
 
 test("the list filters and exports what it shows", async () => {

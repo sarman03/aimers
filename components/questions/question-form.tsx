@@ -101,7 +101,7 @@ function QuestionBody({ initial, seedIds, fe, suffix = "" }: { initial?: Questio
 }
 
 /** Subject, exam, chapter, topic, difficulty and marks. */
-function QuestionSettings({ options, initial, fe }: { options: QuestionFormOptions; initial?: QuestionDetail; fe: Record<string, string> }) {
+function QuestionSettings({ options, initial, fe, marks }: { options: QuestionFormOptions; initial?: Partial<QuestionDetail>; fe: Record<string, string>; /** Already decided by the test's section, so not asked. */ marks?: { right: number; wrong: number } }) {
   const [subjectId, setSubjectId] = useState(initial?.subjectId ?? "");
   const [chapterId, setChapterId] = useState(initial?.chapterId ?? "");
   const chapters = options.chapters.filter((c) => c.parent === subjectId);
@@ -124,8 +124,17 @@ function QuestionSettings({ options, initial, fe }: { options: QuestionFormOptio
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
         <SelectField name="difficulty" label="Difficulty" options={DIFFICULTIES} defaultValue={initial?.difficulty ?? "medium"} required error={fe.difficulty} />
-        <NumberField name="defaultMarks" label="Marks" defaultValue={initial?.defaultMarks ?? 1} min={0} max={100} step={0.25} error={fe.defaultMarks} hint="Tests can override this." />
-        <NumberField name="defaultNegative" label="Negative marks" defaultValue={initial?.defaultNegative ?? 0} min={0} max={100} step={0.25} error={fe.defaultNegative} hint="Taken off for a wrong answer." />
+        {marks ? (
+          <>
+            <input type="hidden" name="defaultMarks" value={marks.right} />
+            <input type="hidden" name="defaultNegative" value={marks.wrong} />
+          </>
+        ) : (
+          <>
+            <NumberField name="defaultMarks" label="Marks" defaultValue={initial?.defaultMarks ?? 1} min={0} max={100} step={0.25} error={fe.defaultMarks} hint="Tests can override this." />
+            <NumberField name="defaultNegative" label="Negative marks" defaultValue={initial?.defaultNegative ?? 0} min={0} max={100} step={0.25} error={fe.defaultNegative} hint="Taken off for a wrong answer." />
+          </>
+        )}
       </div>
     </>
   );
@@ -153,11 +162,13 @@ export function QuestionForm({ action, initial, options }: {
  * Adds one or more questions in one go. Subject, chapter, difficulty and marks are chosen once for all of them; each
  * card holds one question. All are saved together, or none if one has a problem.
  */
-export function NewQuestionsForm({ action, options, seedIds }: {
+export function NewQuestionsForm({ action, options, seedIds, section }: {
   action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
   options: QuestionFormOptions;
   /** Ids for the first question's four blank options, made on the server. */
   seedIds: string[];
+  /** Typed for a section of a test: they go straight into it, with its marks. */
+  section?: { testId: string; key: string; subjectId?: string; marks: { right: number; wrong: number } };
 }) {
   const { state, pending, fe, formProps } = useAdminAction(action);
   const next = useRef(2);
@@ -173,12 +184,14 @@ export function NewQuestionsForm({ action, options, seedIds }: {
   return (
     <form {...formProps} className="grid max-w-3xl gap-6">
       <FormAlert state={state} />
+      {section && <input type="hidden" name="id" value={section.testId} />}
+      {section && <input type="hidden" name="sectionKey" value={section.key} />}
       <section aria-labelledby="settings-title" className="grid gap-4 rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
         <div>
-          <h2 id="settings-title" className="text-lg font-extrabold text-navy-900">Subject and marks</h2>
+          <h2 id="settings-title" className="text-lg font-extrabold text-navy-900">{section ? "Subject" : "Subject and marks"}</h2>
           <p className="mt-1 text-sm text-slate-600">{count > 1 ? `These apply to all ${count} questions below.` : "These apply to every question you add below."}</p>
         </div>
-        <QuestionSettings options={options} fe={fe} />
+        <QuestionSettings options={options} fe={fe} initial={section && { subjectId: section.subjectId }} marks={section?.marks} />
       </section>
 
       {cards.map((c, i) => (
@@ -206,7 +219,7 @@ export function NewQuestionsForm({ action, options, seedIds }: {
             <Plus className="h-4 w-4" aria-hidden /> Add another question
           </button>
         )}
-        <SubmitButton pending={pending}>{count > 1 ? `Save ${count} questions` : "Save question"}</SubmitButton>
+        <SubmitButton pending={pending}>{section ? (count > 1 ? `Add ${count} questions to the test` : "Add to the test") : count > 1 ? `Save ${count} questions` : "Save question"}</SubmitButton>
       </div>
     </form>
   );

@@ -71,7 +71,7 @@ export function QuestionsTable({ rows, base, total, filtered }: { rows: Question
   if (rows.length === 0) {
     return filtered
       ? <EmptyState title="No questions match" description="Try fewer filters, or clear them." />
-      : <EmptyState title="No questions yet" description="Add questions one by one, or import a CSV or Excel file." />;
+      : <EmptyState title="No questions yet" description="Add questions one by one, or upload many at once from an Excel file." />;
   }
   return (
     <>
@@ -98,13 +98,13 @@ export function QuestionsTable({ rows, base, total, filtered }: { rows: Question
   );
 }
 
-/** "New question", "Import" and the two export links, which carry the current filters. */
+/** "New question", "Upload from Excel" and the two export links, which carry the current filters. */
 export function QuestionActions({ base, filters }: { base: string; filters: QuestionFilters }) {
   const exportHref = (format: string) => `${base}/export${questionQuery({ ...filters, page: undefined }, { format })}`;
   return (
     <div className="flex flex-wrap gap-2">
       <Link href={`${base}/new`} className={buttonClasses()}>New question</Link>
-      <Link href={`${base}/import`} className={buttonClasses({ variant: "outline" })}>Import</Link>
+      <Link href={`${base}/import`} className={buttonClasses({ variant: "outline" })}>Upload from Excel</Link>
       <a href={exportHref("csv")} className={buttonClasses({ variant: "ghost" })} download>Export CSV</a>
       <a href={exportHref("xlsx")} className={buttonClasses({ variant: "ghost" })} download>Export Excel</a>
     </div>

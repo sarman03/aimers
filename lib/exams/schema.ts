@@ -24,7 +24,7 @@ const quarter = (label: string, min: number, fallback?: number) =>
 export const testDetailsSchema = z
   .object({
     title: requiredText("Title", 150),
-    /** Set when the test is made; saving details never moves a test. */
+    /** Who it is for; its batches are all of that kind. */
     area: z.enum(TEST_AREAS).default("course"),
     type: z.enum(TEST_TYPES, { error: "Choose a type" }),
     instructions: optionalText(3000),

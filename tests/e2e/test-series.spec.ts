@@ -40,6 +40,17 @@ async function fitsPhone(page: Page) {
   await page.setViewportSize(size);
 }
 
+/** Fits a phone; with SHOTS set, also saves pictures of both sizes. */
+async function shot(name: string) {
+  await fitsPhone(admin);
+  if (!process.env.SHOTS) return;
+  await admin.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true });
+  const size = admin.viewportSize()!;
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await admin.screenshot({ path: `${process.env.SHOTS}/${name}-phone.png`, fullPage: true });
+  await admin.setViewportSize(size);
+}
+
 test.beforeAll(async ({ browser }, info) => {
   test.skip(info.project.name !== "desktop", "desktop only: shared accounts");
   admin = await login(browser, "series-admin@example.com", "/admin/test-series");
@@ -61,42 +72,66 @@ test("admin adds a test series that a course includes", async () => {
   await expect(admin.getByText(/Hidden from the website/)).toBeVisible();
 });
 
-test("series tests and chapter tests are made and listed apart", async () => {
-  const nav = admin.getByRole("navigation").first();
-  await nav.getByRole("link", { name: "Test series" }).click();
-  await admin.getByRole("link", { name: "New series test" }).click();
-  await expect(admin.getByRole("heading", { level: 1, name: "New series test" })).toBeVisible();
-  const choose = admin.getByRole("group", { name: "Which test series?" });
-  await expect(choose.getByRole("checkbox", { name: /University Entrance/ })).toHaveCount(0); // no course batches here
-  await choose.getByRole("checkbox", { name: SERIES }).check();
+test("a test goes to series and course students unless it is for course students only", async () => {
+  await admin.getByRole("navigation").first().getByRole("link", { name: "Tests", exact: true }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "Tests" })).toBeVisible();
+  await shot("tests");
+  await admin.getByRole("link", { name: "New test" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "New test" })).toBeVisible();
+  await expect(admin.getByRole("radio", { name: /^Test series and course students/ })).toBeChecked();
+  const series = admin.getByRole("group", { name: "Which test series?" });
+  await expect(series.getByText(`Also for students of ${COURSE}`)).toBeVisible();
+  await series.getByRole("checkbox", { name: SERIES }).check();
+  await admin.getByRole("radio", { name: /^Course students only/ }).check(); // the other list takes its place
+  await expect(series).toBeHidden();
+  await expect(admin.getByRole("group", { name: "Which batches?" }).getByRole("checkbox", { name: SERIES })).toHaveCount(0);
+  await admin.getByRole("radio", { name: /^Test series and course students/ }).check();
+  await expect(series.getByRole("checkbox", { name: SERIES })).toBeChecked(); // still ticked
   await admin.getByRole("textbox", { name: "Title" }).fill(TEST);
+  await shot("new-test");
+  // A problem in the closed settings opens them.
+  await admin.getByLabel("Attempts allowed").evaluate((el: HTMLInputElement) => { el.value = ""; });
   await admin.getByRole("button", { name: "Create test" }).click();
-  await expect(admin).toHaveURL(/\/admin\/test-series\/tests\/[a-f0-9]{24}/);
+  await expect(admin.getByLabel("Attempts allowed")).toBeVisible();
+  await admin.getByLabel("Attempts allowed").fill("1");
+  await admin.getByRole("button", { name: "Create test" }).click();
+  await expect(admin).toHaveURL(/\/admin\/tests\/[a-f0-9]{24}/);
   testId = admin.url().match(/tests\/([a-f0-9]{24})/)![1];
-  await fitsPhone(admin);
 
-  await admin.goto(`/admin/test-series/tests/${testId}/add?q=E2E+exam`);
-  await admin.getByRole("checkbox", { name: /E2E exam question 1/ }).check();
-  await admin.getByRole("button", { name: /^Add/ }).click();
-  await admin.goto(`/admin/tests/${testId}`); // an old-style link goes to the test's own place
-  await expect(admin).toHaveURL(new RegExp(`/admin/test-series/tests/${testId}`));
+  await admin.getByRole("link", { name: "Type new questions" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "Type questions" })).toBeVisible();
+  await admin.getByRole("combobox", { name: "Subject", exact: true }).selectOption({ label: "Biology" });
+  await admin.getByRole("textbox", { name: "Question", exact: true }).fill(`Typed here ${stamp}`);
+  for (const [l, text] of [["A", "Yes"], ["B", "No"]]) await admin.getByRole("textbox", { name: `Option ${l} text` }).fill(text);
+  await admin.getByRole("radio", { name: "Option A is correct" }).check();
+  await shot("type-questions");
+  await admin.getByRole("button", { name: "Add to the test" }).click();
+  await expect(admin.getByText("Question added to the test.")).toBeVisible();
+  await expect(admin.getByText(`Typed here ${stamp}`)).toBeVisible();
+  await shot("test");
+
+  await admin.goto(`/admin/test-series/tests/${testId}?done=created`); // links from before the lists were joined
+  await expect(admin).toHaveURL(new RegExp(`/admin/tests/${testId}`));
   await admin.getByRole("button", { name: "Publish" }).click();
   await confirmDialog(admin, "Publish");
   await expect(admin.getByText("Published. Its students can see it now.")).toBeVisible();
 
-  await admin.goto("/admin/test-series");
+  await admin.goto("/admin/tests");
   await expect(admin.getByRole("link", { name: TEST })).toBeVisible();
+  const who = admin.getByRole("navigation", { name: "Who gets the test" });
+  await who.getByRole("link", { name: "Course students only" }).click();
+  await expect(admin).toHaveURL(/who=course/);
+  await expect(admin.getByRole("link", { name: TEST })).toHaveCount(0);
+  await admin.getByRole("navigation", { name: "Test status" }).getByRole("link", { name: "Drafts" }).click();
+  await expect(admin).toHaveURL(/status=draft&who=course/); // the filter stays on the other tabs
+  await admin.goto("/admin/test-series");
   await expect(admin.getByRole("listitem").filter({ hasText: SERIES }).getByText(`Included in ${COURSE}`)).toBeVisible();
   await fitsPhone(admin);
-  await admin.goto("/admin/tests");
-  await expect(admin.getByRole("heading", { level: 1, name: "Chapter tests" })).toBeVisible();
-  await expect(admin.getByRole("link", { name: TEST })).toHaveCount(0);
-  await admin.goto("/admin/tests/new");
-  await expect(admin.getByRole("group", { name: "Batches" }).getByRole("checkbox", { name: SERIES })).toHaveCount(0);
 });
 
 test("a full paper starts with its sections, marks and time", async () => {
-  await admin.goto("/admin/test-series/tests/new");
+  await admin.goto("/admin/tests/new");
+  await admin.getByText("Making a full paper?").click();
   await admin.getByRole("link", { name: /^PPMET 100 questions, 100 marks, 2 hours/ }).click();
   await expect(admin.getByLabel("Duration (minutes)")).toHaveValue("120");
   await expect(admin.getByLabel("Add option E: I don't know / skip")).toBeChecked();
@@ -114,9 +149,9 @@ test("a full paper starts with its sections, marks and time", async () => {
 });
 
 test("a whole test is made from an Excel or CSV file", async () => {
-  await admin.goto("/admin/test-series");
-  await admin.getByRole("link", { name: "Upload from Excel" }).click();
-  await expect(admin.getByRole("heading", { level: 1, name: "Upload a series test" })).toBeVisible();
+  await admin.goto("/admin/tests");
+  await admin.getByRole("link", { name: "Upload from Excel", exact: true }).first().click();
+  await expect(admin.getByRole("heading", { level: 1, name: "Upload a test" })).toBeVisible();
   const [download] = await Promise.all([admin.waitForEvent("download"), admin.getByRole("link", { name: "Excel template" }).click()]);
   expect(download.suggestedFilename()).toBe("aimers-test-template.xlsx");
 
@@ -165,7 +200,7 @@ test("admin gives only the series, and the student gets its tests and nothing el
 
 test("a student of the course gets the series test without any extra step", async ({ browser }) => {
   const student = await login(browser, "series-course@example.com", "/student/tests");
-  await expect(student.getByRole("region", { name: "Test series" }).getByRole("link", { name: `Start ${TEST}` })).toBeVisible();
+  await expect(student.getByRole("region", { name: "Available now" }).getByRole("link", { name: `Start ${TEST}` })).toBeVisible();
   await student.goto("/student/courses");
   const included = student.getByRole("region", { name: "Test series" });
   await expect(included.getByText(`Included in ${COURSE}`).first()).toBeVisible();

@@ -42,10 +42,12 @@ test.afterAll(async () => {
 
 test("admin builds a test from the bank and publishes it", async () => {
   const page = admin;
-  await expect(page.getByRole("heading", { level: 1, name: "New chapter test", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "New test", exact: true })).toBeVisible();
   await page.getByLabel("Title").fill(TITLE);
   await page.getByLabel("Duration (minutes)").fill("30");
+  await page.getByRole("radio", { name: /^Course students only/ }).check();
   await page.getByRole("checkbox", { name: /University Entrance 2027/ }).check();
+  await page.getByText("More settings").click();
   await page.getByLabel("Shuffle questions within sections").uncheck();
   await page.getByLabel("Show correct answers and explanations").selectOption("manual");
   await page.getByRole("button", { name: "Create test" }).click();
@@ -186,7 +188,9 @@ test("option E scores 0, and blank questions are warned about and lose marks", a
   const title = `Skip test ${Date.now().toString(36)}`;
   await page.goto("/admin/tests/new");
   await page.getByLabel("Title").fill(title);
+  await page.getByRole("radio", { name: /^Course students only/ }).check();
   await page.getByRole("checkbox", { name: /University Entrance 2027/ }).check();
+  await page.getByText("More settings").click();
   await page.getByLabel("Add option E: I don't know / skip").check();
   await page.getByRole("button", { name: "Create test" }).click();
   await expect(page).toHaveURL(/\/admin\/tests\/[a-f0-9]{24}(\?done=created)?$/);

@@ -11,11 +11,11 @@ export default async function ImportQuestionsPage() {
   return (
     <>
       <nav aria-label="Breadcrumb" className="mb-3 text-sm text-slate-600">
-        <Link href="/admin/questions" className="font-semibold text-navy-800 underline-offset-4 hover:underline">Question bank</Link> / Import
+        <Link href="/admin/questions" className="font-semibold text-navy-800 underline-offset-4 hover:underline">Question bank</Link> / Upload from Excel
       </nav>
       <PageHeader
-        title="Import questions"
-        description="One question per row. Columns: exam, subject, chapter, topic, difficulty, question, option_a to option_f, correct (a letter), explanation, marks, negative_marks, image_url. You'll see a preview before anything is saved."
+        title="Upload questions"
+        description="Add many questions to the question bank from one Excel file. You see them before anything is saved."
       />
       <ImportFlow base="/admin/questions" previewAction={previewImportAction} commitAction={commitImportAction} />
     </>

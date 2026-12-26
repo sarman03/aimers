@@ -5,7 +5,6 @@ import { connectDB } from "@/lib/db/connect";
 import { Attempt, Chapter, Subject, Test } from "@/lib/db/models";
 import { userNames } from "@/lib/questions/questions";
 import { enrolmentsForTestBatches, testBatchIds } from "./access";
-import { areaOf, type TestArea } from "./area";
 import { eligibility, loadAttempt, type LeanAttempt, type LeanTest } from "./attempts";
 import type { AttemptResult } from "./evaluate";
 import { TEST_TYPE_LABELS } from "./labels";
@@ -154,7 +153,7 @@ export async function resultView(studentId: string, attemptId: string, now = new
 export type StudentTestState = "upcoming" | "open" | "in_progress" | "done" | "ended" | "closed";
 export type StudentTestRow = {
   id: string; title: string; typeLabel: string; durationMin: number; questions: number; maxScore: number; isFree: boolean;
-  area: TestArea; typeGroup: TypeGroupKey; batches: string[];
+  typeGroup: TypeGroupKey; batches: string[];
   windowStart: string | null; windowEnd: string | null; state: StudentTestState; attemptsUsed: number; maxAttempts: number;
   inProgressId: string | null; latest: { attemptId: string; score: number; maxScore: number; percent: number } | null;
 };
@@ -190,7 +189,7 @@ export async function listStudentTests(studentId: string, now = new Date()): Pro
     const open = mine.find((a) => a.status === "in_progress" && now.getTime() <= a.deadline.getTime());
     return {
       id: t._id.toString(), title: t.title, typeLabel: TEST_TYPE_LABELS[t.type], durationMin: t.durationMin, questions: totalQuestions(t), maxScore: maxScore(t), isFree: t.isFree,
-      area: areaOf(t), typeGroup: typeGroupOf(t.type), batches: t.batches.map(String),
+      typeGroup: typeGroupOf(t.type), batches: t.batches.map(String),
       windowStart: t.windowStart?.toISOString() ?? null, windowEnd: t.windowEnd?.toISOString() ?? null, state: stateOf(t, mine, now),
       attemptsUsed: mine.length, maxAttempts: t.maxAttempts, inProgressId: open?._id.toString() ?? null,
       latest: last && r ? { attemptId: last._id.toString(), score: r.score, maxScore: r.maxScore, percent: r.percent } : null,
@@ -241,7 +240,7 @@ export async function testIntro(studentId: string, testId: string, now = new Dat
 // ---------- Staff results ----------
 
 export type StaffResults = {
-  test: { id: string; title: string; area: TestArea; status: string; maxScore: number; questions: number };
+  test: { id: string; title: string; status: string; maxScore: number; questions: number };
   stats: { attempted: number; average: number | null; highest: number | null; lowest: number | null; inProgress: number };
   rows: { attemptId: string; student: string; email: string; attemptNo: number; status: string; score: number | null; percent: number | null; timeTakenSec: number | null; submittedAt: string | null; batch: string }[];
 };
@@ -264,7 +263,7 @@ export async function testResultsForStaff(actor: Actor, testId: string): Promise
   const done = attempts.filter((a) => a.result).map((a) => (a.result as AttemptResult).score);
   const round2 = (n: number) => Math.round(n * 100) / 100;
   return {
-    test: { id: t._id.toString(), title: t.title, area: areaOf(t), status: t.status, maxScore: maxScore(t), questions: totalQuestions(t) },
+    test: { id: t._id.toString(), title: t.title, status: t.status, maxScore: maxScore(t), questions: totalQuestions(t) },
     stats: {
       attempted: done.length,
       average: done.length ? round2(done.reduce((a, b) => a + b, 0) / done.length) : null,

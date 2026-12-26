@@ -11,7 +11,7 @@ import type { AdminFormState } from "@/lib/admin/form-data";
 import { requireRole } from "@/lib/auth/session";
 import { longDay, rangeLabel } from "@/lib/calendar/range";
 import { requestNow } from "@/lib/classes/status";
-import { testPaths } from "@/lib/exams/area";
+import { testsPath } from "@/lib/exams/area";
 import type { PlanUploadState } from "@/lib/plan/form-action";
 import { planDays } from "@/lib/plan/labels";
 import { getPlanItem, listPlan, planBatchOptions, planMonths, planSubjects, type PlanRow } from "@/lib/plan/plan";
@@ -42,15 +42,15 @@ function Crumb({ role, current }: { role: Role; current: string }) {
 }
 
 /** Make the real test from a planned one, or open the one already made. */
-function TestLinks({ p, role }: { p: PlanRow; role: Role }) {
+export function TestLinks({ p, role }: { p: PlanRow; role: Role }) {
   const link = "inline-flex min-h-11 items-center text-sm font-semibold text-navy-800 underline-offset-4 hover:underline";
-  if (p.test) return <Link href={`${testPaths(role, p.test.area).tests}/${p.test.id}`} className={link}>Open test ({STATUS_LABELS[p.test.status].toLowerCase()})</Link>;
+  if (p.test) return <Link href={`${testsPath(role)}/${p.test.id}`} className={link}>Open test ({STATUS_LABELS[p.test.status].toLowerCase()})</Link>;
   if (!p.canEdit) return null;
-  const { tests } = testPaths(role, p.area);
+  const tests = testsPath(role);
   return (
     <>
       <Link href={`${tests}/new?plan=${p.id}`} className={link} aria-label={`Make test: ${p.title}`}>Make test</Link>
-      {p.area === "series" && <Link href={`${tests}/upload?plan=${p.id}`} className={link} aria-label={`Upload from Excel: ${p.title}`}>Upload from Excel</Link>}
+      <Link href={`${tests}/upload?plan=${p.id}`} className={link} aria-label={`Upload from Excel: ${p.title}`}>Upload from Excel</Link>
     </>
   );
 }

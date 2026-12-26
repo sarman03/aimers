@@ -55,10 +55,10 @@ export function PlanForm({ action, initial, subjects, courses, series, allSubjec
       {test ? (
         <div className="grid gap-3">
           <CheckboxGroup name="batches" legend="For which test series?" options={series} defaultValues={chosen} error={fe.batches} />
-          <p className="text-sm text-slate-600">Students of courses that include a series get its tests too.</p>
+          <p className="text-sm text-slate-600">Students of the courses that include a series get its tests too.</p>
           {courses.length > 0 && (
             <details open={initial?.area === "course" && initial.batches.length > 0}>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy-900">Or only for a course batch, as a chapter test</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-navy-900">Or for course students only</summary>
               <CheckboxGroup name="batches" legend="Batches" options={courses} defaultValues={chosen} />
             </details>
           )}

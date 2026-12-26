@@ -134,14 +134,18 @@ test("a teacher moves a test, makes it, and the real test takes its place", asyn
   const student = await login(browser, "series", "/student/calendar?view=day&date=2027-01-19");
   await expect(student.getByRole("link", { name: /^Planned test, Biology Test 1,/ })).toBeVisible();
 
-  await teacher.getByRole("link", { name: "Make test: Biology Test 1", exact: true }).click();
+  await teacher.goto("/teacher/tests");
+  const next = teacher.getByRole("region", { name: "Next in the study plan" });
+  await expect(next.getByRole("link", { name: /^Make test: Chemistry/ })).toHaveCount(0);
+  await fits(teacher, "next");
+  await next.getByRole("link", { name: "Make test: Biology Test 1", exact: true }).click();
   await expect(teacher.getByRole("textbox", { name: "Title" })).toHaveValue("Biology Test 1");
   await expect(teacher.getByLabel("Opens")).toHaveValue("2027-01-19T10:00");
   await expect(teacher.getByRole("checkbox", { name: "PPMET & Nursing Test Series 2027" })).toBeChecked();
   await fits(teacher, "make");
   await teacher.getByLabel("Opens").fill("2027-01-19T16:30");
   await teacher.getByRole("button", { name: "Create test" }).click();
-  await expect(teacher).toHaveURL(/\/teacher\/test-series\/tests\/[a-f0-9]{24}/);
+  await expect(teacher).toHaveURL(/\/teacher\/tests\/[a-f0-9]{24}/);
   const testUrl = new URL(teacher.url()).pathname;
   await teacher.goto(`${testUrl}/add?q=E2E+exam`);
   await teacher.getByRole("checkbox", { name: /E2E exam question 1/ }).check();
@@ -151,6 +155,10 @@ test("a teacher moves a test, makes it, and the real test takes its place", asyn
   await teacher.getByRole("button", { name: "Publish" }).click();
   await confirmDialog(teacher, "Publish");
   await expect(teacher.getByText("Published. Its students can see it now.")).toBeVisible();
+
+  await teacher.goto("/teacher/tests");
+  await expect(teacher.getByRole("link", { name: "Biology Test 1", exact: true })).toBeVisible();
+  await expect(next.getByRole("link", { name: "Make test: Biology Test 1", exact: true })).toHaveCount(0);
 
   await student.reload();
   await expect(student.getByRole("link", { name: /^Test, Biology Test 1, Opens 19 Jan/ })).toBeVisible();

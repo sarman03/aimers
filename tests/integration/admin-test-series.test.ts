@@ -14,7 +14,7 @@ import { grantAccess } from "@/lib/admin/students/students";
 import { assignmentOptions, saveAssignment } from "@/lib/admin/teachers/teachers";
 import { startCheckout } from "@/lib/payments/checkout";
 import { requestClass, teacherClassOptions } from "@/lib/classes/requests";
-import { createTest, duplicateTest, getTestForStaff, listTestsForStaff, publishTest, testBatchOptions, updateTestDetails } from "@/lib/exams/builder";
+import { createTest, duplicateTest, getTestForStaff, listTestsForStaff, testBatchOptions, updateTestDetails } from "@/lib/exams/builder";
 import { testDetailsSchema } from "@/lib/exams/schema";
 import { createLecture, lectureFormOptions } from "@/lib/lectures/lectures";
 import { createMaterial, materialFormOptions } from "@/lib/materials/materials";
@@ -138,27 +138,28 @@ describe("giving access", () => {
   });
 });
 
-describe("two places for tests", () => {
-  it("keeps each side to its own batches", async () => {
+describe("who a test is for", () => {
+  it("takes test series or course batches, never both", async () => {
     const w = await examWorld();
     const s = await makeSeries(w);
     const both = [s.batchId, w.a._id.toString()];
     await expect(createTest(w.details({ area: "series", batches: both }), w.admin)).rejects.toMatchObject({ field: "batches" });
     await expect(createTest(w.details({ area: "course", batches: both }), w.admin)).rejects.toMatchObject({ field: "batches" });
     const id = await createTest(w.details({ title: "S1", area: "series", batches: [s.batchId] }), w.admin);
-    // Saving details never moves a test, whatever the form says.
-    await expect(updateTestDetails(id, w.details({ area: "course" }), w.admin)).rejects.toMatchObject({ field: "batches" });
+    // Series batches can't stay when it becomes a test for course students only.
+    await expect(updateTestDetails(id, w.details({ area: "course", batches: [s.batchId] }), w.admin)).rejects.toMatchObject({ field: "batches" });
     await createTest(w.details({ title: "C1" }), w.admin);
     const list = async (area: "course" | "series") => (await listTestsForStaff(w.admin, "draft", area)).map((t) => t.title);
     expect(await list("series")).toEqual(["S1"]);
     expect(await list("course")).toEqual(["C1"]);
-    expect(await testBatchOptions(w.admin, "series")).toEqual([{ value: s.batchId, label: "PAU Test Series" }]);
+    expect((await listTestsForStaff(w.admin, "draft")).map((t) => [t.title, t.area]).sort()).toEqual([["C1", "course"], ["S1", "series"]]);
+    expect(await testBatchOptions(w.admin, "series")).toEqual([{ value: s.batchId, label: "PAU Test Series", hint: "Not included in any course yet" }]);
     expect((await testBatchOptions(w.admin, "course")).map((b) => b.value)).not.toContain(s.batchId);
     const parsed = testDetailsSchema.safeParse({ title: "T", area: "series", type: "mock", durationMin: "60", showAnswers: "manual", batches: [] });
     expect(parsed.error!.issues[0].message).toBe("Choose at least one test series, or make the test free");
   });
 
-  it("lists tests from before the split as chapter tests", async () => {
+  it("keeps older tests for course students only", async () => {
     const w = await examWorld();
     const id = await createTest(w.details({ title: "Old" }), w.admin);
     await Test.collection.updateMany({}, { $unset: { area: 1 } });
@@ -167,15 +168,15 @@ describe("two places for tests", () => {
     expect((await getTestForStaff(w.admin, id))!.area).toBe("course");
   });
 
-  it("copies a test to the other side as a draft with nobody chosen yet", async () => {
+  it("changes who gets a test, and copies keep it", async () => {
     const w = await examWorld();
     const s = await makeSeries(w);
     const id = await publishedTest(w);
-    const copy = await duplicateTest(id, w.admin, "series");
-    expect(await getTestForStaff(w.admin, copy)).toMatchObject({ area: "series", status: "draft", form: { batches: [] }, totals: { questions: 1 } });
-    await expect(publishTest(copy, w.admin)).rejects.toThrow("Choose at least one test series");
-    await updateTestDetails(copy, w.details({ area: "series", batches: [s.batchId] }), w.admin);
-    await publishTest(copy, w.admin);
+    await updateTestDetails(id, w.details({ area: "series", batches: [s.batchId] }), w.admin);
+    expect(await getTestForStaff(w.admin, id)).toMatchObject({ area: "series", status: "published", form: { batches: [s.batchId] } });
+    expect(await getTestForStaff(w.admin, await duplicateTest(id, w.admin))).toMatchObject({ area: "series", status: "draft", form: { batches: [s.batchId] } });
+    await updateTestDetails(id, w.details({ area: "course" }), w.admin);
+    expect((await listTestsForStaff(w.admin, "published", "course")).map((t) => t.id)).toEqual([id]);
   });
 
   it("gives teachers only the series they are assigned to", async () => {

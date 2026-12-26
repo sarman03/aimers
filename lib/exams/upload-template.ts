@@ -6,6 +6,7 @@ import { DIFFICULTIES } from "@/lib/db/models/question";
 import { MAX_IMPORT_BYTES } from "@/lib/questions/import";
 import { OPTION_LETTERS } from "@/lib/questions/labels";
 import { inScope, subjectScope } from "@/lib/questions/scope";
+import { questionGuide, type Guide } from "@/lib/questions/template";
 import type { Sheet } from "@/lib/questions/xlsx";
 import { testBatchOptions } from "./builder";
 import { ANSWER_POLICY_LABELS, TEST_TYPE_LABELS } from "./labels";
@@ -18,11 +19,9 @@ const POLICIES = Object.values(ANSWER_POLICY_LABELS);
 const YES_NO = ["yes", "no"];
 const DAY = 86_400_000;
 
-type Guide = { column: string; need: "Yes" | "No" | "Unless free"; what: string; width: number };
-
-const guide = (seriesNames: string[], subjects: string[], exams: string[]): Guide[] => [
+const guide = (seriesNames: string[], batchNames: string[], subjects: string[], exams: string[]): Guide[] => [
   { column: "test_title", need: "Yes", what: "The name students see.", width: 30 },
-  { column: "test_series", need: "Unless free", what: `Which test series get this test. Separate several with ; ${seriesNames.length ? `Yours: ${seriesNames.join("; ")}` : ""}`, width: 32 },
+  { column: "test_series", need: "Unless free", what: `Which test series get this test. Students of courses that include a series get it too. For course students only, write the course batches instead. Separate several with ; ${seriesNames.length ? `Your series: ${seriesNames.join("; ")}. ` : ""}${batchNames.length ? `Your batches: ${batchNames.join("; ")}.` : ""}`, width: 32 },
   { column: "test_type", need: "No", what: `One of: ${TYPES.join(", ")}. Blank means ${TEST_TYPE_LABELS.mock}.`, width: 18 },
   { column: "duration_minutes", need: "Yes", what: "5 to 300.", width: 17 },
   { column: "opens_at", need: "No", what: "Date and time in India, day first: 10/01/2027 10:00 AM. Blank means it opens as soon as it is published.", width: 21 },
@@ -36,19 +35,10 @@ const guide = (seriesNames: string[], subjects: string[], exams: string[]): Guid
   { column: "show_answers", need: "No", what: `One of: ${POLICIES.join(", ")}. Blank means ${ANSWER_POLICY_LABELS.immediate}.`, width: 24 },
   { column: "instructions", need: "No", what: "Shown before the student starts.", width: 34 },
   { column: "section", need: "No", what: `The part of the test, such as Physics. Blank means the same as the row above. Up to ${MAX_SECTIONS} sections.`, width: 14 },
-  { column: "exam", need: "No", what: `Used only to sort the question bank. ${exams.length ? `One of: ${exams.join(", ")}.` : ""}`, width: 18 },
-  { column: "subject", need: "Yes", what: `One of: ${subjects.join(", ")}.`, width: 14 },
-  { column: "chapter", need: "No", what: "A chapter of that subject. Tick \"Create missing chapters and topics\" when uploading to add new ones.", width: 18 },
-  { column: "topic", need: "No", what: "A topic of that chapter.", width: 18 },
-  { column: "difficulty", need: "No", what: `${DIFFICULTIES.join(", ")}. Blank means medium.`, width: 11 },
-  { column: "question", need: "Yes", what: "The question.", width: 48 },
-  ...OPTION_LETTERS.map((l): Guide => ({ column: `option_${l.toLowerCase()}`, need: l === "A" || l === "B" ? "Yes" : "No", what: `Option ${l}. Fill the options in order, without gaps.`, width: 20 })),
-  { column: "correct", need: "Yes", what: "The letter of the right option, A to F.", width: 9 },
-  { column: "explanation", need: "No", what: "Shown with the answer.", width: 36 },
+  ...questionGuide(subjects, exams).filter((g) => !["marks", "negative_marks"].includes(g.column)),
   { column: "marks", need: "No", what: "Marks for a right answer. The same for a whole section, so the section's first row is enough. Blank means 1.", width: 8 },
   { column: "negative_marks", need: "No", what: "Marks taken away for a wrong answer, such as 0.25. The same for a whole section. Blank means 0.", width: 15 },
   { column: "blank_marks", need: "No", what: "Marks taken away for a question left blank. The same for a whole section. Blank means 0.", width: 12 },
-  { column: "image_url", need: "No", what: "An https:// link to a picture for the question. You can also add pictures after uploading, in the question bank.", width: 26 },
 ];
 
 /** 10 in the morning in India, some days from now, written the way staff should write it. */
@@ -68,16 +58,16 @@ function patternRows(key: PatternKey, series: string, subjects: string[]): Recor
 /** The file staff fill in: the questions sheet with two example rows, or the rows of a whole paper, and a sheet that explains each column. */
 export async function uploadTemplate(actor: Actor, pattern?: PatternKey): Promise<Sheet[]> {
   await connectDB();
-  const [series, scope, allSubjects, exams] = await Promise.all([
-    testBatchOptions(actor, "series"), subjectScope(actor), Subject.find({}, { name: 1 }).sort({ name: 1 }).lean(), ExamCategory.find({}, { shortName: 1 }).sort({ shortName: 1 }).lean(),
+  const [series, courses, scope, allSubjects, exams] = await Promise.all([
+    testBatchOptions(actor, "series"), testBatchOptions(actor, "course"), subjectScope(actor), Subject.find({}, { name: 1 }).sort({ name: 1 }).lean(), ExamCategory.find({}, { shortName: 1 }).sort({ shortName: 1 }).lean(),
   ]);
   const subjects = allSubjects.filter((s) => inScope(scope, s._id));
   const subject = subjects.find((s) => s.name === "Biology") ?? subjects[0];
   const chapter = subject && (await Chapter.findOne({ subject: subject._id }, { name: 1 }).sort({ name: 1 }).lean());
-  const info = guide(series.map((s) => s.label), subjects.map((s) => s.name), exams.map((e) => e.shortName));
+  const info = guide(series.map((s) => s.label), courses.map((c) => c.label), subjects.map((s) => s.name), exams.map((e) => e.shortName));
 
   const first: Record<string, string> = {
-    test_title: "Example: Full-length test 1", test_series: series[0]?.label ?? "", test_type: TEST_TYPE_LABELS.mock, duration_minutes: "120",
+    test_title: "Example: Full-length test 1", test_series: (series[0] ?? courses[0])?.label ?? "", test_type: TEST_TYPE_LABELS.mock, duration_minutes: "120",
     opens_at: example(30), closes_at: example(37), attempts: "1", pass_mark: "40", free: "no", shuffle_questions: "yes", shuffle_options: "no", skip_option: "no",
     show_answers: ANSWER_POLICY_LABELS.immediate, instructions: "Attempt all questions.", section: subject?.name ?? "Section 1",
     exam: exams[0]?.shortName ?? "", subject: subject?.name ?? "", chapter: chapter?.name ?? "", difficulty: "easy",
@@ -92,7 +82,7 @@ export async function uploadTemplate(actor: Actor, pattern?: PatternKey): Promis
   return [
     {
       name: "Test",
-      rows: [UPLOAD_COLUMNS, ...(pattern ? patternRows(pattern, series[0]?.label ?? "", subjects.map((s) => s.name)) : [first, second]).map(row)],
+      rows: [UPLOAD_COLUMNS, ...(pattern ? patternRows(pattern, (series[0] ?? courses[0])?.label ?? "", subjects.map((s) => s.name)) : [first, second]).map(row)],
       widths: UPLOAD_COLUMNS.map((c) => info.find((g) => g.column === c)?.width ?? 16),
       highlight: info.filter((g) => g.need !== "No").map((g) => g.column),
       choices: {

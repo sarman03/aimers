@@ -7,7 +7,7 @@ import { deleteSubject } from "@/lib/admin/catalog/subjects";
 import { AuditLog, Enrolment, PlanItem, TeacherAssignment, Test } from "@/lib/db/models";
 import { addQuestions, createTest, deleteTest, publishTest, unpublishTest } from "@/lib/exams/builder";
 import { saveTestForm } from "@/lib/exams/form-action";
-import { deletePlanItem, getPlanItem, linkPlanToTest, listPlan, makePlannedTest, planBatchOptions, savePlanItem } from "@/lib/plan/plan";
+import { deletePlanItem, getPlanItem, linkPlanToTest, listPlan, makePlannedTest, planBatchOptions, savePlanItem, testsToMake } from "@/lib/plan/plan";
 import { planItemSchema, type PlanItemInput } from "@/lib/plan/schema";
 import { studentPlan } from "@/lib/plan/student";
 
@@ -160,7 +160,22 @@ describe("from planned to real test", () => {
     await expect(w.make(cls)).rejects.toThrow("Only a planned test");
   });
 
-  it("is made by the test form, in the right place", async () => {
+  it("is listed as next to make until it's made, only for those who can make it", async () => {
+    const w = await world();
+    const id = await savePlanItem(w.admin, w.planned());
+    await savePlanItem(w.admin, w.planned({ title: "Past", fromDay: "2027-01-05", toDay: "2027-01-05" }));
+    await savePlanItem(w.admin, w.planned({ title: "Chemistry", subjectId: w.ids.chem, fromDay: "2027-01-20", toDay: "2027-01-20" }));
+    await savePlanItem(w.admin, w.input()); // classes
+    await TeacherAssignment.create({ teacher: w.teacher.id, batch: w.s.batchId, subjects: [w.bio._id] });
+    const titles = async (actor: typeof w.admin | typeof w.teacher, limit?: number) => (await testsToMake(actor, "2027-01-18", limit)).map((p) => p.title);
+    expect(await titles(w.admin)).toEqual(["Cell test", "Chemistry"]);
+    expect(await titles(w.admin, 1)).toEqual(["Cell test"]);
+    expect(await titles(w.teacher)).toEqual(["Cell test"]);
+    await w.make(id);
+    expect(await titles(w.teacher)).toEqual([]);
+  });
+
+  it("is made by the test form", async () => {
     const w = await world();
     const form = (over: Record<string, string>) => {
       const fd = new FormData();
@@ -170,7 +185,7 @@ describe("from planned to real test", () => {
     const id = await savePlanItem(w.admin, w.planned());
     const r = await saveTestForm(w.admin, form({ plan: id }));
     const test = (await getPlanItem(w.admin, id))!.test!;
-    expect(r).toEqual({ redirectTo: `/admin/test-series/tests/${test.id}?done=created` });
+    expect(r).toEqual({ redirectTo: `/admin/tests/${test.id}?done=created` });
     expect(await saveTestForm(w.admin, form({ plan: id }))).toMatchObject({ state: { error: expect.stringContaining("already been made") } });
     // A teacher can't use a plan entry that isn't theirs.
     const other = await savePlanItem(w.admin, w.planned({ title: "Other" }));

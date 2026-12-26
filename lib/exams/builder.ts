@@ -6,7 +6,7 @@ import { AdminRuleError, FieldError, NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { seriesBatchIds } from "@/lib/admin/catalog/series-batches";
 import { connectDB } from "@/lib/db/connect";
-import { Attempt, Batch, Chapter, PlanItem, Question, Subject, Test, type TestDoc } from "@/lib/db/models";
+import { Attempt, Batch, Chapter, Course, PlanItem, Question, Subject, Test, type TestDoc } from "@/lib/db/models";
 import { DIFFICULTY_LABELS } from "@/lib/questions/labels";
 import { inScope, subjectScope } from "@/lib/questions/scope";
 import { AREA_TEXT, areaFilter, areaOf, type TestArea } from "./area";
@@ -44,12 +44,13 @@ async function checkBatches(actor: Actor, batches: string[], area: TestArea) {
   if (scope && ids.some((b) => !scope.some((s) => s.toString() === b))) throw new FieldError("batches", "You can only choose your own batches and test series");
   const series = new Set((await seriesBatchIds()).map(String));
   if (ids.some((b) => series.has(b) !== (area === "series"))) {
-    throw new FieldError("batches", area === "series" ? "Choose only test series here. Tests for a course batch belong in Chapter tests" : "Choose only course batches here. Tests for a series belong in Test series");
+    throw new FieldError("batches", area === "series" ? "Choose only test series, or make the test for course students only" : "Choose only course batches, or make the test for test series students too");
   }
 }
 
 function detailsDoc(input: TestDetailsInput) {
   return {
+    area: input.area,
     title: input.title,
     type: input.type,
     instructions: input.instructions,
@@ -77,7 +78,6 @@ export async function createTest(input: TestDetailsInput, actor: Actor, sections
   const { "resultPolicy.showAnswers": showAnswers, ...rest } = d;
   const t = await Test.create({
     ...rest,
-    area: input.area,
     resultPolicy: { showAnswers, answersReleasedAt: null },
     sections: sections.map(({ questionIds, ...s }) => ({ key: newKey(), ...s, questions: questionIds.map((questionId) => ({ key: newKey(), questionId })) })),
     createdBy: oid(actor.id),
@@ -89,7 +89,7 @@ export async function createTest(input: TestDetailsInput, actor: Actor, sections
 /** Details can change at any time, except what would make finished attempts unfair once someone has started. */
 export async function updateTestDetails(id: string, input: TestDetailsInput, actor: Actor): Promise<void> {
   const t = await managed(actor, id);
-  await checkBatches(actor, input.batches, areaOf(t));
+  await checkBatches(actor, input.batches, input.area);
   // Publishing checks the questions against it, and attempts already hold it.
   if (t.status !== "draft" && input.skipOption !== Boolean(t.skipOption)) throw new FieldError("skipOption", "Option E can change only while the test is a draft");
   if (t.status !== "draft" && (await hasAttempts(t._id))) {
@@ -97,7 +97,7 @@ export async function updateTestDetails(id: string, input: TestDetailsInput, act
     if (input.shuffleQuestions !== t.shuffleQuestions || input.shuffleOptions !== t.shuffleOptions) throw new FieldError("shuffleQuestions", "Students have already taken this test, so shuffling can't change");
   }
   await Test.updateOne({ _id: id }, { $set: detailsDoc(input) });
-  await audit(actor, "updated", id);
+  await audit(actor, "updated", id, input.area === areaOf(t) ? {} : { area: input.area });
 }
 
 export async function addSection(id: string, input: SectionInput, actor: Actor): Promise<void> {
@@ -145,6 +145,13 @@ export async function addQuestions(id: string, sectionKey: string, questionIds: 
     await Test.updateOne({ _id: id, status: "draft", "sections.key": sectionKey }, { $push: { "sections.$.questions": { $each: ok.map((q) => ({ key: newKey(), questionId: q })) } } });
   }
   return { added: ok.length, skipped: questionIds.length - ok.length };
+}
+
+/** Checks that questions can go into this section, before new ones are written to the bank for it. */
+export async function assertCanAddQuestions(id: string, sectionKey: string, count: number, actor: Actor): Promise<void> {
+  const t = await managed(actor, id, { draft: true });
+  sectionOf(t, sectionKey);
+  if (countQuestions(t) + count > MAX_QUESTIONS) throw new AdminRuleError(`A test can have at most ${MAX_QUESTIONS} questions.`);
 }
 
 /** Picks questions at random from the bank to match a rule like "Biology › Cell, 10 medium". */
@@ -281,16 +288,16 @@ export async function releaseAnswers(id: string, actor: Actor): Promise<void> {
 
 /**
  * A new draft with the same settings and questions; the window is cleared and questions take their latest version on
- * publish. It can go to the other area; its batches are then left empty for staff to choose.
+ * publish.
  */
-export async function duplicateTest(id: string, actor: Actor, to?: TestArea): Promise<string> {
+export async function duplicateTest(id: string, actor: Actor): Promise<string> {
   if (!mongoose.isValidObjectId(id)) throw new NotFoundError("This test");
   await connectDB();
   const t = await Test.findById(id).lean<LeanTest>();
   const scope = await batchScope(actor);
   if (!t || !canViewTest(actor, t, scope)) throw new NotFoundError("This test");
-  const area = to ?? areaOf(t);
-  const batches = area !== areaOf(t) ? [] : scope ? t.batches.filter((b) => scope.some((s) => s.equals(b))) : t.batches;
+  const area = areaOf(t);
+  const batches = scope ? t.batches.filter((b) => scope.some((s) => s.equals(b))) : t.batches;
   const copy = await Test.create({
     title: `Copy of ${t.title}`.slice(0, 150), type: t.type, area, instructions: t.instructions, batches, isFree: t.isFree, durationMin: t.durationMin,
     windowStart: null, windowEnd: null, maxAttempts: t.maxAttempts, passingPercent: t.passingPercent, shuffleQuestions: t.shuffleQuestions, shuffleOptions: t.shuffleOptions, skipOption: Boolean(t.skipOption),
@@ -312,23 +319,15 @@ export async function deleteTest(id: string, actor: Actor): Promise<void> {
 
 // ---------- Reading ----------
 
-export async function testArea(id: string): Promise<TestArea> {
-  if (!mongoose.isValidObjectId(id)) throw new NotFoundError("This test");
-  await connectDB();
-  const t = await Test.findById(id, { area: 1 }).lean();
-  if (!t) throw new NotFoundError("This test");
-  return areaOf(t);
-}
-
 export type StaffTestRow = {
-  id: string; title: string; typeLabel: string; status: TestDoc["status"]; batches: string[]; isFree: boolean;
+  id: string; title: string; area: TestArea; typeLabel: string; status: TestDoc["status"]; batches: string[]; isFree: boolean;
   questionCount: number; durationMin: number; windowStart: string | null; windowEnd: string | null; attempts: number; canManage: boolean;
 };
 
-export async function listTestsForStaff(actor: Actor, status: TestDoc["status"], area: TestArea) {
+export async function listTestsForStaff(actor: Actor, status: TestDoc["status"], area?: TestArea) {
   await connectDB();
   const scope = await batchScope(actor);
-  const filter: Record<string, unknown> = { status, ...areaFilter(area) };
+  const filter: Record<string, unknown> = { status, ...(area && areaFilter(area)) };
   if (scope) filter.$or = [{ createdBy: oid(actor.id) }, { batches: { $in: scope } }];
   const docs = await Test.find(filter, { "sections.questions.snapshot": 0 }).sort({ windowStart: -1, createdAt: -1 }).limit(200).lean<LeanTest[]>();
   const [labels, counts] = await Promise.all([
@@ -339,6 +338,7 @@ export async function listTestsForStaff(actor: Actor, status: TestDoc["status"],
   return docs.map<StaffTestRow>((d) => ({
     id: d._id.toString(),
     title: d.title,
+    area: areaOf(d),
     typeLabel: TEST_TYPE_LABELS[d.type],
     status: d.status,
     batches: d.batches.map((b) => labels.get(b.toString()) ?? "Batch removed"),
@@ -431,12 +431,25 @@ export async function getTestForStaff(actor: Actor, id: string): Promise<StaffTe
   };
 }
 
-/** What the actor may give a test: course batches ("Course: Batch"), or test series by title. */
-export async function testBatchOptions(actor: Actor, area: TestArea) {
+export type TestBatchOption = { value: string; label: string; hint?: string };
+
+/** What the actor may give a test: course batches ("Course: Batch"), or test series by title, with the courses that include each. */
+export async function testBatchOptions(actor: Actor, area: TestArea): Promise<TestBatchOption[]> {
   await connectDB();
   const scope = await batchScope(actor);
   const series = new Set((await seriesBatchIds()).map(String));
   const ids = (scope ?? (await Batch.find({}, { _id: 1 }).lean()).map((b) => b._id)).filter((b) => series.has(b.toString()) === (area === "series"));
-  const labels = await batchLabels(ids);
-  return ids.map((b) => ({ value: b.toString(), label: labels.get(b.toString()) ?? "Batch" })).sort((a, b) => a.label.localeCompare(b.label));
+  const [labels, hints] = await Promise.all([batchLabels(ids), area === "series" ? includedCourses(ids) : new Map<string, string>()]);
+  return ids.map((b) => ({ value: b.toString(), label: labels.get(b.toString()) ?? "Batch", ...(hints.has(b.toString()) && { hint: hints.get(b.toString()) }) })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+/** "Also for PAU Course" for each series batch, so nobody ticks a course's batch as well. */
+async function includedCourses(ids: Types.ObjectId[]): Promise<Map<string, string>> {
+  const batches = await Batch.find({ _id: { $in: ids } }, { course: 1 }).lean();
+  const series = await Course.find({ _id: { $in: batches.map((b) => b.course) } }, { includedIn: 1 }).lean();
+  const titles = new Map((await Course.find({ _id: { $in: series.flatMap((s) => s.includedIn ?? []) } }, { title: 1 }).lean()).map((c) => [c._id.toString(), c.title]));
+  return new Map(batches.map((b) => {
+    const names = (series.find((s) => s._id.equals(b.course))?.includedIn ?? []).flatMap((c) => titles.get(c.toString()) ?? []);
+    return [b._id.toString(), names.length ? `Also for students of ${names.join(" and ")}` : "Not included in any course yet"];
+  }));
 }

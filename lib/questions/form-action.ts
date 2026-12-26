@@ -1,10 +1,9 @@
 import type { Actor } from "@/lib/admin/actor";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { ImportError, MAX_IMPORT_BYTES, commitImport, previewImport, type ImportPreview } from "./import";
-import { z } from "zod";
 import { MAX_QUESTIONS_AT_ONCE } from "./labels";
 import { createQuestion, createQuestions, deleteQuestion, setQuestionArchived, updateQuestion } from "./questions";
-import { questionFromForm, questionSchema } from "./schema";
+import { questionFromForm, questionSchema, type QuestionInput } from "./schema";
 
 export type ActionResult = { state: AdminFormState } | { redirectTo: string };
 
@@ -28,15 +27,15 @@ const QUESTION_FIELDS = ["text", "image", "optionId", "optionText", "optionImage
 const SHARED_ERRORS = new Set(SHARED_FIELDS);
 
 /**
- * The New question page: one or more questions, each card's fields ending in "_<key>" ("text_2"), and the shared
- * fields once. All are checked first; then all are saved, or none.
+ * Reads one or more new questions: each card's fields ending in "_<key>" ("text_2"), and the shared
+ * fields once. All are checked before any is saved.
  */
-export async function saveNewQuestionsForm(actor: Actor, fd: FormData, base: string): Promise<ActionResult> {
+export function readNewQuestions(fd: FormData): { state: AdminFormState } | { inputs: QuestionInput[] } {
   const keys = [...new Set(fd.getAll("q").map(String))].filter((k) => /^[a-z0-9]{1,12}$/i.test(k));
   if (keys.length === 0) return { state: { error: "Add at least one question." } };
   if (keys.length > MAX_QUESTIONS_AT_ONCE) return { state: { error: `Save at most ${MAX_QUESTIONS_AT_ONCE} questions at a time.` } };
 
-  const inputs: z.infer<typeof questionSchema>[] = [];
+  const inputs: QuestionInput[] = [];
   const fieldErrors: Record<string, string> = {};
   const bad: number[] = [];
   keys.forEach((k, i) => {
@@ -57,8 +56,14 @@ export async function saveNewQuestionsForm(actor: Actor, fd: FormData, base: str
     const which = bad.length === 0 ? "" : bad.length === 1 ? ` Question ${bad[0]} needs fixing.` : ` Questions ${bad.join(", ")} need fixing.`;
     return { state: { error: `Nothing was saved yet. Please correct the highlighted fields.${which}`, fieldErrors } };
   }
+  return { inputs };
+}
+
+export async function saveNewQuestionsForm(actor: Actor, fd: FormData, base: string): Promise<ActionResult> {
+  const read = readNewQuestions(fd);
+  if ("state" in read) return read;
   try {
-    const ids = await createQuestions(inputs, actor);
+    const ids = await createQuestions(read.inputs, actor);
     return { redirectTo: ids.length === 1 ? `${base}/${ids[0]}?done=questions_created&n=1` : `${base}?done=questions_created&n=${ids.length}` };
   } catch (err) {
     return { state: toFormError(err) };
@@ -106,7 +111,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 export async function commitImportForm(actor: Actor, fd: FormData): Promise<ImportState> {
   try {
     const r = await commitImport(actor, String(fd.get("batchId") ?? ""));
-    const parts = [`Imported ${plural(r.imported, "question")}.`];
+    const parts = [`Added ${plural(r.imported, "question")}.`];
     if (r.skipped) parts.push(`${plural(r.skipped, "row")} with problems ${r.skipped === 1 ? "was" : "were"} skipped.`);
     if (r.chapters || r.topics) parts.push(`Created ${plural(r.chapters, "chapter")} and ${plural(r.topics, "topic")}.`);
     return { done: parts.join(" "), at: Date.now() };

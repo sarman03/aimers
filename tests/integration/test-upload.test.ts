@@ -2,7 +2,7 @@ import { readSheet } from "read-excel-file/node";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
 import { Batch, Chapter, ImportBatch, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
-import { publishTest } from "@/lib/exams/builder";
+import { publishTest, testBatchOptions } from "@/lib/exams/builder";
 import { UPLOAD_COLUMNS, commitTestUpload, previewTestUpload } from "@/lib/exams/upload";
 import { readDateTime, readShowAnswers, readTestType, readYesNo } from "@/lib/exams/upload-fields";
 import { uploadTemplate } from "@/lib/exams/upload-template";
@@ -53,7 +53,7 @@ describe("a correct file", () => {
       q({ section: "Biology B", marks: "2", question: "Third", chapter: "New chapter" }),
       q({ section: "biology a", marks: "4.0", question: "Fourth" }),
     ), true);
-    expect(p).toMatchObject({ problems: [], ignored: [], series: ["PAU Test Series"], sections: [{ name: "Biology A", questions: 3 }, { name: "Biology B", questions: 1, negativeMarks: 0 }] });
+    expect(p).toMatchObject({ problems: [], ignored: [], givenTo: ["PAU Test Series"], sections: [{ name: "Biology A", questions: 3 }, { name: "Biology B", questions: 1, negativeMarks: 0 }] });
     expect(await Question.countDocuments()).toBe(0); // checking saves nothing
 
     const t = (await Test.findById(await commitTestUpload(w.admin, p.batchId!)).lean())!;
@@ -78,7 +78,7 @@ describe("a correct file", () => {
     const bytes = file(q({ duration_minutes: "60" }));
     expect((await previewTestUpload(w.admin, "t.csv", bytes, false)).batchId).toBeNull(); // without the plan, the title is missing
     const [p, again] = [await previewTestUpload(w.admin, "t.csv", bytes, false, planId), await previewTestUpload(w.admin, "t.csv", bytes, false, planId)];
-    expect(p).toMatchObject({ problems: [], series: ["PAU Test Series"], details: { title: "Biology test 1", type: "chapter" } });
+    expect(p).toMatchObject({ problems: [], givenTo: ["PAU Test Series"], details: { title: "Biology test 1", type: "chapter" } });
     const testId = await commitTestUpload(w.admin, p.batchId!);
     expect((await getPlanItem(w.admin, planId))!.test).toMatchObject({ id: testId, status: "draft" });
     // A second file for the same entry makes nothing, and leaves no questions behind.
@@ -90,9 +90,22 @@ describe("a correct file", () => {
   it("can go to several series, or be free without one", async () => {
     const { w } = await world();
     await makeSeries(w, { title: "PPMET Test Series" });
-    expect(await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, test_series: "pau test series; PPMET Test Series" })), false)).toMatchObject({ problems: [], series: ["PAU Test Series", "PPMET Test Series"] });
+    expect(await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, test_series: "pau test series; PPMET Test Series" })), false)).toMatchObject({ problems: [], givenTo: ["PAU Test Series", "PPMET Test Series"] });
     expect((await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, test_series: "", free: "yes" })), false)).batchId).toBeTruthy();
     expect((await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, test_series: "" })), false)).problems).toEqual(["test_series: Choose at least one test series, or make the test free."]);
+  });
+});
+
+describe("a file for course students only", () => {
+  it("takes course batches, but not together with a series", async () => {
+    const { w } = await world();
+    const [batch] = (await testBatchOptions(w.admin, "course")).filter((b) => b.value === w.a._id.toString());
+    const p = await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, test_series: batch.label })), false);
+    expect(p).toMatchObject({ problems: [], givenTo: [batch.label], details: { area: "course" } });
+    expect(await Test.findById(await commitTestUpload(w.admin, p.batchId!)).lean()).toMatchObject({ area: "course", batches: [w.a._id] });
+    const both = await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, test_series: `PAU Test Series; ${batch.label}` })), false);
+    expect(both.problems).toEqual([expect.stringContaining("not both")]);
+    expect(both.batchId).toBeNull();
   });
 });
 
@@ -121,7 +134,7 @@ describe("a file with problems", () => {
     expect(p.batchId).toBeNull();
     const all = p.problems.join("\n");
     for (const text of [
-      "test_title: Title is required.", 'test_series: "NEET Series" isn\'t one of your test series. Use: PAU Test Series.', 'test_type: "exam" isn\'t valid', 'duration_minutes: "abc" isn\'t a number.',
+      "test_title: Title is required.", 'test_series: "NEET Series" isn\'t one of your test series or batches. Use: PAU Test Series; Crash: ', 'test_type: "exam" isn\'t valid', 'duration_minutes: "abc" isn\'t a number.',
       "opens_at: add the time", 'closes_at: "31/02/2099 10:00" isn\'t valid', "attempts: Attempts allowed must be at least 1.", 'free: "maybe" isn\'t valid. Use yes or no.',
     ]) expect(all).toContain(text);
     expect(p.problems).toHaveLength(8);
@@ -160,7 +173,7 @@ describe("a file with problems", () => {
 describe("who can upload", () => {
   it("keeps a teacher to their own series and subjects", async () => {
     const { w, s } = await world();
-    expect((await previewTestUpload(w.teacher, "t.csv", file(q(TEST)), false)).problems[0]).toContain("You have none yet");
+    expect((await previewTestUpload(w.teacher, "t.csv", file(q(TEST)), false)).problems[0]).toBe('test_series: "PAU Test Series" isn\'t one of your test series or batches. Use: Crash: Morning.');
     await TeacherAssignment.create({ teacher: w.teacher.id, batch: s.batchId, subjects: [w.bio._id] });
     expect((await previewTestUpload(w.teacher, "t.csv", file(q({ ...TEST, subject: "Chemistry" })), false)).rows[0].errors).toEqual(["You don't teach Chemistry."]);
     const p = await previewTestUpload(w.teacher, "t.csv", file(q(TEST)), false);
@@ -195,7 +208,7 @@ describe("the template", () => {
     const help = (await readSheet(Buffer.from(bytes), "How to fill")).map((r) => r[0]);
     expect(UPLOAD_COLUMNS.filter((c) => !help.includes(c))).toEqual([]);
     const p = await previewTestUpload(w.admin, "aimers-test-template.xlsx", bytes, false);
-    expect(p).toMatchObject({ problems: [], series: ["PAU Test Series"], sections: [{ name: "Biology", questions: 2, negativeMarks: 0.25 }] });
+    expect(p).toMatchObject({ problems: [], givenTo: ["PAU Test Series"], sections: [{ name: "Biology", questions: 2, negativeMarks: 0.25 }] });
     expect(p.batchId).toBeTruthy();
   });
 

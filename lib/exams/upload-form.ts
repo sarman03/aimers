@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { encodeTable } from "@/lib/questions/export";
 import { ImportError, MAX_IMPORT_BYTES } from "@/lib/questions/import";
 import { toWorkbook } from "@/lib/questions/xlsx";
-import { testPaths } from "./area";
+import { testsPath } from "./area";
 import { isPattern } from "./patterns";
 import { commitTestUpload, previewTestUpload, type TestUploadPreview } from "./upload";
 import { uploadTemplate } from "./upload-template";
@@ -30,7 +30,7 @@ export async function commitUploadForm(actor: Actor, fd: FormData): Promise<{ st
   const batchId = String(fd.get("batchId") ?? "");
   try {
     const id = await commitTestUpload(actor, batchId);
-    return { redirectTo: `${testPaths(actor.role === "admin" ? "admin" : "teacher", "series").tests}/${id}?done=test_uploaded` };
+    return { redirectTo: `${testsPath(actor.role === "admin" ? "admin" : "teacher")}/${id}?done=test_uploaded` };
   } catch (err) {
     if (err instanceof ImportError) return { state: { error: err.message, failed: batchId } };
     throw err;
@@ -41,7 +41,7 @@ export async function commitUploadForm(actor: Actor, fd: FormData): Promise<{ st
 export async function uploadTemplateResponse(req: Request, role: "admin" | "teacher"): Promise<Response> {
   const url = new URL(req.url);
   const user = await getCurrentUser();
-  if (!user) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`${testPaths(role, "series").tests}/upload`)}`, url.origin), 303);
+  if (!user) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`${testsPath(role)}/upload`)}`, url.origin), 303);
   if (user.role !== role) return new Response("Forbidden", { status: 403 });
   const asked = url.searchParams.get("pattern");
   const pattern = isPattern(asked) ? asked : undefined;

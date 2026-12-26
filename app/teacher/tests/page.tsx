@@ -1,7 +1,7 @@
-import { ChapterTestsPage } from "@/components/exams/staff-pages";
+import { StaffTestsPage } from "@/components/exams/staff-pages";
 
 export const instant = false;
 
 export default function TestsPage({ searchParams }: PageProps<"/teacher/tests">) {
-  return <ChapterTestsPage role="teacher" searchParams={searchParams} />;
+  return <StaffTestsPage role="teacher" searchParams={searchParams} />;
 }

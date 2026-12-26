@@ -16,7 +16,7 @@ export function SyllabusForm({ courseId, courseTitle, subjects }: { courseId: st
       <input type="hidden" name="courseId" value={courseId} />
       <p className="text-sm text-slate-600">Write one topic per line. The course page on the website shows them under each subject.</p>
       {subjects.map((s) => (
-        <TextArea key={s.subjectId} name={syllabusField(s.subjectId)} label={`${s.name} syllabus`} defaultValue={formatTopics(s.items)} rows={8} error={fe[syllabusField(s.subjectId)]} />
+        <TextArea key={s.subjectId} name={syllabusField(s.subjectId)} label={`${s.name} syllabus`} defaultValue={formatTopics(s.items)} rows={8} hint="One chapter per line, without titles or notes. Put Class 11 and Class 12 on lines of their own to group them. The course page adds the numbers." error={fe[syllabusField(s.subjectId)]} />
       ))}
       <div><SubmitButton pending={pending}>Save syllabus</SubmitButton></div>
     </form>

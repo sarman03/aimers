@@ -25,6 +25,18 @@ test("course detail shows validity, batch and syllabus, never a price, and Enrol
   await expect(page.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/register?next=%2Fstudent%2Fenrol%2Fpau-cet-complete-course-2027");
 });
 
+test("the syllabus lists chapters one under the other, by class", async ({ page }) => {
+  await page.goto("/courses/pau-cet-complete-course-2027");
+  await page.locator("summary", { hasText: "Mathematics" }).click();
+  const maths = page.locator("details").filter({ has: page.locator("summary", { hasText: "Mathematics" }) });
+  await expect(maths.getByRole("heading", { level: 3 })).toHaveText(["Class 11", "Class 12"]);
+  await expect(maths.getByRole("list").first().getByRole("listitem")).toHaveText(["1.Sets", "2.Relations and Functions", "3.Trigonometric Functions"]);
+  const [first, second] = [await maths.getByText("Sets").boundingBox(), await maths.getByText("Relations and Functions").boundingBox()];
+  expect(second!.y).toBeGreaterThan(first!.y);
+  expect(second!.x).toBe(first!.x);
+  await maths.screenshot({ path: test.info().outputPath("syllabus.png") });
+});
+
 test("each course names its own exam in the practice highlight", async ({ page }) => {
   await page.goto("/courses/ppmet-complete-course-2027");
   await expect(page.getByText("PPMET-based practice", { exact: true })).toBeVisible();

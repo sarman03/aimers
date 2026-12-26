@@ -10,6 +10,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { EnrolButton } from "@/components/features/enrol/enrol-button";
 import { JoinSteps } from "@/components/features/enrol/join-steps";
 import { FacultyCard } from "@/components/features/public/faculty-card";
+import { SyllabusTopics } from "@/components/features/public/syllabus-topics";
 import { testCountText } from "@/components/features/public/test-series-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
@@ -126,11 +127,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                         <Plus className="h-4 w-4" />
                       </span>
                     </summary>
-                    <ul className="grid gap-1.5 pb-5 pl-1 text-[15px] text-slate-600 sm:grid-cols-2">
-                      {s.items.map((i, n) => (
-                        <li key={n} className="flex gap-2.5"><span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gold-500" />{i}</li>
-                      ))}
-                    </ul>
+                    <SyllabusTopics items={s.items} />
                   </details>
                 ))}
               </div>

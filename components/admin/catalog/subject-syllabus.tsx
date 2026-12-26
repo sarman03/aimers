@@ -19,7 +19,7 @@ export function SubjectSyllabus({ subjects, chosen, syllabus = [], errors }: { s
       <div role="group" aria-label="Syllabus" className="grid gap-4 rounded-xl bg-navy-50/60 p-4">
         <div>
           <p className="text-sm font-semibold text-navy-900">Syllabus</p>
-          <p className="mt-1 text-xs text-slate-600">Each subject you tick gets its own box here. Write one topic per line. The course page shows them subject by subject.</p>
+          <p className="mt-1 text-xs text-slate-600">Each subject you tick gets its own box here. Write one chapter per line, without titles or notes. Put Class 11 and Class 12 on lines of their own to group the chapters. The course page adds the numbers.</p>
         </div>
         {subjects.map((s) => (
           <div key={s.value} data-syllabus={s.value}>

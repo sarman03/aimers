@@ -227,6 +227,9 @@ async function main() {
   await seedLogin({ email: "fees-admin@example.com", name: "Farah Admin", role: "admin" }); // used only by instalments.spec.ts
   await seedLogin({ email: "fees-student@example.com", name: "Falak Student", role: "student" }); // used only by instalments.spec.ts
   await seedLateFees();
+  // For courses.spec.ts: a syllabus with class headings and typed numbers.
+  const maths = await Subject.findOne({ name: "Mathematics" }).lean();
+  await Course.updateOne({ slug: "pau-cet-complete-course-2027", "syllabus.subject": maths!._id }, { $set: { "syllabus.$.items": ["CLASS 11 MATHEMATICS (10+1)", "1. Sets", "2. Relations and Functions", "3. Trigonometric Functions", "CLASS 12 MATHEMATICS (10+2)", "1. Matrices", "2. Determinants"] } });
   await addFreeVideos();
   await disconnectDB();
 

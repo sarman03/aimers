@@ -95,6 +95,24 @@ test("series tests and chapter tests are made and listed apart", async () => {
   await expect(admin.getByRole("group", { name: "Batches" }).getByRole("checkbox", { name: SERIES })).toHaveCount(0);
 });
 
+test("a full paper starts with its sections, marks and time", async () => {
+  await admin.goto("/admin/test-series/tests/new");
+  await admin.getByRole("link", { name: /^PPMET 100 questions, 100 marks, 2 hours/ }).click();
+  await expect(admin.getByLabel("Duration (minutes)")).toHaveValue("120");
+  await expect(admin.getByLabel("Add option E: I don't know / skip")).toBeChecked();
+  await fitsPhone(admin);
+  await admin.screenshot({ path: test.info().outputPath("patterns.png"), fullPage: true });
+  await admin.getByLabel("Title").fill(`PPMET paper ${stamp}`);
+  await admin.getByRole("checkbox", { name: SERIES }).check();
+  await admin.getByRole("button", { name: "Create test" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: `PPMET paper ${stamp}` })).toBeVisible();
+  await expect(admin.getByRole("heading", { level: 3, name: "Nursing Aptitude" })).toBeVisible();
+  await expect(admin.getByText("0 of 20 questions")).toHaveCount(5);
+  await admin.getByRole("button", { name: "Publish" }).click();
+  await expect(admin.getByRole("dialog")).toContainText("Physics has 0 of 20 questions.");
+  await admin.keyboard.press("Escape");
+});
+
 test("a whole test is made from an Excel or CSV file", async () => {
   await admin.goto("/admin/test-series");
   await admin.getByRole("link", { name: "Upload from Excel" }).click();

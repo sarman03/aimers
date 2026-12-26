@@ -9,6 +9,7 @@ import { inScope, subjectScope } from "@/lib/questions/scope";
 import type { Sheet } from "@/lib/questions/xlsx";
 import { testBatchOptions } from "./builder";
 import { ANSWER_POLICY_LABELS, TEST_TYPE_LABELS } from "./labels";
+import { PATTERNS, type PatternKey } from "./patterns";
 import { MAX_QUESTIONS, MAX_SECTIONS } from "./schema";
 import { UPLOAD_COLUMNS } from "./upload";
 
@@ -53,8 +54,19 @@ const guide = (seriesNames: string[], subjects: string[], exams: string[]): Guid
 /** 10 in the morning in India, some days from now, written the way staff should write it. */
 const example = (days: number) => `${toDateInput(new Date(Date.now() + days * DAY)).split("-").reverse().join("/")} 10:00 AM`;
 
-/** The file staff fill in: the questions sheet with two example rows, and a sheet that explains each column. */
-export async function uploadTemplate(actor: Actor): Promise<Sheet[]> {
+/** One row for every question of the paper, with everything but the questions filled in. Rows left empty fail the upload's own checks. */
+function patternRows(key: PatternKey, series: string, subjects: string[]): Record<string, string>[] {
+  const p = PATTERNS[key];
+  const rows = p.sections.flatMap((s) => Array.from({ length: s.questions }, (): Record<string, string> => ({
+    section: s.name, subject: subjects.find((x) => x.toLowerCase() === s.name.toLowerCase()) ?? "",
+    marks: String(s.marksPerQuestion), negative_marks: String(s.negativeMarks), blank_marks: String(s.blankMarks),
+  })));
+  Object.assign(rows[0], { test_series: series, test_type: TEST_TYPE_LABELS.mock, duration_minutes: String(p.durationMin), skip_option: p.skipOption ? "yes" : "no" });
+  return rows;
+}
+
+/** The file staff fill in: the questions sheet with two example rows, or the rows of a whole paper, and a sheet that explains each column. */
+export async function uploadTemplate(actor: Actor, pattern?: PatternKey): Promise<Sheet[]> {
   await connectDB();
   const [series, scope, allSubjects, exams] = await Promise.all([
     testBatchOptions(actor, "series"), subjectScope(actor), Subject.find({}, { name: 1 }).sort({ name: 1 }).lean(), ExamCategory.find({}, { shortName: 1 }).sort({ shortName: 1 }).lean(),
@@ -80,7 +92,7 @@ export async function uploadTemplate(actor: Actor): Promise<Sheet[]> {
   return [
     {
       name: "Test",
-      rows: [UPLOAD_COLUMNS, row(first), row(second)],
+      rows: [UPLOAD_COLUMNS, ...(pattern ? patternRows(pattern, series[0]?.label ?? "", subjects.map((s) => s.name)) : [first, second]).map(row)],
       widths: UPLOAD_COLUMNS.map((c) => info.find((g) => g.column === c)?.width ?? 16),
       highlight: info.filter((g) => g.need !== "No").map((g) => g.column),
       choices: {
@@ -92,7 +104,7 @@ export async function uploadTemplate(actor: Actor): Promise<Sheet[]> {
       name: "How to fill",
       rows: [
         ["Column", "Needed?", "What to write"],
-        ["(the file)", "", "One file makes one test. Each row is one question. Delete the two example rows first. Keep the column names in the first row."],
+        ["(the file)", "", `One file makes one test. Each row is one question. ${pattern ? "The rows for every section are ready: write test_title, then fill in each question. Where subject is blank, choose one." : "Delete the two example rows first."} Keep the column names in the first row.`],
         ["(test columns)", "", "Fill test_title to instructions only in the first question's row. Leave them blank below."],
         ["(limits)", "", `Up to ${MAX_QUESTIONS} questions and ${MAX_IMPORT_BYTES / 1024 / 1024} MB.`],
         ...info.map((g) => [g.column, g.need, g.what]),

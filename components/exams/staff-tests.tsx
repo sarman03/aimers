@@ -97,11 +97,12 @@ export function Breadcrumb({ role, area, current, test }: { role: "admin" | "tea
 /** Publish, close, release and the rest, depending on the test's state and who is looking. */
 export function TestLifecycle({ t, base, action }: { t: StaffTestDetail; base: string; action: Action }) {
   const op = (name: string) => ({ id: t.id, op: name });
+  const off = t.sections.filter((s) => s.targetQuestions && s.questions.length !== s.targetQuestions).map((s) => `${s.name} has ${s.questions.length} of ${s.targetQuestions} questions. `).join("");
   const manual = t.form.showAnswers === "manual" && !t.answersReleasedAt;
   return (
     <div className="flex flex-wrap items-start gap-2">
       {t.canManage && t.status === "draft" && (
-        <ActionButton action={action} fields={op("publish")} confirmText={`Publish this test? Its questions are copied as they are now and ${t.area === "series" ? "everyone who has the series" : "students in its batches"} can see it.`}>Publish</ActionButton>
+        <ActionButton action={action} fields={op("publish")} confirmText={`Publish this test? ${off}Its questions are copied as they are now and ${t.area === "series" ? "everyone who has the series" : "students in its batches"} can see it.`}>Publish</ActionButton>
       )}
       {t.canManage && t.status === "published" && (
         <ActionButton action={action} fields={op("close")} confirmText="Close this test? Nobody can start it any more; attempts already running can finish.">Close test</ActionButton>
@@ -159,7 +160,7 @@ export function TestSections({ t, base, actions, options, editable }: { t: Staff
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 id={`sec-${s.key}`} className="text-lg font-bold">{s.name}</h3>
             <p className="text-sm text-slate-600">
-              {s.questions.length === 1 ? "1 question" : `${s.questions.length} questions`} · +{s.marksPerQuestion} for right{s.negativeMarks ? `, −${s.negativeMarks} for wrong` : ", no negative marking"}{s.blankMarks ? `, −${s.blankMarks} for blank` : ""}
+              {s.targetQuestions ? `${s.questions.length} of ${s.targetQuestions} questions` : s.questions.length === 1 ? "1 question" : `${s.questions.length} questions`} · +{s.marksPerQuestion} for right{s.negativeMarks ? `, −${s.negativeMarks} for wrong` : ", no negative marking"}{s.blankMarks ? `, −${s.blankMarks} for blank` : ""}
             </p>
           </div>
           {editable && (

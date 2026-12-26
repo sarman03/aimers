@@ -5,6 +5,7 @@ import {
   removeQuestion, removeSection, setTestClosed, swapQuestion, testArea, unpublishTest, updateSection, updateTestDetails,
 } from "./builder";
 import { testPaths, type TestArea } from "./area";
+import { PATTERNS, isPattern } from "./patterns";
 import { randomPickSchema, sectionSchema, testDetailsSchema } from "./schema";
 
 export type ActionResult = { state: AdminFormState } | { redirectTo: string };
@@ -28,8 +29,10 @@ export async function saveTestForm(actor: Actor, fd: FormData): Promise<ActionRe
   const id = fd.get("id") ? String(fd.get("id")) : null;
   const parsed = testDetailsSchema.safeParse(formValues(fd, ["batches"]));
   if (!parsed.success) return { state: invalid(parsed.error) };
+  const pattern = fd.get("pattern");
+  const sections = isPattern(pattern) ? PATTERNS[pattern].sections.map(({ questions, ...s }) => ({ ...s, targetQuestions: questions, questionIds: [] })) : undefined;
   return run(async () => {
-    if (!id) return { redirectTo: `${paths(actor, parsed.data.area).tests}/${await createTest(parsed.data, actor)}?done=created` };
+    if (!id) return { redirectTo: `${paths(actor, parsed.data.area).tests}/${await createTest(parsed.data, actor, sections)}?done=created` };
     await updateTestDetails(id, parsed.data, actor);
     return ok("Details saved.");
   });

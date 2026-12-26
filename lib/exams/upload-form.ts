@@ -5,6 +5,7 @@ import { encodeTable } from "@/lib/questions/export";
 import { ImportError, MAX_IMPORT_BYTES } from "@/lib/questions/import";
 import { toWorkbook } from "@/lib/questions/xlsx";
 import { testPaths } from "./area";
+import { isPattern } from "./patterns";
 import { commitTestUpload, previewTestUpload, type TestUploadPreview } from "./upload";
 import { uploadTemplate } from "./upload-template";
 
@@ -35,14 +36,16 @@ export async function commitUploadForm(actor: Actor, fd: FormData): Promise<{ st
   }
 }
 
-/** GET …/upload/template[?format=csv] */
+/** GET …/upload/template[?format=csv][&pattern=ppmet] */
 export async function uploadTemplateResponse(req: Request, role: "admin" | "teacher"): Promise<Response> {
   const url = new URL(req.url);
   const user = await getCurrentUser();
   if (!user) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`${testPaths(role, "series").tests}/upload`)}`, url.origin), 303);
   if (user.role !== role) return new Response("Forbidden", { status: 403 });
-  const sheets = await uploadTemplate({ id: user.id, role: user.role });
+  const asked = url.searchParams.get("pattern");
+  const pattern = isPattern(asked) ? asked : undefined;
+  const sheets = await uploadTemplate({ id: user.id, role: user.role }, pattern);
   const table = encodeTable(sheets[0].rows.map((r) => r.map(String)), url.searchParams.get("format") === "csv" ? "csv" : "xlsx");
   const body = table.ext === "xlsx" ? toWorkbook(sheets) : table.body;
-  return new Response(body as BodyInit, { headers: { "content-type": table.type, "content-disposition": `attachment; filename="aimers-test-template.${table.ext}"`, "cache-control": "no-store" } });
+  return new Response(body as BodyInit, { headers: { "content-type": table.type, "content-disposition": `attachment; filename="aimers-${pattern ?? "test"}-template.${table.ext}"`, "cache-control": "no-store" } });
 }

@@ -1,7 +1,7 @@
 import { readSheet } from "read-excel-file/node";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
-import { Batch, Chapter, ImportBatch, Question, TeacherAssignment, Test } from "@/lib/db/models";
+import { Batch, Chapter, ImportBatch, Question, Subject, TeacherAssignment, Test } from "@/lib/db/models";
 import { publishTest } from "@/lib/exams/builder";
 import { UPLOAD_COLUMNS, commitTestUpload, previewTestUpload } from "@/lib/exams/upload";
 import { readDateTime, readShowAnswers, readTestType, readYesNo } from "@/lib/exams/upload-fields";
@@ -181,6 +181,29 @@ describe("the template", () => {
     const p = await previewTestUpload(w.admin, "aimers-test-template.xlsx", bytes, false);
     expect(p).toMatchObject({ problems: [], series: ["PAU Test Series"], sections: [{ name: "Biology", questions: 2, negativeMarks: 0.25 }] });
     expect(p.batchId).toBeTruthy();
+  });
+
+  it("has a ready paper for PPMET that makes the whole test once filled in, and catches a missing question", async () => {
+    const { w } = await world();
+    await Subject.create([{ name: "Physics" }, { name: "English" }, { name: "Aptitude" }]);
+    const [head, ...rows] = (await uploadTemplate(w.admin, "ppmet"))[0].rows.map((r) => r.map(String));
+    expect(rows).toHaveLength(100);
+    const fill = (skipRow: number) => rows.map((r, i) => {
+      const o: Row = Object.fromEntries(head.map((c, j) => [c, r[j]]));
+      if (i === 0) o.test_title = "PPMET 1";
+      if (i !== skipRow) Object.assign(o, { question: `Paper question ${i}`, option_a: "1", option_b: "2", option_c: "3", option_d: "4", correct: "A" });
+      return { ...o, subject: o.subject || "Aptitude" }; // no subject is called Nursing Aptitude
+    });
+    const p = await previewTestUpload(w.admin, "t.csv", file(...fill(-1)), false);
+    expect(p.problems).toEqual([]);
+    expect(p.details).toMatchObject({ durationMin: 120, skipOption: true, type: "mock" });
+    expect(p.sections.map((s) => [s.name, s.questions, s.marksPerQuestion, s.negativeMarks])).toEqual(["Physics", "Chemistry", "Biology", "English", "Nursing Aptitude"].map((n) => [n, 20, 1, 0]));
+    const id = await commitTestUpload(w.admin, p.batchId!);
+    await publishTest(id, w.admin);
+
+    const short = await previewTestUpload(w.admin, "t.csv", file(...fill(41)), false);
+    expect(short.batchId).toBeNull();
+    expect(short.rows.filter((r) => !r.ok).map((r) => r.line)).toEqual([43]);
   });
 
   it("offers a teacher only their own series and subjects", async () => {

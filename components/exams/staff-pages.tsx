@@ -11,10 +11,12 @@ import { listTestSeriesForStaff } from "@/lib/admin/catalog/test-series";
 import { requireRole } from "@/lib/auth/session";
 import { AREA_TEXT, testPaths, type TestArea } from "@/lib/exams/area";
 import { getTestForStaff, listTestsForStaff, testBatchOptions } from "@/lib/exams/builder";
+import { PATTERN_KEYS, PATTERNS, isPattern, patternSummary, type PatternKey } from "@/lib/exams/patterns";
 import type { TestUploadState } from "@/lib/exams/upload-form";
 import { testResultsForStaff } from "@/lib/exams/views";
 import { questionQuery, readQuestionFilters } from "@/lib/questions/filters";
 import { listQuestions, questionFormOptions } from "@/lib/questions/questions";
+import { cn } from "@/lib/utils";
 import { BankPicker } from "./bank-picker";
 import { SeriesCard } from "./series-card";
 import { TestDetailsForm } from "./test-details-form";
@@ -124,7 +126,30 @@ export async function UploadTestPage({ role, previewAction, commitAction }: { ro
   );
 }
 
-export async function NewTestPage({ role, area, action }: { role: Role; area: TestArea; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState> }) {
+/** Start from a full paper or from nothing. Links, so the form below opens with that paper's settings. */
+function PatternPicker({ path, chosen }: { path: string; chosen?: PatternKey }) {
+  const card = (on: boolean) => cn("block h-full rounded-2xl border-2 p-4", on ? "border-navy-900 bg-navy-50" : "border-navy-100 bg-white hover:border-navy-300");
+  return (
+    <nav aria-label="Start from" className="mb-6 max-w-3xl">
+      <ul className="grid gap-3 sm:grid-cols-2">
+        <li><Link href={path} aria-current={chosen ? undefined : "true"} className={card(!chosen)}><span className="block font-bold text-navy-900">Blank test</span><span className="mt-1 block text-sm text-slate-600">Set your own sections, marks and time.</span></Link></li>
+        {PATTERN_KEYS.map((k) => (
+          <li key={k}>
+            <Link href={`${path}?pattern=${k}`} aria-current={k === chosen ? "true" : undefined} className={card(k === chosen)}>
+              <span className="block font-bold text-navy-900">{PATTERNS[k].label}</span>
+              <span className="mt-1 block text-sm text-slate-600">{patternSummary(k)}</span>
+              <span className="mt-1 block text-sm text-slate-600">{PATTERNS[k].sections.map((s) => `${s.name} ${s.questions}`).join(" · ")}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export async function NewTestPage({ role, area, action, searchParams }: { role: Role; area: TestArea; action: (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>; /** Series tests only: they can start from a full paper. */ searchParams?: SP }) {
+  const asked = (await searchParams)?.pattern;
+  const pattern = isPattern(asked) ? asked : undefined;
   const actor = await staff(role, `${testPaths(role, area).tests}/new`);
   const batchOptions = await testBatchOptions(actor, area);
   const nothing = area === "series"
@@ -137,7 +162,10 @@ export async function NewTestPage({ role, area, action }: { role: Role; area: Te
       {(role === "teacher" || area === "series") && batchOptions.length === 0 ? (
         <EmptyState {...nothing} />
       ) : (
-        <TestDetailsForm action={action} area={area} batchOptions={batchOptions} />
+        <>
+          {searchParams && <PatternPicker path={`${testPaths(role, area).tests}/new`} chosen={pattern} />}
+          <TestDetailsForm key={pattern ?? "blank"} action={action} area={area} batchOptions={batchOptions} pattern={pattern} />
+        </>
       )}
     </>
   );

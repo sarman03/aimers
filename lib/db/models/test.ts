@@ -39,6 +39,7 @@ const section = new Schema(
     marksPerQuestion: { type: Number, required: true, default: 4 },
     negativeMarks: { type: Number, required: true, default: 1 },
     blankMarks: { type: Number, default: 0 }, // lost for a question left blank; never for the skip option
+    targetQuestions: { type: Number, default: null }, // how many the paper should have, when made from a pattern
     questions: { type: [item], default: [] },
   },
   { _id: false },

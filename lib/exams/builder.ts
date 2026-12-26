@@ -67,7 +67,7 @@ function detailsDoc(input: TestDetailsInput) {
   };
 }
 
-export type NewSection = SectionInput & { questionIds: Types.ObjectId[] };
+export type NewSection = SectionInput & { targetQuestions?: number; questionIds: Types.ObjectId[] };
 
 /** Makes a draft. `sections` come ready-made from an uploaded file; without them the test starts with one empty section. */
 export async function createTest(input: TestDetailsInput, actor: Actor, sections: NewSection[] = [{ name: "Section 1", marksPerQuestion: 1, negativeMarks: 0, questionIds: [] }]): Promise<string> {
@@ -295,7 +295,7 @@ export async function duplicateTest(id: string, actor: Actor, to?: TestArea): Pr
     title: `Copy of ${t.title}`.slice(0, 150), type: t.type, area, instructions: t.instructions, batches, isFree: t.isFree, durationMin: t.durationMin,
     windowStart: null, windowEnd: null, maxAttempts: t.maxAttempts, passingPercent: t.passingPercent, shuffleQuestions: t.shuffleQuestions, shuffleOptions: t.shuffleOptions, skipOption: Boolean(t.skipOption),
     resultPolicy: { showAnswers: t.resultPolicy?.showAnswers ?? "immediate", answersReleasedAt: null },
-    sections: t.sections.map((s) => ({ key: s.key, name: s.name, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, blankMarks: s.blankMarks ?? 0, questions: s.questions.map((q) => ({ key: q.key, questionId: q.questionId })) })),
+    sections: t.sections.map((s) => ({ key: s.key, name: s.name, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, blankMarks: s.blankMarks ?? 0, targetQuestions: s.targetQuestions ?? null, questions: s.questions.map((q) => ({ key: q.key, questionId: q.questionId })) })),
     createdBy: oid(actor.id),
   });
   await audit(actor, "duplicated", copy._id.toString(), { from: id, area });
@@ -359,7 +359,7 @@ export type StaffTestDetail = {
     maxAttempts: number; passingPercent: number | null; shuffleQuestions: boolean; shuffleOptions: boolean; skipOption: boolean; showAnswers: string;
   };
   answersReleasedAt: string | null; windowEndAt: string | null;
-  sections: { key: string; name: string; marksPerQuestion: number; negativeMarks: number; blankMarks: number; questions: BuilderQuestion[] }[];
+  sections: { key: string; name: string; marksPerQuestion: number; negativeMarks: number; blankMarks: number; targetQuestions: number | null; questions: BuilderQuestion[] }[];
   totals: { questions: number; maxScore: number };
 };
 
@@ -393,6 +393,7 @@ export async function getTestForStaff(actor: Actor, id: string): Promise<StaffTe
     marksPerQuestion: s.marksPerQuestion,
     negativeMarks: s.negativeMarks,
     blankMarks: s.blankMarks ?? 0,
+    targetQuestions: s.targetQuestions ?? null,
     questions: s.questions.map<BuilderQuestion>((item) => {
       const bank = byId.get(item.questionId.toString());
       const src = item.snapshot ?? bank;

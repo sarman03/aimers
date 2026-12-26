@@ -6,6 +6,7 @@ import { FileField, ProblemRows, ReadyRows } from "@/components/questions/import
 import { Button } from "@/components/ui/button";
 import { istDateTime } from "@/lib/admin/dates";
 import { ANSWER_POLICY_LABELS, TEST_TYPE_LABELS } from "@/lib/exams/labels";
+import { PATTERN_KEYS, PATTERNS, patternTotals } from "@/lib/exams/patterns";
 import type { TestUploadPreview } from "@/lib/exams/upload";
 import type { TestUploadState } from "@/lib/exams/upload-form";
 import { formatDateTime } from "@/lib/format";
@@ -71,6 +72,12 @@ export function TestUploadFlow({ template, previewAction, commitAction }: { temp
           <a href={template} download className={link}><Download className="h-4 w-4" aria-hidden /> Excel template</a>
           <a href={`${template}?format=csv`} download className={link}><Download className="h-4 w-4" aria-hidden /> CSV template</a>
         </div>
+        <p className="mt-3 text-sm font-semibold text-navy-900">Full papers, with sections and marks already filled in:</p>
+        <ul className="flex flex-wrap items-center gap-x-5">
+          {PATTERN_KEYS.map((k) => (
+            <li key={k}><a href={`${template}?pattern=${k}`} download className={link}><Download className="h-4 w-4" aria-hidden /> {PATTERNS[k].label}, {patternTotals(k).questions} questions</a></li>
+          ))}
+        </ul>
       </section>
 
       <form

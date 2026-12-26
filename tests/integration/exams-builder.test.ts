@@ -7,6 +7,7 @@ import {
   addQuestions, addRandomQuestions, addSection, createTest, deleteTest, duplicateTest, getTestForStaff, listTestsForStaff, moveQuestion,
   publishTest, releaseAnswers, removeQuestion, removeSection, setTestClosed, swapQuestion, testBatchOptions, unpublishTest, updateSection, updateTestDetails,
 } from "@/lib/exams/builder";
+import { saveTestForm } from "@/lib/exams/form-action";
 import { testDetailsSchema } from "@/lib/exams/schema";
 import { deleteQuestion, updateQuestion } from "@/lib/questions/questions";
 
@@ -46,6 +47,30 @@ describe("option E", () => {
     const copy = (await getTestForStaff(w.admin, await duplicateTest(id, w.admin)))!;
     expect(copy.form.skipOption).toBe(true);
     expect(copy.sections[0].blankMarks).toBe(0.25);
+  });
+});
+
+describe("starting from a pattern", () => {
+  const form = (over: Record<string, string>) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ title: "Paper", area: "series", type: "mock", durationMin: "120", isFree: "on", skipOption: "on", showAnswers: "immediate", ...over })) fd.set(k, v);
+    return fd;
+  };
+  const made = async () => (await Test.findOne({ title: "Paper" }).lean())!;
+
+  it("makes the paper's sections with their marks and question counts, and copies them", async () => {
+    const w = await examWorld();
+    expect(await saveTestForm(w.admin, form({ pattern: "pau-maths" }))).toHaveProperty("redirectTo");
+    const t = await made();
+    expect(t.sections.map((s) => [s.name, s.targetQuestions, s.marksPerQuestion, s.negativeMarks])).toEqual([["Physics", 66, 1, 0.25], ["Chemistry", 66, 1, 0.25], ["Mathematics", 34, 2, 0.5]]);
+    const copy = (await getTestForStaff(w.admin, await duplicateTest(t._id.toString(), w.admin)))!;
+    expect(copy.sections.map((s) => s.targetQuestions)).toEqual([66, 66, 34]);
+  });
+
+  it("ignores a pattern it doesn't know", async () => {
+    const w = await examWorld();
+    await saveTestForm(w.admin, form({ pattern: "neet" }));
+    expect((await made()).sections.map((s) => [s.name, s.targetQuestions])).toEqual([["Section 1", null]]);
   });
 });
 

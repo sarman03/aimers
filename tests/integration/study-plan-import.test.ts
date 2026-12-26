@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { examWorld } from "../helpers/exams";
 import { makeSeries } from "../helpers/series";
-import { AuditLog, PlanItem, TeacherAssignment } from "@/lib/db/models";
+import { AuditLog, Batch, Course, PlanItem, Subject, TeacherAssignment } from "@/lib/db/models";
 import { PLAN_COLUMNS, commitPlan, planTemplate, previewPlan } from "@/lib/plan/import";
 import { commitImport } from "@/lib/questions/import";
 import { encodeTable } from "@/lib/questions/export";
@@ -80,5 +81,21 @@ describe("uploading a study plan", () => {
     const p = await previewPlan(w.admin, "t.xlsx", toWorkbook(await planTemplate(w.admin)));
     expect(p.rows.map((r) => r.errors)).toEqual([[], []]);
     expect(p.ignored).toEqual([]);
+  });
+
+  it("accepts the Class XI schedule of 2027 in docs/schedules", async () => {
+    const w = await examWorld();
+    await Subject.create([{ name: "Physics" }, { name: "Mathematics" }]);
+    for (const name of ["PAU CET & BSET", "PPMET & Nursing"]) {
+      const c = await Course.create({ title: `${name} Course 2027`, slug: name.slice(0, 3), examCategory: w.exam._id, price: 1 });
+      await Batch.create({ course: c._id, name: "Fateh Batch 2027", startDate: new Date() });
+      await makeSeries(w, { title: `${name} Test Series 2027`, includedIn: [c._id.toString()] });
+    }
+    const p = await previewPlan(w.admin, "fateh.csv", readFileSync("docs/schedules/fateh-2027-class-xi.csv"));
+    expect(p.rows.filter((r) => r.errors.length)).toEqual([]);
+    await commitPlan(w.admin, p.batchId!);
+    const tests = await PlanItem.find({ kind: "test" }).populate<{ subject: { name: string } }>("subject").lean();
+    const count = (name: string) => tests.filter((t) => t.subject.name === name).length;
+    expect(["Mathematics", "Biology", "Physics", "Chemistry"].map(count)).toEqual([17, 13, 11, 8]);
   });
 });

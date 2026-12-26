@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Check, ClipboardList, Lock, ShieldCheck } from "lucide-react";
@@ -7,14 +8,18 @@ import { PageHero } from "@/components/ui/page-hero";
 import { buttonClasses } from "@/components/ui/button";
 import { EnrolButton } from "@/components/features/enrol/enrol-button";
 import { JoinSteps } from "@/components/features/enrol/join-steps";
+import { SubjectList, SyllabusList } from "@/components/features/public/course-content";
+import { ExamPattern } from "@/components/features/public/exam-pattern";
 import { ExamIcon } from "@/components/features/public/exam-icon";
 import { testCountText } from "@/components/features/public/test-series-card";
 import { SeriesScheduleView } from "@/components/exams/series-schedule";
 import { Reveal } from "@/components/motion/motion";
 import { ScheduleView } from "@/components/plan/schedule-view";
+import { getCourse } from "@/lib/content/catalog";
 import { publicSchedule } from "@/lib/content/schedule";
 import { getSiteContent } from "@/lib/content/site-content";
 import { getTestSeries, listTestSeries, type SeriesTest } from "@/lib/content/test-series";
+import { patternsForExam } from "@/lib/exams/patterns";
 import { formatDate, formatValidity } from "@/lib/format";
 import { buildMetadata } from "@/lib/seo";
 import { buildWhatsAppLink, normalizeIndianNumber } from "@/lib/whatsapp";
@@ -61,7 +66,11 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
   const { slug } = await params;
   const series = slug === PLACEHOLDER ? null : await getTestSeries(slug);
   if (!series) notFound();
-  const [whatsapp, schedule] = await Promise.all([getSiteContent("whatsapp"), publicSchedule(series.id)]);
+  // The tests follow the course that includes them, so its subjects and syllabus are the series' too.
+  const courseSlug = series.includedIn[0]?.slug;
+  const [whatsapp, schedule, course] = await Promise.all([getSiteContent("whatsapp"), publicSchedule(series.id), courseSlug ? getCourse(courseSlug) : null]);
+  const patterns = patternsForExam(series.category.slug);
+  const hasSchedule = schedule.entries.length > 0 || series.schedule !== null;
 
   return (
     <>
@@ -88,29 +97,54 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
             </Reveal>
           )}
 
-          <Reveal as="section">
-            <h2 className={H2}>Tests in this series</h2>
-            {series.groups.length === 0 ? (
-              <p className="mt-4 text-[15px] text-slate-600">Tests are being added. Once you enrol, each new test appears on your dashboard by itself.</p>
-            ) : (
-              <>
-                <p className="mt-3 text-[15px] text-slate-600">All tests open when you enrol{series.groups.some((g) => g.tests.some((t) => t.opensAt)) && ", or on the date shown"}. New tests appear on your dashboard by themselves.</p>
-                {series.groups.map((g) => (
-                  <div key={g.title} className="mt-8">
-                    <h3 className="font-display text-lg font-bold text-navy-900">{g.title} <span className="font-sans text-sm font-medium text-slate-600">({g.tests.length})</span></h3>
-                    <ul className="mt-3 divide-y divide-navy-100 rounded-[20px] border border-navy-100 bg-white">{g.tests.map((t) => <TestRow key={t.id} t={t} />)}</ul>
-                  </div>
-                ))}
-              </>
-            )}
-          </Reveal>
+          {(series.groups.length > 0 || !hasSchedule) && (
+            <Reveal as="section">
+              <h2 className={H2}>Tests in this series</h2>
+              {series.groups.length === 0 ? (
+                <p className="mt-4 text-[15px] text-slate-600">Tests are being added. Once you enrol, each new test appears on your dashboard by itself.</p>
+              ) : (
+                <>
+                  <p className="mt-3 text-[15px] text-slate-600">All tests open when you enrol{series.groups.some((g) => g.tests.some((t) => t.opensAt)) && ", or on the date shown"}. New tests appear on your dashboard by themselves.</p>
+                  {series.groups.map((g) => (
+                    <div key={g.title} className="mt-8">
+                      <h3 className="font-display text-lg font-bold text-navy-900">{g.title} <span className="font-sans text-sm font-medium text-slate-600">({g.tests.length})</span></h3>
+                      <ul className="mt-3 divide-y divide-navy-100 rounded-[20px] border border-navy-100 bg-white">{g.tests.map((t) => <TestRow key={t.id} t={t} />)}</ul>
+                    </div>
+                  ))}
+                </>
+              )}
+            </Reveal>
+          )}
 
-          {(schedule.entries.length > 0 || series.schedule) && (
+          {hasSchedule && (
             <section>
-              <h2 className={H2}>Schedule</h2>
+              <h2 className={H2}>Test schedule</h2>
+              <p className="mt-3 text-[15px] text-slate-600">Each test opens on your dashboard on its date. All times are India time. Dates can change; your dashboard always has the latest.</p>
               {schedule.entries.length > 0 && <div className="mt-6"><ScheduleView schedule={schedule} /></div>}
               {series.schedule && <div className="mt-6"><SeriesScheduleView title={series.title} schedule={series.schedule} /></div>}
             </section>
+          )}
+
+          {patterns.length > 0 && (
+            <Reveal as="section">
+              <h2 className={H2}>Full test pattern</h2>
+              <p className="mt-3 text-[15px] text-slate-600">Chapter-wise tests are shorter, and each one shows its questions, marks and time before you start.</p>
+              <ExamPattern patterns={patterns} />
+            </Reveal>
+          )}
+
+          {course && course.subjects.length > 0 && (
+            <Reveal as="section">
+              <h2 className={H2}>Subjects covered</h2>
+              <SubjectList subjects={course.subjects} />
+            </Reveal>
+          )}
+
+          {course && course.syllabus.length > 0 && (
+            <Reveal as="section">
+              <h2 className={H2}>Syllabus</h2>
+              <SyllabusList syllabus={course.syllabus} />
+            </Reveal>
           )}
 
           {series.includedIn.length > 0 && (
@@ -132,9 +166,14 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <Reveal from="right" delay={0.15} className="overflow-hidden rounded-[28px] bg-white shadow-[0_32px_64px_-36px_rgb(11_31_58/0.5)] ring-1 ring-inset ring-navy-100">
+            {series.thumbnail && (
+              <div className="relative aspect-video bg-night">
+                <Image src={series.thumbnail} alt={`${series.title} banner`} fill sizes="(min-width: 1024px) 380px, 100vw" className="object-cover" priority />
+              </div>
+            )}
             <div data-surface="dark" className="night grain relative px-6 pb-6 pt-7 text-white">
               <p className="relative font-display text-2xl font-extrabold text-white">Test series only</p>
-              <p className="relative mt-2 inline-flex items-center gap-2 rounded-full bg-gold-300/15 px-3 py-1 text-sm font-semibold text-gold-200"><ClipboardList aria-hidden className="h-4 w-4" />{testCountText(series.testCount)}</p>
+              <p className="relative mt-2 inline-flex items-center gap-2 rounded-full bg-gold-300/15 px-3 py-1 text-sm font-semibold text-gold-200"><ClipboardList aria-hidden className="h-4 w-4" />{testCountText(series)}</p>
             </div>
             <div className="p-6">
               <p className="flex items-center gap-2 text-[15px] text-slate-600"><ShieldCheck aria-hidden className="h-4 w-4 text-gold-700" />{formatValidity(series.validityDays)} from the date of activation.</p>
@@ -160,7 +199,7 @@ export default async function TestSeriesDetailPage({ params }: PageProps<"/test-
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="truncate font-display text-base font-bold text-navy-900">{series.title}</p>
-            <p className="truncate text-xs text-slate-600">{testCountText(series.testCount)} · {formatValidity(series.validityDays)}</p>
+            <p className="truncate text-xs text-slate-600">{testCountText(series)} · {formatValidity(series.validityDays)}</p>
           </div>
           <EnrolButton slug={series.slug} series className="shrink-0 px-8" />
         </div>

@@ -174,15 +174,22 @@ function count(entries: ScheduleEntry[]): string {
 export function ScheduleView({ schedule: { entries, subjects, asOf } }: { schedule: PublicSchedule }) {
   // The page is cached, so its "today" can be hours old; the browser puts in the real one.
   const today = useSyncExternalStore(never, () => todayInIndia(), () => asOf);
-  const [view, setView] = useState<View>("week");
   const colours = subjectColours(subjects.map((value) => ({ value })));
   const testEntries = entries.filter((e) => e.kind === "test");
-  const views: [View, string][] = [
+  // A test series: all of it is tests, so the whole list comes first and "All tests" would only repeat it.
+  const testsOnly = testEntries.length === entries.length;
+  const views: [View, string][] = testsOnly ? [
+    ["full", "All tests"],
+    ...(entries.some((e) => e.unit !== null) ? [["subject", "By subject"] as [View, string]] : []),
+    ["week", "Week"],
+  ] : [
     ["week", "Week"],
     ...(entries.some((e) => e.unit !== null) ? [["subject", "By subject"] as [View, string]] : []),
     ...(testEntries.length > 0 ? [["tests", "All tests"] as [View, string]] : []),
     ["full", "Full schedule"],
   ];
+  const [picked, setView] = useState<View | null>(null);
+  const view = picked ?? views[0][0];
   const openMonth = firstDay(entries, today).slice(0, 7);
   const props = { entries, today, colours };
   return (

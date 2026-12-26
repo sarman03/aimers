@@ -227,6 +227,24 @@ test("enrolling asks for the test series only, and a course student is told they
   await expect(student.getByRole("link", { name: "Go to my tests" })).toBeVisible();
 });
 
+test("a banner shows on the card and the details page", async ({ browser }) => {
+  await admin.goto("/admin/test-series");
+  await admin.getByRole("listitem").filter({ hasText: SERIES }).getByRole("link", { name: /^Edit/ }).click();
+  await admin.getByLabel("Banner (optional)").setInputFiles("docs/banners/pau-test-series-2027.webp");
+  await admin.getByRole("button", { name: "Save test series" }).click();
+  await expect(admin.getByText("Test series saved.")).toBeVisible();
+  const visitor = await browser.newPage();
+  await visitor.goto("/test-series");
+  const card = visitor.getByRole("article").filter({ has: visitor.getByRole("heading", { name: SERIES, exact: true }) });
+  await expect(card.locator("img")).toHaveCount(1);
+  if (process.env.SHOTS) { await card.scrollIntoViewIfNeeded(); await visitor.waitForTimeout(1500); await card.screenshot({ path: `${process.env.SHOTS}/series-card.png` }); }
+  await visitor.goto(`/test-series/${SERIES.toLowerCase().replaceAll(" ", "-")}`);
+  const image = visitor.getByRole("img", { name: `${SERIES} banner` });
+  await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await fitsPhone(visitor);
+  await visitor.close();
+});
+
 test("the schedule image shows on the website and dashboard, or on the dashboard only", async ({ browser }) => {
   const slug = SERIES.toLowerCase().replaceAll(" ", "-");
   const buffer = await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#ddd" } }).png().toBuffer();
@@ -250,7 +268,7 @@ test("the schedule image shows on the website and dashboard, or on the dashboard
   await expect(admin.getByText("Not shown on the website", { exact: true })).toBeVisible();
   await visitor.reload();
   await expect(visitor.getByRole("heading", { name: "Tests in this series" })).toBeVisible();
-  await expect(visitor.getByRole("heading", { name: "Schedule", exact: true })).toHaveCount(0);
+  await expect(visitor.getByRole("heading", { name: "Test schedule", exact: true })).toHaveCount(0);
   await visitor.close();
 
   const buyer = await login(browser, "series-buyer@example.com", "/student/courses");

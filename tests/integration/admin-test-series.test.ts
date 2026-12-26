@@ -6,6 +6,7 @@ import { enrol, makeSeries, publishedTest } from "../helpers/series";
 import { Batch, Course, Enrolment, Payment, TeacherAssignment, Test } from "@/lib/db/models";
 import { accessOptions } from "@/lib/admin/catalog/access";
 import { deleteCourse, getCourseAdmin, listCoursesAdmin } from "@/lib/admin/catalog/courses";
+import { listTestSeries } from "@/lib/content/test-series";
 import { deleteTestSeries, getTestSeriesAdmin, listTestSeriesAdmin, listTestSeriesForStaff, updateTestSeries } from "@/lib/admin/catalog/test-series";
 import { classFormOptions, createClass } from "@/lib/admin/classes/classes";
 import { recordOfflinePayment } from "@/lib/admin/payments/payments";
@@ -53,6 +54,18 @@ describe("managing series", () => {
     await expect(updateTestSeries(s.id, { ...s.input, slug: "second" }, w.admin)).rejects.toMatchObject({ field: "slug" });
     await expect(updateTestSeries(s.id, { ...s.input, includedIn: [two.id] }, w.admin)).rejects.toMatchObject({ field: "includedIn" });
     await expect(updateTestSeries(w.course._id.toString(), s.input, w.admin)).rejects.toThrow("no longer exists"); // a course is not a series
+  });
+
+  it("keeps its banner when only the details change, shows it on the website, and can lose it", async () => {
+    const w = await examWorld();
+    const s = await makeSeries(w);
+    const banner = "/media/aaaaaaaaaaaaaaaaaaaaaaaa";
+    await updateTestSeries(s.id, s.input, w.admin, banner);
+    await updateTestSeries(s.id, { ...s.input, title: "Renamed" }, w.admin);
+    expect((await getTestSeriesAdmin(s.id))!.thumbnail).toBe(banner);
+    expect((await listTestSeries())[0].thumbnail).toBe(banner);
+    await updateTestSeries(s.id, s.input, w.admin, null);
+    expect((await getTestSeriesAdmin(s.id))!.thumbnail).toBeNull();
   });
 
   it("deletes only an unused series", async () => {

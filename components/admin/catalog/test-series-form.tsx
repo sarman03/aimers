@@ -3,6 +3,7 @@
 import { saveTestSeriesAction } from "@/app/admin/test-series/actions";
 import { CheckboxField, CheckboxGroup, NumberField, SelectField, TextArea, TextField } from "@/components/admin/fields";
 import { FormAlert } from "@/components/admin/form-alert";
+import { ImageField } from "@/components/admin/image-field";
 import { SubmitButton } from "@/components/admin/submit-button";
 import { useAdminAction } from "@/components/admin/use-admin-action";
 import type { TestSeriesRow } from "@/lib/admin/catalog/test-series";
@@ -24,6 +25,9 @@ export function TestSeriesForm({ initial, categories, courses }: { initial?: Tes
       </div>
       <TextArea className="sm:col-span-2" name="description" label="Short description" defaultValue={initial?.description} rows={3} error={fe.description} />
       <TextArea className="sm:col-span-2" name="highlights" label="What is included" defaultValue={initial?.highlights.join("\n")} rows={5} error={fe.highlights} hint="One per line, up to 12. For example: Chapter-wise tests, Full-length tests." />
+      <div className="sm:col-span-2">
+        <ImageField name="thumbnail" label="Banner (optional)" current={initial?.thumbnail ?? null} error={fe.thumbnail} hint="Wide images (16:9) work best. Shown on the test series card and its details page." />
+      </div>
       <NumberField name="validityDays" label="Access length (days)" defaultValue={initial?.validityDays ?? 365} min={1} max={3650} error={fe.validityDays} hint="Used when you record a payment for this series, and shown on the website." />
       <NumberField name="price" label="Fee (₹, optional)" defaultValue={initial?.price || null} min={0} error={fe.price} hint="For your records. Not shown on the website." />
       <NumberField name="order" label="Display order" defaultValue={initial?.order ?? 0} min={0} max={9999} error={fe.order} />

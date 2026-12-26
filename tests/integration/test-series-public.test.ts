@@ -3,8 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { examWorld } from "../helpers/exams";
 import { enrol, makeSeries, publishedTest } from "../helpers/series";
-import { Course, EmailQueue, Enrolment, ExamCategory, SiteContent } from "@/lib/db/models";
+import { Course, EmailQueue, Enrolment, ExamCategory, PlanItem, SiteContent } from "@/lib/db/models";
 import { getCourse, listCourses } from "@/lib/content/catalog";
+import { testCountText } from "@/components/features/public/test-series-card";
 import { getTestSeries, listEnrolChoices, listTestSeries } from "@/lib/content/test-series";
 import { getEnrolView, listRequestsAdmin, recordEnrolmentRequest } from "@/lib/enrolments/requests";
 
@@ -35,6 +36,22 @@ describe("series on the website", () => {
     expect(d!.groups[0].tests[0]).toMatchObject({ questions: 1, durationMin: 30, isFree: false, opensAt: expect.any(String) });
     expect(JSON.stringify(d)).not.toMatch(/correctOptionId|snapshot|options/);
     expect(await getTestSeries("hidden-series")).toBeNull();
+  });
+
+  it("counts planned tests until they can be taken, and not when the schedule is hidden", async () => {
+    const w = await examWorld();
+    const s = await makeSeries(w);
+    const made = await publishedTest(w, { area: "series", batches: [s.batchId] });
+    const by = w.admin.id;
+    const plan = (title: string, over: { kind?: "revision"; fromDay?: string; toDay?: string; batches?: unknown[]; test?: string } = {}) => ({ kind: "test" as const, title, fromDay: "2099-01-18", toDay: "2099-01-18", batches: [s.batchId], createdBy: by, updatedBy: by, ...over });
+    await PlanItem.insertMany([plan("Next"), plan("Later"), plan("Made", { test: made }), plan("Over", { fromDay: "2020-01-01", toDay: "2020-01-01" }), plan("Not a test", { kind: "revision" as const }), plan("Someone else's", { batches: [w.a._id] })]);
+    const [row] = await listTestSeries();
+    expect(row).toMatchObject({ testCount: 1, plannedCount: 2 });
+    expect(testCountText(row)).toBe("1 test ready, 2 scheduled");
+    expect(testCountText({ testCount: 0, plannedCount: 49 })).toBe("49 tests scheduled");
+    expect(testCountText({ testCount: 0, plannedCount: 0 })).toBe("Tests are being added");
+    await Course.updateOne({ _id: s.id }, { $set: { "schedule.isPublic": false } });
+    expect((await listTestSeries())[0].plannedCount).toBe(0);
   });
 
   it("leaves out tests whose window has ended", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PATTERNS, isPattern, patternTotals } from "@/lib/exams/patterns";
+import { PATTERNS, isPattern, patternsForExam, patternTotals } from "@/lib/exams/patterns";
 
 describe("exam patterns", () => {
   it("add up to the papers Aimers was given", () => {
@@ -15,6 +15,12 @@ describe("exam patterns", () => {
     expect(lost("pau-maths")).toEqual([0.25, 0.25, 0.5]);
     expect(lost("ppmet")).toEqual([0, 0, 0, 0, 0]);
     expect(Object.values(PATTERNS).map((p) => p.skipOption)).toEqual([false, false, true]);
+  });
+
+  it("belong to an exam by its web address", () => {
+    expect(patternsForExam("pau-cet")).toEqual(["pau-biology", "pau-maths"]);
+    expect(patternsForExam("ppmet")).toEqual(["ppmet"]);
+    expect(["university-entrance", "agriculture-exams", ""].flatMap(patternsForExam)).toEqual([]);
   });
 
   it("knows its own names only", () => {

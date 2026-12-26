@@ -91,9 +91,16 @@ test("visitors see it on the course page and the test series page", async ({ pag
   await fits(page, "full", "Class schedule");
 
   await page.goto(SERIES);
-  const series = page.locator("section", { has: page.getByRole("heading", { name: "Schedule", exact: true }) });
-  await series.getByRole("button", { name: "Full schedule" }).click();
+  const series = page.locator("section", { has: page.getByRole("heading", { name: "Test schedule", exact: true }) });
+  await expect(series.getByRole("button", { name: "All tests" })).toHaveAttribute("aria-pressed", "true");
   await expect(series.getByText("Biology Test 1", { exact: true })).toBeVisible();
+  await expect(page.getByText("32 tests scheduled").first()).toBeVisible();
+  await expect(page.getByText("Tests are being added")).toHaveCount(0);
+  const pattern = page.locator("section", { has: page.getByRole("heading", { name: "Full test pattern" }) });
+  await expect(pattern.getByText("100 questions, 100 marks, 2 hours")).toBeVisible();
+  await expect(pattern.getByRole("row", { name: "Nursing Aptitude 20 20 0" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Subjects covered" })).toBeVisible();
+  await fits(page, "series");
   await expect(series.getByText("Extra day for revision and doubts")).toHaveCount(0);
 });
 

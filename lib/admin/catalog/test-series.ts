@@ -28,7 +28,7 @@ export const testSeriesSchema = z.object({
 export type TestSeriesInput = z.infer<typeof testSeriesSchema>;
 
 export type TestSeriesRow = {
-  id: string; batchId: string; title: string; slug: string; examCategoryId: string; examCategoryName: string; description: string; highlights: string[];
+  id: string; batchId: string; title: string; slug: string; examCategoryId: string; examCategoryName: string; description: string; highlights: string[]; thumbnail: string | null;
   includedIn: { id: string; title: string }[]; price: number; validityDays: number; order: number; isPublished: boolean; schedule: SeriesSchedule;
   /** Published tests, drafts, and students who can take the tests now (through the series or a course). */
   published: number; drafts: number; students: number;
@@ -69,7 +69,7 @@ async function toRows(filter: Record<string, unknown>): Promise<TestSeriesRow[]>
     return {
       id: d._id.toString(), batchId: batch._id.toString(), title: d.title, slug: d.slug,
       examCategoryId: d.examCategory.toString(), examCategoryName: catName.get(d.examCategory.toString()) ?? "—",
-      description: d.description ?? "", highlights: [...(d.highlights ?? [])],
+      description: d.description ?? "", highlights: [...(d.highlights ?? [])], thumbnail: d.thumbnail ?? null,
       includedIn: (d.includedIn ?? []).map((c) => ({ id: c.toString(), title: title.get(c.toString()) ?? "Course removed" })),
       price: d.price, validityDays: d.validityDays ?? 365, order: d.order ?? 0, isPublished: d.isPublished ?? true, schedule: toSchedule(d.schedule),
       published, drafts, students: students.length,
@@ -104,12 +104,12 @@ export async function seriesCourseOptions(): Promise<{ value: string; label: str
 }
 
 /** Makes the series with the one batch that its tests, students and teachers point at. */
-export async function createTestSeries(input: TestSeriesInput, actor: Actor): Promise<string> {
+export async function createTestSeries(input: TestSeriesInput, actor: Actor, thumbnail: string | null = null): Promise<string> {
   await connectDB();
   const doc = await toDoc(input);
   let id: Types.ObjectId;
   try {
-    id = (await Course.create({ ...doc, kind: "test_series" }))._id;
+    id = (await Course.create({ ...doc, thumbnail, kind: "test_series" }))._id;
   } catch (err) {
     rethrowDuplicate(err, "slug", DUPLICATE);
   }
@@ -123,12 +123,13 @@ export async function createTestSeries(input: TestSeriesInput, actor: Actor): Pr
   return id.toString();
 }
 
-export async function updateTestSeries(id: string, input: TestSeriesInput, actor: Actor): Promise<void> {
+/** Without `thumbnail` the banner stays as it is; null removes it. */
+export async function updateTestSeries(id: string, input: TestSeriesInput, actor: Actor, thumbnail?: string | null): Promise<void> {
   await connectDB();
   const doc = await toDoc(input);
   let matched = 0;
   try {
-    matched = (await Course.updateOne({ _id: id, kind: "test_series" }, { $set: doc })).matchedCount;
+    matched = (await Course.updateOne({ _id: id, kind: "test_series" }, { $set: { ...doc, ...(thumbnail !== undefined && { thumbnail }) } })).matchedCount;
   } catch (err) {
     rethrowDuplicate(err, "slug", DUPLICATE);
   }
@@ -139,7 +140,7 @@ export async function updateTestSeries(id: string, input: TestSeriesInput, actor
 /** Refused once anything depends on it: students (past ones too), payments or tests. Hiding it is always possible. */
 export async function deleteTestSeries(id: string, actor: Actor): Promise<void> {
   await connectDB();
-  const series = await Course.findOne({ _id: id, kind: "test_series" }, { title: 1, schedule: 1 }).lean();
+  const series = await Course.findOne({ _id: id, kind: "test_series" }, { title: 1, schedule: 1, thumbnail: 1 }).lean();
   if (!series) throw new NotFoundError("This test series");
   const batches = (await Batch.find({ course: series._id }, { _id: 1 }).lean()).map((b) => b._id);
   const [students, payments, tests] = await Promise.all([
@@ -153,6 +154,6 @@ export async function deleteTestSeries(id: string, actor: Actor): Promise<void> 
   await Batch.deleteMany({ _id: { $in: batches } });
   await dropPlanBatches(batches);
   await Course.deleteOne({ _id: series._id });
-  await Promise.all((series.schedule?.images ?? []).map(deleteImageByUrl));
+  await Promise.all([series.thumbnail, ...(series.schedule?.images ?? [])].map(deleteImageByUrl));
   await audit(actor, "deleted", id, { title: series.title });
 }

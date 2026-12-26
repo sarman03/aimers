@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowRight, CalendarDays, Check, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/container";
 import { PageHero } from "@/components/ui/page-hero";
 import { ExamIcon } from "@/components/features/public/exam-icon";
@@ -10,7 +10,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { EnrolButton } from "@/components/features/enrol/enrol-button";
 import { JoinSteps } from "@/components/features/enrol/join-steps";
 import { FacultyCard } from "@/components/features/public/faculty-card";
-import { SyllabusTopics } from "@/components/features/public/syllabus-topics";
+import { SubjectList, SyllabusList } from "@/components/features/public/course-content";
 import { testCountText } from "@/components/features/public/test-series-card";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getCourse, listCourses } from "@/lib/content/catalog";
@@ -94,7 +94,7 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
                     <Link href={`/test-series/${s.slug}`} className="flex h-full items-center justify-between gap-3 rounded-[20px] border border-navy-100 bg-white p-5 transition hover:border-gold-300">
                       <span>
                         <span className="block font-display text-lg font-bold text-navy-900">{s.title}</span>
-                        <span className="block text-sm text-slate-600">{testCountText(s.testCount)}, at no extra cost</span>
+                        <span className="block text-sm text-slate-600">{testCountText(s)}, at no extra cost</span>
                       </span>
                       <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-gold-700" />
                     </Link>
@@ -107,30 +107,14 @@ export default async function CourseDetailPage({ params }: PageProps<"/courses/[
           {course.subjects.length > 0 && (
             <Reveal as="section">
               <h2 className={H2}>Subjects covered</h2>
-              <ul className="mt-5 flex flex-wrap gap-2">
-                {course.subjects.map((s) => (
-                  <li key={s} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy-900 ring-1 ring-inset ring-navy-100">{s}</li>
-                ))}
-              </ul>
+              <SubjectList subjects={course.subjects} />
             </Reveal>
           )}
 
           {course.syllabus.length > 0 && (
             <Reveal as="section">
               <h2 className={H2}>Syllabus</h2>
-              <div className="mt-6 divide-y divide-navy-100 rounded-[20px] bg-white px-5 ring-1 ring-inset ring-navy-100 sm:px-7">
-                {course.syllabus.map((s) => (
-                  <details key={s.title} className="group py-1">
-                    <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-display text-lg font-semibold text-navy-900 [&::-webkit-details-marker]:hidden">
-                      {s.title}
-                      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-navy-700 transition-transform duration-300 group-open:rotate-45">
-                        <Plus className="h-4 w-4" />
-                      </span>
-                    </summary>
-                    <SyllabusTopics items={s.items} />
-                  </details>
-                ))}
-              </div>
+              <SyllabusList syllabus={course.syllabus} />
             </Reveal>
           )}
 

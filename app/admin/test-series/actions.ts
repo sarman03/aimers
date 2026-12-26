@@ -3,9 +3,10 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminActor } from "@/lib/admin/actor";
-import { createTestSeries, deleteTestSeries, testSeriesSchema, updateTestSeries } from "@/lib/admin/catalog/test-series";
+import { createTestSeries, deleteTestSeries, getTestSeriesAdmin, testSeriesSchema, updateTestSeries } from "@/lib/admin/catalog/test-series";
 import { formValues, invalid, toFormError, type AdminFormState } from "@/lib/admin/form-data";
 import { CACHE_TAGS } from "@/lib/content/cache-tags";
+import { deleteImageByUrl, ImageError, imageFromForm } from "@/lib/media/images";
 import { scheduleForm } from "@/lib/exams/schedule-form";
 import { commitUploadForm, previewUploadForm, type TestUploadState } from "@/lib/exams/upload-form";
 
@@ -14,13 +15,23 @@ export async function saveTestSeriesAction(_prev: AdminFormState, fd: FormData):
   const parsed = testSeriesSchema.safeParse(formValues(fd, ["includedIn"]));
   if (!parsed.success) return invalid(parsed.error);
   const id = String(fd.get("id") ?? "");
+  const current = id ? ((await getTestSeriesAdmin(id))?.thumbnail ?? null) : null;
+  let image;
+  try {
+    image = await imageFromForm(fd, "thumbnail", current, { maxEdge: 1600, actorId: actor.id });
+  } catch (err) {
+    if (err instanceof ImageError) return { error: "Please correct the highlighted fields.", fieldErrors: { thumbnail: err.message } };
+    throw err;
+  }
   let newId = id;
   try {
-    if (id) await updateTestSeries(id, parsed.data, actor);
-    else newId = await createTestSeries(parsed.data, actor);
+    if (id) await updateTestSeries(id, parsed.data, actor, image.url);
+    else newId = await createTestSeries(parsed.data, actor, image.url);
   } catch (err) {
+    await deleteImageByUrl(image.uploaded);
     return toFormError(err);
   }
+  await deleteImageByUrl(image.replaced);
   updateTag(CACHE_TAGS.catalog);
   if (!id) redirect(`/admin/test-series/${newId}?done=created`);
   refresh();

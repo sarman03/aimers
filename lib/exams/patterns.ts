@@ -28,6 +28,9 @@ export type PatternKey = keyof typeof PATTERNS;
 export const PATTERN_KEYS = Object.keys(PATTERNS) as PatternKey[];
 export const isPattern = (v: unknown): v is PatternKey => typeof v === "string" && Object.hasOwn(PATTERNS, v);
 
+/** The full tests of an exam, by its web address: PAU has two, with Biology or Mathematics. */
+export const patternsForExam = (slug: string): PatternKey[] => PATTERN_KEYS.filter((k) => slug.split("-").includes(k.split("-")[0]));
+
 export function patternTotals(key: PatternKey): { questions: number; marks: number } {
   const { sections } = PATTERNS[key];
   return { questions: sections.reduce((n, x) => n + x.questions, 0), marks: sections.reduce((n, x) => n + x.questions * x.marksPerQuestion, 0) };

@@ -1,8 +1,9 @@
 import { cacheLife, cacheTag } from "next/cache";
 import type { Types } from "mongoose";
 import { NOT_SERIES } from "@/lib/admin/catalog/series-batches";
+import { todayInIndia } from "@/lib/auth/age";
 import { connectDB } from "@/lib/db/connect";
-import { Batch, Course, ExamCategory, Test, type CourseDoc, type ExamCategoryDoc } from "@/lib/db/models";
+import { Batch, Course, ExamCategory, PlanItem, Test, type CourseDoc, type ExamCategoryDoc } from "@/lib/db/models";
 import { toSchedule, type SeriesSchedule } from "@/lib/admin/catalog/series-schedule";
 import type { TEST_TYPES } from "@/lib/db/models/test";
 import { TYPE_GROUPS, typeGroupOf } from "@/lib/exams/type-groups";
@@ -12,7 +13,10 @@ import { listCourses } from "./catalog";
 /** A test on the website: what it is, never its questions. */
 export type SeriesTest = { id: string; title: string; questions: number; durationMin: number; opensAt: string | null; isFree: boolean };
 export type TestSeriesSummary = {
-  id: string; title: string; slug: string; description: string; highlights: string[]; validityDays: number; testCount: number;
+  id: string; title: string; slug: string; description: string; highlights: string[]; validityDays: number; thumbnail: string | null;
+  testCount: number;
+  /** Tests in the study plan from today on that students can't take yet. 0 when staff have hidden the schedule. */
+  plannedCount: number;
   category: { name: string; shortName: string; slug: string };
   /** Courses on the website that give this series too: they and their exam are published. */
   includedIn: { title: string; slug: string }[];
@@ -29,7 +33,7 @@ type PublicTest = {
 async function allTestSeries(): Promise<SeriesWithTests[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(CACHE_TAGS.catalog);
+  cacheTag(CACHE_TAGS.catalog, CACHE_TAGS.schedule);
   await connectDB();
   const cats = await ExamCategory.find({ isPublished: true }).sort({ order: 1, name: 1 }).lean<(ExamCategoryDoc & { _id: Types.ObjectId })[]>();
   const docs = await Course.find({ kind: "test_series", isPublished: true, examCategory: { $in: cats.map((c) => c._id) } })
@@ -51,6 +55,7 @@ async function allTestSeries(): Promise<SeriesWithTests[]> {
       },
     },
   ]);
+  const planned = await PlanItem.find({ kind: "test", batches: { $in: batches.map((b) => b._id) }, toDay: { $gte: todayInIndia(new Date()) } }, { batches: 1, test: 1 }).lean();
   const rank = new Map(cats.map((c, i) => [c._id.toString(), i]));
   docs.sort((a, b) => rank.get(a.examCategory.toString())! - rank.get(b.examCategory.toString())!);
   return docs.map((d) => {
@@ -58,10 +63,12 @@ async function allTestSeries(): Promise<SeriesWithTests[]> {
     const batch = batches.find((b) => b.course.equals(d._id));
     const mine = batch ? tests.filter((t) => t.batches.some((b) => b.equals(batch._id))) : [];
     const schedule = toSchedule(d.schedule);
+    const ready = new Set(mine.map((t) => t._id.toString()));
     const included = courses.filter((c) => (d.includedIn ?? []).some((i) => i.equals(c._id)));
     return {
       id: d._id.toString(), title: d.title, slug: d.slug, description: d.description ?? "", highlights: [...(d.highlights ?? [])],
-      validityDays: d.validityDays ?? 365, testCount: mine.length,
+      validityDays: d.validityDays ?? 365, thumbnail: d.thumbnail ?? null, testCount: mine.length,
+      plannedCount: batch && schedule.isPublic ? planned.filter((p) => p.batches.some((b) => b.equals(batch._id)) && !(p.test && ready.has(p.test.toString()))).length : 0,
       category: { name: cat.name, shortName: cat.shortName, slug: cat.slug },
       includedIn: included.map((c) => ({ title: c.title, slug: c.slug })),
       includedInIds: included.map((c) => c._id.toString()),
@@ -77,7 +84,8 @@ async function allTestSeries(): Promise<SeriesWithTests[]> {
 }
 
 const summary = (s: SeriesWithTests): TestSeriesSummary => ({
-  id: s.id, title: s.title, slug: s.slug, description: s.description, highlights: s.highlights, validityDays: s.validityDays, testCount: s.testCount,
+  id: s.id, title: s.title, slug: s.slug, description: s.description, highlights: s.highlights, validityDays: s.validityDays, thumbnail: s.thumbnail,
+  testCount: s.testCount, plannedCount: s.plannedCount,
   category: s.category, includedIn: s.includedIn,
 });
 

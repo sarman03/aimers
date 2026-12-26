@@ -14,9 +14,10 @@ const optionalDateTime = z.preprocess(
   (v) => (typeof v === "string" && v.trim() ? v.trim() : null),
   z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Choose a date and time").nullable(),
 );
-const quarter = (label: string, min: number) =>
+/** A number in steps of 0.25. Without a fallback it must be filled in. */
+const quarter = (label: string, min: number, fallback?: number) =>
   z.preprocess(
-    (v) => (v === "" || v == null ? undefined : Number(v)),
+    (v) => (v === "" || v == null ? fallback : Number(v)),
     z.number({ error: `Enter ${label.toLowerCase()}` }).min(min, `${label} must be at least ${min}`).max(100, `${label} must be 100 or less`).multipleOf(0.25, `${label} must be a multiple of 0.25`),
   );
 
@@ -36,6 +37,7 @@ export const testDetailsSchema = z
     passingPercent: optionalInt("Pass mark", 0, 100),
     shuffleQuestions: checkbox,
     shuffleOptions: checkbox,
+    skipOption: checkbox,
     showAnswers: z.enum(ANSWER_POLICIES, { error: "Choose when answers are shown" }),
   })
   .superRefine((v, ctx) => {
@@ -52,8 +54,10 @@ export const sectionSchema = z.object({
   name: requiredText("Section name", 60),
   marksPerQuestion: quarter("Marks per question", 0.25),
   negativeMarks: quarter("Negative marks", 0),
+  blankMarks: quarter("Marks lost if left blank", 0, 0),
 });
-export type SectionInput = z.infer<typeof sectionSchema>;
+type ParsedSection = z.infer<typeof sectionSchema>;
+export type SectionInput = Omit<ParsedSection, "blankMarks"> & Partial<Pick<ParsedSection, "blankMarks">>;
 
 export const randomPickSchema = z.object({
   subjectId: objectId,

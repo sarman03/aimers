@@ -80,6 +80,22 @@ describe("a correct file", () => {
   });
 });
 
+describe("option E in a file", () => {
+  it("keeps the setting and blank marks, and points out rows without exactly A to D", async () => {
+    const { w } = await world();
+    const four = { option_c: "Three", option_d: "Four" };
+    const good = await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, ...four, skip_option: "yes", blank_marks: "0.25" }), q(four)), false);
+    expect(good.problems).toEqual([]);
+    const t = (await Test.findById(await commitTestUpload(w.admin, good.batchId!)).lean())!;
+    expect([t.skipOption, t.sections[0].blankMarks]).toEqual([true, 0.25]);
+
+    const bad = await previewTestUpload(w.admin, "t.csv", file(q({ ...TEST, ...four, skip_option: "yes" }), q({ ...four, option_e: "Skip" }), q()), false);
+    expect(bad.batchId).toBeNull();
+    expect(bad.rows.map((r) => [r.line, r.ok])).toEqual([[2, true], [3, false], [4, false]]);
+    expect(bad.rows[1].errors[0]).toContain("fill in options A to D only");
+  });
+});
+
 describe("a file with problems", () => {
   it("names each one and saves nothing", async () => {
     const { w } = await world();

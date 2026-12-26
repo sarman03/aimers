@@ -142,6 +142,7 @@ export function TestFacts({ t }: { t: StaffTestDetail }) {
       <Fact label={t.area === "series" ? "Test series" : "Batches"}>{[...(f.isFree ? ["Free for everyone"] : []), ...t.batchLabels].join(", ") || "None"}</Fact>
       <Fact label="Window">{windowText(f.windowStart ? `${f.windowStart}:00+05:30` : null, f.windowEnd ? `${f.windowEnd}:00+05:30` : null)}</Fact>
       <Fact label="Shuffling">{[f.shuffleQuestions && "Questions", f.shuffleOptions && "Options"].filter(Boolean).join(" and ") || "Off"}</Fact>
+      <Fact label="Option E (skip)">{f.skipOption ? "Added to every question" : "Off"}</Fact>
       <Fact label="Answers shown">{answers}</Fact>
     </dl>
   );
@@ -158,7 +159,7 @@ export function TestSections({ t, base, actions, options, editable }: { t: Staff
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 id={`sec-${s.key}`} className="text-lg font-bold">{s.name}</h3>
             <p className="text-sm text-slate-600">
-              {s.questions.length === 1 ? "1 question" : `${s.questions.length} questions`} · +{s.marksPerQuestion} for right{s.negativeMarks ? `, −${s.negativeMarks} for wrong` : ", no negative marking"}
+              {s.questions.length === 1 ? "1 question" : `${s.questions.length} questions`} · +{s.marksPerQuestion} for right{s.negativeMarks ? `, −${s.negativeMarks} for wrong` : ", no negative marking"}{s.blankMarks ? `, −${s.blankMarks} for blank` : ""}
             </p>
           </div>
           {editable && (

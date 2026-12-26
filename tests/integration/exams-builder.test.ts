@@ -30,6 +30,25 @@ describe("test details", () => {
   });
 });
 
+describe("option E", () => {
+  it("needs four options each, stays fixed once published, and is copied with blank marks", async () => {
+    const w = await examWorld();
+    const five = await w.q({ options: ["a", "b", "c", "d", "e"].map((x) => ({ id: `${x}000000`, text: x })), correctOptionId: "a000000" });
+    const id = await createTest(w.details({ skipOption: true }), w.admin);
+    const s = await firstSection(id);
+    await updateSection(id, s.key, { name: "Physics", marksPerQuestion: 1, negativeMarks: 0, blankMarks: 0.25 }, w.admin);
+    await addQuestions(id, s.key, [await w.q(), five], w.admin);
+    await expect(publishTest(id, w.admin)).rejects.toThrow('Question 2 in "Physics" has 5 options');
+    await removeQuestion(id, s.key, (await firstSection(id)).questions[1].key, w.admin);
+    await publishTest(id, w.admin);
+    await expect(updateTestDetails(id, w.details({ skipOption: false }), w.admin)).rejects.toThrow("only while the test is a draft");
+    await updateTestDetails(id, w.details({ skipOption: true, title: "Renamed" }), w.admin);
+    const copy = (await getTestForStaff(w.admin, await duplicateTest(id, w.admin)))!;
+    expect(copy.form.skipOption).toBe(true);
+    expect(copy.sections[0].blankMarks).toBe(0.25);
+  });
+});
+
 describe("building a test", () => {
   it("adds questions by hand without duplicates, and at random by rule", async () => {
     const w = await examWorld();

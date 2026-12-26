@@ -31,6 +31,7 @@ const guide = (seriesNames: string[], subjects: string[], exams: string[]): Guid
   { column: "free", need: "No", what: "yes or no. A free test is open to any signed-in student. Blank means no.", width: 8 },
   { column: "shuffle_questions", need: "No", what: "yes or no. Blank means yes.", width: 17 },
   { column: "shuffle_options", need: "No", what: "yes or no. Blank means no.", width: 15 },
+  { column: "skip_option", need: "No", what: "yes or no. yes adds option E, I don't know / skip, to every question, as in PPMET. It scores 0. Fill in options A to D only. Blank means no.", width: 12 },
   { column: "show_answers", need: "No", what: `One of: ${POLICIES.join(", ")}. Blank means ${ANSWER_POLICY_LABELS.immediate}.`, width: 24 },
   { column: "instructions", need: "No", what: "Shown before the student starts.", width: 34 },
   { column: "section", need: "No", what: `The part of the test, such as Physics. Blank means the same as the row above. Up to ${MAX_SECTIONS} sections.`, width: 14 },
@@ -45,6 +46,7 @@ const guide = (seriesNames: string[], subjects: string[], exams: string[]): Guid
   { column: "explanation", need: "No", what: "Shown with the answer.", width: 36 },
   { column: "marks", need: "No", what: "Marks for a right answer. The same for a whole section, so the section's first row is enough. Blank means 1.", width: 8 },
   { column: "negative_marks", need: "No", what: "Marks taken away for a wrong answer, such as 0.25. The same for a whole section. Blank means 0.", width: 15 },
+  { column: "blank_marks", need: "No", what: "Marks taken away for a question left blank. The same for a whole section. Blank means 0.", width: 12 },
   { column: "image_url", need: "No", what: "An https:// link to a picture for the question. You can also add pictures after uploading, in the question bank.", width: 26 },
 ];
 
@@ -64,7 +66,7 @@ export async function uploadTemplate(actor: Actor): Promise<Sheet[]> {
 
   const first: Record<string, string> = {
     test_title: "Example: Full-length test 1", test_series: series[0]?.label ?? "", test_type: TEST_TYPE_LABELS.mock, duration_minutes: "120",
-    opens_at: example(30), closes_at: example(37), attempts: "1", pass_mark: "40", free: "no", shuffle_questions: "yes", shuffle_options: "no",
+    opens_at: example(30), closes_at: example(37), attempts: "1", pass_mark: "40", free: "no", shuffle_questions: "yes", shuffle_options: "no", skip_option: "no",
     show_answers: ANSWER_POLICY_LABELS.immediate, instructions: "Attempt all questions.", section: subject?.name ?? "Section 1",
     exam: exams[0]?.shortName ?? "", subject: subject?.name ?? "", chapter: chapter?.name ?? "", difficulty: "easy",
     question: "Example: Which organelle is called the powerhouse of the cell?", option_a: "Nucleus", option_b: "Mitochondria", option_c: "Ribosome", option_d: "Golgi body",
@@ -82,7 +84,7 @@ export async function uploadTemplate(actor: Actor): Promise<Sheet[]> {
       widths: UPLOAD_COLUMNS.map((c) => info.find((g) => g.column === c)?.width ?? 16),
       highlight: info.filter((g) => g.need !== "No").map((g) => g.column),
       choices: {
-        test_type: TYPES, show_answers: POLICIES, free: YES_NO, shuffle_questions: YES_NO, shuffle_options: YES_NO,
+        test_type: TYPES, show_answers: POLICIES, free: YES_NO, shuffle_questions: YES_NO, shuffle_options: YES_NO, skip_option: YES_NO,
         difficulty: DIFFICULTIES, correct: OPTION_LETTERS, subject: subjects.map((s) => s.name),
       },
     },

@@ -11,7 +11,7 @@ import type { QuestionFormOptions } from "@/lib/questions/questions";
 import { DIFFICULTY_LABELS } from "@/lib/questions/labels";
 
 type Action = (prev: AdminFormState, fd: FormData) => Promise<AdminFormState>;
-type Section = { key: string; name: string; marksPerQuestion: number; negativeMarks: number };
+type Section = { key: string; name: string; marksPerQuestion: number; negativeMarks: number; blankMarks: number };
 
 const iconButton = "inline-flex h-11 w-11 items-center justify-center rounded-lg text-navy-800 hover:bg-navy-50 disabled:opacity-40";
 
@@ -28,10 +28,11 @@ export function SectionForm({ action, testId, section, canRemove }: { action: Ac
       <input type="hidden" name="id" value={testId} />
       {section && <input type="hidden" name="sectionKey" value={section.key} />}
       <FormAlert state={state} />
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <TextField name="name" label="Section name" defaultValue={section?.name ?? ""} required error={fe.name} placeholder="Chemistry" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="sm:col-span-3"><TextField name="name" label="Section name" defaultValue={section?.name ?? ""} required error={fe.name} placeholder="Chemistry" /></div>
         <NumberField name="marksPerQuestion" label="Marks per question" defaultValue={section?.marksPerQuestion ?? 4} min={0.25} max={100} step={0.25} required error={fe.marksPerQuestion} />
         <NumberField name="negativeMarks" label="Marks lost if wrong" defaultValue={section?.negativeMarks ?? 0} min={0} max={100} step={0.25} required error={fe.negativeMarks} />
+        <NumberField name="blankMarks" label="Marks lost if left blank" defaultValue={section?.blankMarks ?? 0} min={0} max={100} step={0.25} required error={fe.blankMarks} />
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="op" value={section ? "update" : "add"} disabled={pending} className="inline-flex min-h-11 items-center rounded-lg border border-navy-200 px-3 text-sm font-semibold text-navy-900 hover:bg-navy-50 disabled:opacity-60">

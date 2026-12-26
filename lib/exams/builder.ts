@@ -14,6 +14,7 @@ import { TEST_TYPE_LABELS } from "./labels";
 import { notifyTestPublished } from "./notify";
 import { MAX_QUESTIONS, MAX_SECTIONS, newKey, type RandomPickInput, type SectionInput, type TestDetailsInput } from "./schema";
 import { batchScope, canManageTest, canViewTest } from "./scope";
+import { SKIP_NEEDS_OPTIONS } from "./skip";
 
 const oid = (id: string | Types.ObjectId) => new mongoose.Types.ObjectId(id.toString());
 type LeanTest = TestDoc & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
@@ -61,6 +62,7 @@ function detailsDoc(input: TestDetailsInput) {
     passingPercent: input.passingPercent,
     shuffleQuestions: input.shuffleQuestions,
     shuffleOptions: input.shuffleOptions,
+    skipOption: input.skipOption,
     "resultPolicy.showAnswers": input.showAnswers,
   };
 }
@@ -88,6 +90,8 @@ export async function createTest(input: TestDetailsInput, actor: Actor, sections
 export async function updateTestDetails(id: string, input: TestDetailsInput, actor: Actor): Promise<void> {
   const t = await managed(actor, id);
   await checkBatches(actor, input.batches, areaOf(t));
+  // Publishing checks the questions against it, and attempts already hold it.
+  if (t.status !== "draft" && input.skipOption !== Boolean(t.skipOption)) throw new FieldError("skipOption", "Option E can change only while the test is a draft");
   if (t.status !== "draft" && (await hasAttempts(t._id))) {
     if (input.durationMin !== t.durationMin) throw new FieldError("durationMin", "Students have already taken this test, so its duration can't change");
     if (input.shuffleQuestions !== t.shuffleQuestions || input.shuffleOptions !== t.shuffleOptions) throw new FieldError("shuffleQuestions", "Students have already taken this test, so shuffling can't change");
@@ -106,7 +110,7 @@ export async function updateSection(id: string, key: string, input: SectionInput
   await managed(actor, id, { draft: true });
   const r = await Test.updateOne(
     { _id: id, status: "draft", "sections.key": key },
-    { $set: { "sections.$.name": input.name, "sections.$.marksPerQuestion": input.marksPerQuestion, "sections.$.negativeMarks": input.negativeMarks } },
+    { $set: { "sections.$.name": input.name, "sections.$.marksPerQuestion": input.marksPerQuestion, "sections.$.negativeMarks": input.negativeMarks, "sections.$.blankMarks": input.blankMarks ?? 0 } },
   );
   if (r.matchedCount === 0) throw new NotFoundError("This section");
 }
@@ -201,6 +205,18 @@ export async function swapQuestion(id: string, sectionKey: string, key: string, 
   return true;
 }
 
+/** The test adds option E itself, so its questions must stop at D. Questions are numbered as students see them. */
+function checkSkipOption(t: LeanTest, byId: Map<string, { options: unknown[] }>): void {
+  let n = 0;
+  for (const s of t.sections) for (const item of s.questions) {
+    n++;
+    const has = byId.get(item.questionId.toString())!.options.length;
+    if (has !== SKIP_NEEDS_OPTIONS) {
+      throw new AdminRuleError(`Question ${n} in "${s.name}" has ${has} options. This test adds option E itself, so each question needs exactly ${SKIP_NEEDS_OPTIONS}.`);
+    }
+  }
+}
+
 /** Copies each question's current content and version into the test, so later bank edits never change it. */
 export async function publishTest(id: string, actor: Actor): Promise<void> {
   const t = await managed(actor, id, { draft: true });
@@ -213,6 +229,7 @@ export async function publishTest(id: string, actor: Actor): Promise<void> {
   const byId = new Map(qs.map((q) => [q._id.toString(), q]));
   const missing = existingIds(t).filter((qid) => !byId.has(qid.toString()) || byId.get(qid.toString())!.isArchived);
   if (missing.length) throw new AdminRuleError(`${missing.length === 1 ? "1 question has" : `${missing.length} questions have`} been archived or deleted from the bank. Remove or swap ${missing.length === 1 ? "it" : "them"} first.`);
+  if (t.skipOption) checkSkipOption(t, byId);
   const sections = t.sections.map((s) => ({
     ...s,
     questions: s.questions.map((item: Item) => {
@@ -276,9 +293,9 @@ export async function duplicateTest(id: string, actor: Actor, to?: TestArea): Pr
   const batches = area !== areaOf(t) ? [] : scope ? t.batches.filter((b) => scope.some((s) => s.equals(b))) : t.batches;
   const copy = await Test.create({
     title: `Copy of ${t.title}`.slice(0, 150), type: t.type, area, instructions: t.instructions, batches, isFree: t.isFree, durationMin: t.durationMin,
-    windowStart: null, windowEnd: null, maxAttempts: t.maxAttempts, passingPercent: t.passingPercent, shuffleQuestions: t.shuffleQuestions, shuffleOptions: t.shuffleOptions,
+    windowStart: null, windowEnd: null, maxAttempts: t.maxAttempts, passingPercent: t.passingPercent, shuffleQuestions: t.shuffleQuestions, shuffleOptions: t.shuffleOptions, skipOption: Boolean(t.skipOption),
     resultPolicy: { showAnswers: t.resultPolicy?.showAnswers ?? "immediate", answersReleasedAt: null },
-    sections: t.sections.map((s) => ({ key: s.key, name: s.name, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, questions: s.questions.map((q) => ({ key: q.key, questionId: q.questionId })) })),
+    sections: t.sections.map((s) => ({ key: s.key, name: s.name, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, blankMarks: s.blankMarks ?? 0, questions: s.questions.map((q) => ({ key: q.key, questionId: q.questionId })) })),
     createdBy: oid(actor.id),
   });
   await audit(actor, "duplicated", copy._id.toString(), { from: id, area });
@@ -339,10 +356,10 @@ export type StaffTestDetail = {
   id: string; area: TestArea; status: TestDoc["status"]; canManage: boolean; attempts: number; typeLabel: string; batchLabels: string[];
   form: {
     title: string; type: TestDoc["type"]; instructions: string; batches: string[]; isFree: boolean; durationMin: number; windowStart: string; windowEnd: string;
-    maxAttempts: number; passingPercent: number | null; shuffleQuestions: boolean; shuffleOptions: boolean; showAnswers: string;
+    maxAttempts: number; passingPercent: number | null; shuffleQuestions: boolean; shuffleOptions: boolean; skipOption: boolean; showAnswers: string;
   };
   answersReleasedAt: string | null; windowEndAt: string | null;
-  sections: { key: string; name: string; marksPerQuestion: number; negativeMarks: number; questions: BuilderQuestion[] }[];
+  sections: { key: string; name: string; marksPerQuestion: number; negativeMarks: number; blankMarks: number; questions: BuilderQuestion[] }[];
   totals: { questions: number; maxScore: number };
 };
 
@@ -375,6 +392,7 @@ export async function getTestForStaff(actor: Actor, id: string): Promise<StaffTe
     name: s.name,
     marksPerQuestion: s.marksPerQuestion,
     negativeMarks: s.negativeMarks,
+    blankMarks: s.blankMarks ?? 0,
     questions: s.questions.map<BuilderQuestion>((item) => {
       const bank = byId.get(item.questionId.toString());
       const src = item.snapshot ?? bank;
@@ -402,7 +420,7 @@ export async function getTestForStaff(actor: Actor, id: string): Promise<StaffTe
     form: {
       title: t.title, type: t.type, instructions: t.instructions ?? "", batches: t.batches.map(String), isFree: t.isFree, durationMin: t.durationMin,
       windowStart: toDateTimeInput(t.windowStart), windowEnd: toDateTimeInput(t.windowEnd), maxAttempts: t.maxAttempts, passingPercent: t.passingPercent ?? null,
-      shuffleQuestions: t.shuffleQuestions, shuffleOptions: t.shuffleOptions, showAnswers: t.resultPolicy?.showAnswers ?? "immediate",
+      shuffleQuestions: t.shuffleQuestions, shuffleOptions: t.shuffleOptions, skipOption: Boolean(t.skipOption), showAnswers: t.resultPolicy?.showAnswers ?? "immediate",
     },
     answersReleasedAt: t.resultPolicy?.answersReleasedAt?.toISOString() ?? null,
     windowEndAt: t.windowEnd?.toISOString() ?? null,

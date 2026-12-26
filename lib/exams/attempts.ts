@@ -5,6 +5,7 @@ import { Attempt, Test, type AttemptDoc, type TestDoc } from "@/lib/db/models";
 import { testBatchIds } from "./access";
 import { evaluate, type AttemptResult } from "./evaluate";
 import { SAVE_GRACE_MS } from "./labels";
+import { SKIP_ID } from "./skip";
 
 export type LeanTest = TestDoc & { _id: Types.ObjectId };
 export type LeanAttempt = AttemptDoc & { _id: Types.ObjectId };
@@ -115,7 +116,8 @@ export async function startAttempt(studentId: string, testId: string, now = new 
     const items = test.shuffleQuestions ? shuffle(s.questions) : s.questions;
     return items.map((q) => {
       const ids = (q.snapshot?.options ?? []).map((o: { id: string }) => o.id);
-      return { questionKey: q.key, options: test.shuffleOptions ? shuffle(ids) : ids };
+      const shown = test.shuffleOptions ? shuffle(ids) : ids;
+      return { questionKey: q.key, options: test.skipOption ? [...shown, SKIP_ID] : shown };
     });
   });
   try {

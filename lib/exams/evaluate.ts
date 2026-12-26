@@ -1,14 +1,16 @@
+import { SKIP_ID } from "./skip";
+
 /**
  * Scores an attempt. Pure: same input, same result; no database, no clock.
- * Each question is correct (+marks), incorrect (−negative) or unanswered (0). An answer naming an option the question
- * doesn't have counts as unanswered.
+ * Each question is correct (+marks), incorrect (−negative) or unanswered (−blank marks, usually 0). Choosing the skip
+ * option is unanswered too, but never loses marks. An answer naming an option the question doesn't have counts as blank.
  */
 
 export type EvalQuestion = {
   key: string;
   snapshot: { options: { id: string }[]; correctOptionId: string; subject: string | { toString(): string }; chapter?: string | { toString(): string } | null };
 };
-export type EvalSection = { key: string; name: string; marksPerQuestion: number; negativeMarks: number; questions: EvalQuestion[] };
+export type EvalSection = { key: string; name: string; marksPerQuestion: number; negativeMarks: number; blankMarks?: number; questions: EvalQuestion[] };
 export type EvalAnswer = { questionKey: string; selectedOptionId: string | null };
 
 export type Tally = { correct: number; incorrect: number; unanswered: number; total: number; score: number; maxScore: number };
@@ -51,8 +53,10 @@ export function evaluate(
       const sel = chosen.get(q.key) ?? null;
       const valid = sel !== null && q.snapshot.options.some((o) => o.id === sel);
       const status: QuestionOutcome["status"] = !valid ? "unanswered" : sel === q.snapshot.correctOptionId ? "correct" : "incorrect";
-      const marks = status === "correct" ? s.marksPerQuestion : status === "incorrect" ? -s.negativeMarks : 0;
-      const o: QuestionOutcome = { key: q.key, selectedOptionId: valid ? sel : null, status, marks };
+      const skipped = !valid && sel === SKIP_ID;
+      const lost = status === "incorrect" ? s.negativeMarks : skipped ? 0 : (s.blankMarks ?? 0);
+      const marks = status === "correct" ? s.marksPerQuestion : lost ? -lost : 0;
+      const o: QuestionOutcome = { key: q.key, selectedOptionId: valid || skipped ? sel : null, status, marks };
       questions.push(o);
       add(st, o, s.marksPerQuestion);
       add(total, o, s.marksPerQuestion);

@@ -180,3 +180,57 @@ test("admin sees the result and releases answers", async () => {
   await expect(student.getByText("Correct answer", { exact: true }).first()).toBeVisible();
   await expect(student.getByText("Because 5 is right.")).toBeVisible();
 });
+
+test("option E scores 0, and blank questions are warned about and lose marks", async () => {
+  const page = admin;
+  const title = `Skip test ${Date.now().toString(36)}`;
+  await page.goto("/admin/tests/new");
+  await page.getByLabel("Title").fill(title);
+  await page.getByRole("checkbox", { name: /University Entrance 2027/ }).check();
+  await page.getByLabel("Add option E: I don't know / skip").check();
+  await page.getByRole("button", { name: "Create test" }).click();
+  await expect(page).toHaveURL(/\/admin\/tests\/[a-f0-9]{24}(\?done=created)?$/);
+  const url = page.url().replace(/\?.*$/, "");
+  await expect(page.getByText("Added to every question", { exact: true })).toBeVisible();
+
+  await page.getByText("Section name and marking").click();
+  const form = page.locator("details").filter({ hasText: "Section name and marking" });
+  await form.getByLabel("Marks lost if left blank").fill("0.25");
+  await form.getByRole("button", { name: "Save section" }).click();
+  await expect(page.getByText("−0.25 for blank")).toBeVisible();
+  await page.goto(`${url}/add?q=E2E+exam+question`);
+  await page.getByLabel("Search").fill("E2E exam question");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByText("6 questions", { exact: true })).toBeVisible();
+  await page.getByLabel("Tick all on this page").check();
+  await page.getByRole("button", { name: "Add 6 selected" }).click();
+  await expect(page.getByText("Added 6 questions.")).toBeVisible();
+  await page.goto(url);
+  await page.getByRole("button", { name: "Publish" }).click();
+  await confirmDialog(page, "Publish");
+  await expect(page.getByText("Published. Its students can see it now.")).toBeVisible();
+
+  const s = student;
+  await s.goto(`/student/tests/${url.split("/").pop()}`);
+  await expect(s.getByText("You lose 0.25 for each question left blank.")).toBeVisible();
+  await expect(s.getByText(/It scores 0 and never counts as a wrong answer/)).toBeVisible();
+  await s.getByRole("button", { name: "Start test" }).click();
+  await expect(s).toHaveURL(/\/exam\/[a-f0-9]{24}$/);
+  await choose(s, "right");
+  await s.getByRole("button", { name: /Save & Next/ }).click();
+  await expect(s.getByRole("radio")).toHaveCount(5);
+  await s.getByText("I don't know / skip", { exact: true }).click();
+  await expect(s.getByRole("radio", { name: /^Option E: I don't know \/ skip/ })).toBeChecked();
+  await expect(s.getByText("All answers saved")).toBeVisible();
+  await s.screenshot({ path: test.info().outputPath("option-e.png") });
+
+  await s.getByRole("button", { name: "Submit test" }).first().click();
+  const dialog = s.getByRole("dialog", { name: "Submit the test?" });
+  await expect(dialog.getByText("4 questions are blank. You lose marks for these. Choose E if you don't know.")).toBeVisible();
+  await s.screenshot({ path: test.info().outputPath("submit-warning.png") });
+  await dialog.getByRole("button", { name: "Submit test" }).click();
+  await expect(s.getByRole("region", { name: "Your score" })).toContainText("0/6"); // 1 + 0 − 4 × 0.25
+  await expect(s.getByText("Skipped · 0", { exact: true })).toBeVisible();
+  await expect(s.getByText("Not answered · -0.25", { exact: true })).toHaveCount(4);
+  await s.screenshot({ path: test.info().outputPath("result.png"), fullPage: true });
+});

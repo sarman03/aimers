@@ -10,6 +10,7 @@ import { eligibility, loadAttempt, type LeanAttempt, type LeanTest } from "./att
 import type { AttemptResult } from "./evaluate";
 import { TEST_TYPE_LABELS } from "./labels";
 import { batchScope, canViewTest } from "./scope";
+import { SKIP_ID, SKIP_TEXT } from "./skip";
 import { typeGroupOf, type TypeGroupKey } from "./type-groups";
 
 const totalQuestions = (t: LeanTest) => t.sections.reduce((n, s) => n + s.questions.length, 0);
@@ -29,14 +30,17 @@ export function answersPolicyNote(test: LeanTest, now = new Date()): string | nu
   return "Correct answers will be shown when your teacher releases them.";
 }
 
+/** The option a test adds to each of its questions, if it does. */
+const skipOptions = (test: LeanTest) => (test.skipOption ? [{ id: SKIP_ID, text: SKIP_TEXT, image: null }] : []);
+
 // ---------- The exam screen ----------
 
 export type ExamQuestion = {
   key: string; number: number; sectionKey: string; text: string; image: string | null; options: { id: string; text: string; image: string | null }[];
 };
 export type ExamPayload = {
-  attemptId: string; testId: string; title: string; deadline: string; serverNow: string;
-  sections: { key: string; name: string; marksPerQuestion: number; negativeMarks: number; count: number }[];
+  attemptId: string; testId: string; title: string; deadline: string; serverNow: string; skipOption: boolean;
+  sections: { key: string; name: string; marksPerQuestion: number; negativeMarks: number; blankMarks: number; count: number }[];
   questions: ExamQuestion[];
   answers: Record<string, { selectedOptionId: string | null; markedForReview: boolean }>;
 };
@@ -44,12 +48,13 @@ export type ExamPayload = {
 /** What the browser gets: questions and options in this attempt's order, without correct answers or explanations. */
 export function examPayload(attempt: LeanAttempt, test: LeanTest, now = new Date()): ExamPayload {
   const items = new Map(test.sections.flatMap((s) => s.questions.map((q) => [q.key, { q, section: s.key }] as const)));
+  const skip = skipOptions(test);
   const questions: ExamQuestion[] = [];
   for (const o of attempt.order) {
     const it = items.get(o.questionKey);
     if (!it?.q.snapshot) continue;
     const snap = it.q.snapshot;
-    const byId = new Map(snap.options.map((x) => [x.id, x]));
+    const byId = new Map([...snap.options, ...skip].map((x) => [x.id, x]));
     questions.push({
       key: o.questionKey,
       number: questions.length + 1,
@@ -65,7 +70,8 @@ export function examPayload(attempt: LeanAttempt, test: LeanTest, now = new Date
     title: test.title,
     deadline: attempt.deadline.toISOString(),
     serverNow: now.toISOString(),
-    sections: test.sections.map((s) => ({ key: s.key, name: s.name, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, count: s.questions.length })),
+    skipOption: Boolean(test.skipOption),
+    sections: test.sections.map((s) => ({ key: s.key, name: s.name, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, blankMarks: s.blankMarks ?? 0, count: s.questions.length })),
     questions,
     answers: Object.fromEntries(attempt.answers.map((a) => [a.questionKey, { selectedOptionId: a.selectedOptionId ?? null, markedForReview: a.markedForReview }])),
   };
@@ -104,12 +110,13 @@ export async function resultView(studentId: string, attemptId: string, now = new
   const cn = new Map(chapters.map((c) => [c._id.toString(), c.name]));
   const items = new Map(test.sections.flatMap((s) => s.questions.map((q) => [q.key, q] as const)));
   const outcomes = new Map(result.questions.map((q) => [q.key, q]));
+  const skip = skipOptions(test);
   const questions: ResultView["questions"] = [];
   for (const o of attempt.order) {
     const snap = items.get(o.questionKey)?.snapshot;
     const out = outcomes.get(o.questionKey);
     if (!snap || !out) continue;
-    const byId = new Map(snap.options.map((x) => [x.id, x]));
+    const byId = new Map([...snap.options, ...skip].map((x) => [x.id, x]));
     questions.push({
       number: questions.length + 1,
       key: o.questionKey,
@@ -192,7 +199,7 @@ export async function listStudentTests(studentId: string, now = new Date()): Pro
 }
 
 export type TestIntro = StudentTestRow & {
-  instructions: string; sections: { name: string; count: number; marksPerQuestion: number; negativeMarks: number }[];
+  instructions: string; skipOption: boolean; sections: { name: string; count: number; marksPerQuestion: number; negativeMarks: number; blankMarks: number }[];
   canStart: boolean; blockedReason: string | null;
   attempts: { id: string; attemptNo: number; status: string; score: number | null; maxScore: number | null; percent: number | null; submittedAt: string | null }[];
 };
@@ -220,7 +227,8 @@ export async function testIntro(studentId: string, testId: string, now = new Dat
   return {
     ...row,
     instructions: t.instructions ?? "",
-    sections: t.sections.map((s) => ({ name: s.name, count: s.questions.length, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks })),
+    skipOption: Boolean(t.skipOption),
+    sections: t.sections.map((s) => ({ name: s.name, count: s.questions.length, marksPerQuestion: s.marksPerQuestion, negativeMarks: s.negativeMarks, blankMarks: s.blankMarks ?? 0 })),
     canStart: row.state === "in_progress" || e.ok,
     blockedReason: row.state === "in_progress" || e.ok ? null : BLOCKED[e.reason] ?? null,
     attempts: attempts.map((a) => {

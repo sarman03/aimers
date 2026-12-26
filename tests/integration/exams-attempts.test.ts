@@ -146,6 +146,40 @@ describe("answering and submitting", () => {
   });
 });
 
+describe("option E and blank questions", () => {
+  it("puts skip last, scores it 0, and takes blank marks the same way on submit and time-out", async () => {
+    const { w, id } = await published({ skipOption: true, shuffleOptions: true, maxAttempts: 2 });
+    await Test.updateOne({ _id: id }, { $set: { "sections.0.blankMarks": 0.25 } });
+    for (const timeOut of [false, true]) {
+      const { attemptId } = await startAttempt(w.student.id, id);
+      const a = (await Attempt.findById(attemptId).lean())!;
+      const t = (await Test.findById(id).lean())!;
+      for (const o of a.order) expect([o.options.length, o.options.indexOf("skip")]).toEqual([5, 4]);
+      const payload = examPayload(a, t);
+      expect(payload.skipOption).toBe(true);
+      expect(payload.questions[0].options[4]).toEqual({ id: "skip", text: "I don't know / skip", image: null });
+
+      await saveAnswer(w.student.id, attemptId, a.order[0].questionKey, { selectedOptionId: "skip", markedForReview: false });
+      if (timeOut) await Attempt.updateOne({ _id: attemptId }, { $set: { deadline: new Date(Date.now() - MIN) } });
+      else await submitAttempt(w.student.id, attemptId);
+      const r = await resultView(w.student.id, attemptId);
+      if ("inProgress" in r) throw new Error("expected a result");
+      expect(r.status).toBe(timeOut ? "auto_submitted" : "submitted");
+      // Skipped 0, two Biology blanks -0.25 each, the Chemistry blank 0.
+      expect(r.result).toMatchObject({ correct: 0, incorrect: 0, unanswered: 4, score: -0.5 });
+      expect(r.questions[0]).toMatchObject({ status: "unanswered", marks: 0 });
+      expect(r.questions[0].options[4]).toMatchObject({ id: "skip", chosen: true, correct: false });
+    }
+  });
+
+  it("refuses skip on an ordinary test", async () => {
+    const { w, id } = await published();
+    const { attemptId } = await startAttempt(w.student.id, id);
+    const a = (await Attempt.findById(attemptId).lean())!;
+    expect(await code(saveAnswer(w.student.id, attemptId, a.order[0].questionKey, { selectedOptionId: "skip", markedForReview: false }))).toBe("invalid");
+  });
+});
+
 describe("results and lists", () => {
   it("hides answers until the policy allows", async () => {
     const { w, id } = await published({ showAnswers: "manual" });
@@ -186,7 +220,7 @@ describe("results and lists", () => {
     expect(rows[0]).toMatchObject({ state: "done", attemptsUsed: 1, latest: { attemptId, score: 0, maxScore: 5 } });
     const intro = (await testIntro(w.student.id, id))!;
     expect(intro).toMatchObject({ canStart: false, blockedReason: "You've used all your attempts." });
-    expect(intro.sections).toEqual([{ name: "Section 1", count: 3, marksPerQuestion: 1, negativeMarks: 0 }, { name: "Chemistry", count: 1, marksPerQuestion: 2, negativeMarks: 0.5 }]);
+    expect(intro.sections).toEqual([{ name: "Section 1", count: 3, marksPerQuestion: 1, negativeMarks: 0, blankMarks: 0 }, { name: "Chemistry", count: 1, marksPerQuestion: 2, negativeMarks: 0.5, blankMarks: 0 }]);
 
     await setTestClosed(id, true, w.admin);
     expect((await listStudentTests(w.student.id))[0].state).toBe("closed");

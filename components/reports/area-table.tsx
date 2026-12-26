@@ -13,7 +13,7 @@ export function AreaTable({ caption, rows, showSubject = false }: { caption: str
             <th scope="col" className="px-3 py-3 font-semibold">Accuracy</th>
             <th scope="col" className="px-3 py-3 font-semibold">Right</th>
             <th scope="col" className="px-3 py-3 font-semibold">Wrong</th>
-            <th scope="col" className="px-3 py-3 font-semibold">Skipped</th>
+            <th scope="col" className="px-3 py-3 font-semibold">Not answered</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-navy-100">

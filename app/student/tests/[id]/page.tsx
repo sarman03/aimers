@@ -65,10 +65,11 @@ export default async function TestIntroPage({ params, searchParams }: PageProps<
               {t.sections.map((s) => (
                 <li key={s.name} className="rounded-xl border border-navy-100 bg-white p-3 text-sm">
                   <span className="font-semibold text-navy-900">{s.name}</span>: {s.count} questions, +{s.marksPerQuestion} for each right answer
-                  {s.negativeMarks ? `, −${s.negativeMarks} for each wrong answer` : ", no marks lost for wrong answers"}. Unanswered questions score 0.
+                  {s.negativeMarks ? `, −${s.negativeMarks} for each wrong answer` : ", no marks lost for wrong answers"}. {s.blankMarks ? `You lose ${s.blankMarks} for each question left blank.` : "Unanswered questions score 0."}
                 </li>
               ))}
             </ul>
+            {t.skipOption && <p className="mt-3 text-sm text-slate-700"><span className="font-semibold text-navy-900">Option E</span> means &ldquo;I don&rsquo;t know&rdquo;. It scores 0 and never counts as a wrong answer.</p>}
           </section>
 
           <section aria-labelledby="instructions">

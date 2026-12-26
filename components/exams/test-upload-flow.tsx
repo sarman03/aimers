@@ -32,6 +32,7 @@ function Summary({ p }: { p: TestUploadPreview }) {
     ["Pass mark", d.passingPercent === null ? "None" : `${d.passingPercent}%`],
     ["Free for everyone", yes(d.isFree)],
     ["Shuffle", d.shuffleQuestions || d.shuffleOptions ? [d.shuffleQuestions && "Questions", d.shuffleOptions && "Options"].filter(Boolean).join(" and ") : "No"],
+    ["Option E (skip)", d.skipOption ? "Added to every question" : "No"],
     ["Answers shown", ANSWER_POLICY_LABELS[d.showAnswers]],
   ];
   return (
@@ -43,7 +44,7 @@ function Summary({ p }: { p: TestUploadPreview }) {
       {d.instructions && <p className="mt-4 whitespace-pre-line text-sm text-slate-700"><span className="font-semibold text-navy-900">Instructions:</span> {d.instructions}</p>}
       <ul aria-label="Sections" className="mt-4 grid gap-2 border-t border-navy-50 pt-4 text-sm">
         {p.sections.map((s) => (
-          <li key={s.name}><span className="font-semibold text-navy-900">{s.name}</span>: {count(s.questions, "question")}, +{s.marksPerQuestion} right, {s.negativeMarks ? `−${s.negativeMarks}` : "0"} wrong</li>
+          <li key={s.name}><span className="font-semibold text-navy-900">{s.name}</span>: {count(s.questions, "question")}, +{s.marksPerQuestion} right, {s.negativeMarks ? `−${s.negativeMarks}` : "0"} wrong{s.blankMarks ? `, −${s.blankMarks} blank` : ""}</li>
         ))}
       </ul>
     </div>

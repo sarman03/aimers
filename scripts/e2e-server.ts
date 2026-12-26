@@ -105,7 +105,7 @@ async function seedReports() {
   }
   const testId = await createTest({
     title: "Reports seed test", area: "course", type: "chapter", instructions: "", batches: [batch!._id.toString()], isFree: false, durationMin: 30, windowStart: null, windowEnd: null,
-    maxAttempts: 1, passingPercent: null, shuffleQuestions: false, shuffleOptions: false, showAnswers: "immediate",
+    maxAttempts: 1, passingPercent: null, shuffleQuestions: false, shuffleOptions: false, skipOption: false, showAnswers: "immediate",
   }, admin);
   await addQuestions(testId, (await Test.findById(testId).lean())!.sections[0].key, questions, admin);
   await publishTest(testId, admin);

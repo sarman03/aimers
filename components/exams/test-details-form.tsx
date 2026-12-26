@@ -47,6 +47,10 @@ export function TestDetailsForm({ action, area, id, initial, batchOptions, locke
       <div className="grid gap-1 sm:grid-cols-2">
         <CheckboxField name="shuffleQuestions" label="Shuffle questions within sections" defaultChecked={initial?.shuffleQuestions ?? true} />
         <CheckboxField name="shuffleOptions" label="Shuffle answer options" defaultChecked={initial?.shuffleOptions ?? false} />
+        <div className="sm:col-span-2">
+          <CheckboxField name="skipOption" label="Add option E: I don't know / skip" defaultChecked={initial?.skipOption ?? false} hint="For PPMET. Added to every question, scores 0 and never counts as wrong. Questions need exactly 4 options." />
+          {fe.skipOption && <p className="mt-1 text-sm text-red-700">{fe.skipOption}</p>}
+        </div>
         {fe.shuffleQuestions && <p className="text-sm text-red-700 sm:col-span-2">{fe.shuffleQuestions}</p>}
       </div>
 

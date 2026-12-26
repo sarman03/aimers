@@ -270,6 +270,8 @@ export function ExamScreen({ payload }: { payload: ExamPayload }) {
     return c;
   }, [questions, statusOf]);
   const answeredCount = counts.answered + counts.answered_marked;
+  const costly = new Set(sections.filter((s) => s.blankMarks > 0).map((s) => s.key));
+  const costlyBlanks = questions.filter((q) => costly.has(q.sectionKey) && !answers[q.key]?.selectedOptionId).length;
 
   if (!current) return <p className="p-8">This test has no questions.</p>;
 
@@ -365,7 +367,7 @@ export function ExamScreen({ payload }: { payload: ExamPayload }) {
               <span className="font-bold text-navy-900">Question {current.number}</span> of {questions.length}
               {section && sections.length > 1 && <> · {section.name}</>}
             </p>
-            {section && <p>+{section.marksPerQuestion} right{section.negativeMarks ? ` · −${section.negativeMarks} wrong` : " · no negative marks"}</p>}
+            {section && <p>+{section.marksPerQuestion} right{section.negativeMarks ? ` · −${section.negativeMarks} wrong` : " · no negative marks"}{section.blankMarks ? ` · −${section.blankMarks} blank` : ""}</p>}
           </div>
 
           <div className="rounded-2xl border border-navy-100 bg-white p-5 sm:p-6">
@@ -493,6 +495,11 @@ export function ExamScreen({ payload }: { payload: ExamPayload }) {
             <div className="rounded-xl bg-violet-50 p-3"><dt className="text-xs font-semibold text-violet-800">Marked</dt><dd className="text-2xl font-extrabold tabular-nums text-violet-900">{counts.marked + counts.answered_marked}</dd></div>
           </dl>
           <p className="mt-4 text-sm text-slate-600">You can&rsquo;t change your answers after submitting.{remaining !== null && remaining > 0 && ` You still have ${spokenTime(remaining)}.`}</p>
+          {costlyBlanks > 0 && (
+            <p className="mt-3 rounded-lg bg-gold-50 p-3 text-sm font-medium text-navy-900">
+              {costlyBlanks === 1 ? "1 question is blank. You lose marks for it." : `${costlyBlanks} questions are blank. You lose marks for these.`}{payload.skipOption && " Choose E if you don't know."}
+            </p>
+          )}
           {submitError && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-800">{submitError}</p>}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <button type="button" onClick={() => submitDialog.current?.close()} disabled={phase === "submitting"} className={navButton}>Keep working</button>

@@ -10,6 +10,7 @@ import {
 import { inScope, subjectScope } from "@/lib/questions/scope";
 import { createTest, testBatchOptions } from "./builder";
 import { MAX_QUESTIONS, MAX_SECTIONS, sectionSchema, testDetailsSchema, type SectionInput, type TestDetailsInput } from "./schema";
+import { SKIP_NEEDS_OPTIONS } from "./skip";
 import { TEST_COLUMNS, readDateTime, readShowAnswers, readTestType, readYesNo, type TestColumn } from "./upload-fields";
 
 /*
@@ -17,7 +18,7 @@ import { TEST_COLUMNS, readDateTime, readShowAnswers, readTestType, readYesNo, t
  * row. The questions go through the same checks as a question import and are added to the question bank as well.
  */
 
-export const UPLOAD_COLUMNS = [...TEST_COLUMNS, "section", ...IMPORT_COLUMNS];
+export const UPLOAD_COLUMNS = [...TEST_COLUMNS, "section", ...IMPORT_COLUMNS, "blank_marks"];
 const REQUIRED = ["test_title", "duration_minutes", "subject", "question", "option_a", "option_b", "correct"];
 
 type Section = SectionInput & { lines: number[] };
@@ -92,6 +93,7 @@ async function readDetails(actor: Actor, rows: RawRow[]): Promise<{ details: Tes
     passingPercent: cell.pass_mark.replace(/\s*%$/, ""),
     shuffleQuestions: yesNo("shuffle_questions", true),
     shuffleOptions: yesNo("shuffle_options", false),
+    skipOption: yesNo("skip_option", false),
     showAnswers: read("show_answers", "immediate", readShowAnswers, "See the choices in the template."),
   };
   const parsed = testDetailsSchema.safeParse(candidate);
@@ -126,7 +128,7 @@ function readSections(rows: RawRow[]): { sections: Section[]; rows: RawRow[]; pr
   if (groups.length > MAX_SECTIONS) problems.push(`section: a test can have at most ${MAX_SECTIONS} sections; this file has ${groups.length}.`);
   const filled = new Map<RawRow, RawRow>();
   const sections = groups.map((g) => {
-    const mark = (c: "marks" | "negative_marks", fallback: string) => {
+    const mark = (c: "marks" | "negative_marks" | "blank_marks", fallback: string) => {
       const first = g.rows.find((r) => r[c]);
       const other = first && g.rows.find((r) => r[c] && !same(r[c], first[c]) && Number(r[c]) !== Number(first[c]));
       if (other) problems.push(`${c}: row ${other._line} differs from row ${first._line}. All questions in "${g.name}" need the same marks. Use another section for different marks.`);
@@ -134,10 +136,11 @@ function readSections(rows: RawRow[]): { sections: Section[]; rows: RawRow[]; pr
     };
     const marks = mark("marks", "1");
     const negative = mark("negative_marks", "0");
+    const blank = mark("blank_marks", "0");
     for (const r of g.rows) filled.set(r, { ...r, marks, negative_marks: negative });
-    const parsed = sectionSchema.safeParse({ name: g.name, marksPerQuestion: marks, negativeMarks: negative });
+    const parsed = sectionSchema.safeParse({ name: g.name, marksPerQuestion: marks, negativeMarks: negative, blankMarks: blank });
     if (!parsed.success) for (const i of parsed.error.issues) problems.push(`section "${g.name}": ${i.message}.`);
-    return { ...(parsed.success ? parsed.data : { name: g.name, marksPerQuestion: 0, negativeMarks: 0 }), lines: g.rows.map((r) => Number(r._line)) };
+    return { ...(parsed.success ? parsed.data : { name: g.name, marksPerQuestion: 0, negativeMarks: 0, blankMarks: 0 }), lines: g.rows.map((r) => Number(r._line)) };
   });
   return { sections, rows: rows.map((r) => filled.get(r)!), problems };
 }
@@ -155,6 +158,15 @@ function markRepeats(rows: RawRow[], preview: PreviewRow[]) {
   });
 }
 
+/** The test adds option E itself, so a file that fills in E, or stops before D, would shift the letters. */
+function markSkipOption(preview: PreviewRow[]) {
+  for (const r of preview) {
+    if (r.options === SKIP_NEEDS_OPTIONS) continue;
+    r.ok = false;
+    r.errors.push(`This test adds option E (skip) itself, so fill in options A to D only. This row has ${r.options}.`);
+  }
+}
+
 /** Checks a whole file. If nothing is wrong, keeps it for an hour so "Create draft test" makes exactly what was shown. */
 export async function previewTestUpload(actor: Actor, fileName: string, bytes: Uint8Array, createMissing: boolean): Promise<TestUploadPreview> {
   const raw = await parseQuestionFile(fileName, bytes, { required: REQUIRED, dateTimes: ["opens_at", "closes_at"] });
@@ -165,6 +177,7 @@ export async function previewTestUpload(actor: Actor, fileName: string, bytes: U
   problems.push(...sectionProblems);
   const { preview, valid } = await validateImport(actor, rows, { createMissing });
   markRepeats(rows, preview);
+  if (details?.skipOption) markSkipOption(preview);
 
   let batchId: string | null = null;
   if (details && problems.length === 0 && preview.every((r) => r.ok)) {

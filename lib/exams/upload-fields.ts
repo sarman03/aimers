@@ -4,7 +4,7 @@ import { ANSWER_POLICY_LABELS, TEST_TYPE_LABELS } from "./labels";
 /** The test's own columns in an upload file, before the question columns. They are filled in the first question's row. */
 export const TEST_COLUMNS = [
   "test_title", "test_series", "test_type", "duration_minutes", "opens_at", "closes_at", "attempts", "pass_mark", "free",
-  "shuffle_questions", "shuffle_options", "show_answers", "instructions",
+  "shuffle_questions", "shuffle_options", "skip_option", "show_answers", "instructions",
 ] as const;
 export type TestColumn = (typeof TEST_COLUMNS)[number];
 

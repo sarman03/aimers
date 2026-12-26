@@ -38,6 +38,7 @@ const section = new Schema(
     name: { type: String, required: true, trim: true },
     marksPerQuestion: { type: Number, required: true, default: 4 },
     negativeMarks: { type: Number, required: true, default: 1 },
+    blankMarks: { type: Number, default: 0 }, // lost for a question left blank; never for the skip option
     questions: { type: [item], default: [] },
   },
   { _id: false },
@@ -59,6 +60,7 @@ const schema = new Schema(
     passingPercent: { type: Number, default: null },
     shuffleQuestions: { type: Boolean, default: true },
     shuffleOptions: { type: Boolean, default: false },
+    skipOption: { type: Boolean, default: false }, // adds option E, "I don't know / skip" (lib/exams/skip.ts)
     resultPolicy: {
       showAnswers: { type: String, enum: ANSWER_POLICIES, default: "immediate" },
       answersReleasedAt: { type: Date, default: null },

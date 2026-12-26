@@ -40,6 +40,19 @@ describe("evaluate", () => {
     expect(r.questions[0]).toEqual({ key: "q1", selectedOptionId: null, status: "unanswered", marks: 0 });
   });
 
+  it("scores the skip option as unanswered, even with negative marks, and remembers it was chosen", () => {
+    const r = evaluate(sections, [{ questionKey: "q1", selectedOptionId: "skip" }], { startedAt: start, submittedAt: at(1) });
+    expect(r).toMatchObject({ correct: 0, incorrect: 0, unanswered: 6, score: 0 });
+    expect(r.questions[0]).toEqual({ key: "q1", selectedOptionId: "skip", status: "unanswered", marks: 0 });
+  });
+
+  it("takes marks for a blank question but not for the skip option", () => {
+    const s = [{ key: "s", name: "S", marksPerQuestion: 1, negativeMarks: 0, blankMarks: 0.25, questions: [q("a1", "a"), q("a2", "a"), q("a3", "a")] }];
+    const r = evaluate(s, [{ questionKey: "a1", selectedOptionId: "a" }, { questionKey: "a2", selectedOptionId: "skip" }], { startedAt: start, submittedAt: at(1) });
+    expect(r).toMatchObject({ correct: 1, incorrect: 0, unanswered: 2, score: 0.75 });
+    expect(r.questions.map((x) => x.marks)).toEqual([1, 0, -0.25]);
+  });
+
   it("can go below zero and rounds the percentage to 2 places", () => {
     const wrong = ["q1", "q2", "q3", "q4", "q5", "q6"].map((k) => ({ questionKey: k, selectedOptionId: k === "q1" ? "b" : "a" }));
     const r = evaluate(sections, wrong, { startedAt: start, submittedAt: at(1) });

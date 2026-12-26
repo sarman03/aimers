@@ -1,6 +1,7 @@
 import { Check, Minus, X } from "lucide-react";
 import type { Tally } from "@/lib/exams/evaluate";
 import type { ResultView } from "@/lib/exams/views";
+import { SKIP_ID } from "@/lib/exams/skip";
 import { OPTION_LETTERS } from "@/lib/questions/labels";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +18,7 @@ export function TallyTable({ caption, rows }: { caption: string; rows: { label: 
             <th scope="col" className="px-3 py-3 font-semibold">Score</th>
             <th scope="col" className="px-3 py-3 font-semibold">Right</th>
             <th scope="col" className="px-3 py-3 font-semibold">Wrong</th>
-            <th scope="col" className="px-3 py-3 font-semibold">Skipped</th>
+            <th scope="col" className="px-3 py-3 font-semibold">Not answered</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-navy-100">
@@ -51,7 +52,8 @@ const STATUS = {
 } as const;
 
 export function QuestionReview({ q, showAnswers }: { q: ResultView["questions"][number]; showAnswers: boolean }) {
-  const s = STATUS[q.status];
+  const skipped = q.options.some((o) => o.chosen && o.id === SKIP_ID);
+  const s = skipped ? { ...STATUS.unanswered, label: "Skipped" } : STATUS[q.status];
   return (
     <li className="rounded-2xl border border-navy-100 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -71,7 +73,7 @@ export function QuestionReview({ q, showAnswers }: { q: ResultView["questions"][
               key={o.id}
               className={cn(
                 "flex items-start gap-3 rounded-xl border p-3 text-sm",
-                o.correct ? "border-emerald-600 bg-emerald-50" : o.chosen ? (showAnswers ? "border-red-300 bg-red-50" : "border-navy-900 bg-navy-50") : "border-navy-100",
+                o.correct ? "border-emerald-600 bg-emerald-50" : o.chosen ? (showAnswers && !skipped ? "border-red-300 bg-red-50" : "border-navy-900 bg-navy-50") : "border-navy-100",
               )}
             >
               <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-navy-900 ring-1 ring-navy-200">{OPTION_LETTERS[i]}</span>

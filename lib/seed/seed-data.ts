@@ -59,7 +59,7 @@ const highlightsFor = (exam: string) => [
   `${exam}-based practice`,
   "One-on-one live mentorship, with guidance and report reviews",
   "Instant results with performance analysis",
-  "Downloadable study material",
+  "Study material to read online",
 ];
 
 export const SEED_COURSES: SeedCourse[] = [

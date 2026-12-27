@@ -46,5 +46,8 @@ next-env.d.ts
 # local file storage (development stand-in for R2)
 /.data/
 
+# PDF viewer files, copied from node_modules by scripts/copy-pdfjs.mjs
+/public/pdfjs/
+
 # k6 load-test kit (session cookies)
 scripts/load/kit.json

@@ -3,7 +3,7 @@ import { Schema, model, models, type InferSchemaType, type Model } from "mongoos
 export const MATERIAL_TYPES = ["notes", "practice_paper", "pyq", "important_questions", "revision", "other"] as const;
 export type MaterialType = (typeof MATERIAL_TYPES)[number];
 
-/** A file in the private bucket (types: lib/storage/formats.ts). fileKey is never sent to a browser; downloads go through /api/materials/[id]/download. */
+/** A file in the private bucket (types: lib/storage/formats.ts). fileKey is never sent to a browser; students read it in the on-site viewer (/api/materials/[id]/view), staff download it (/api/materials/[id]/download). */
 const schema = new Schema(
   {
     title: { type: String, required: true, trim: true },
@@ -20,7 +20,7 @@ const schema = new Schema(
     isFree: { type: Boolean, default: false },
     isPublished: { type: Boolean, default: true },
     uploadedBy: { type: Schema.Types.ObjectId, required: true }, // users._id
-    downloads: { type: Number, default: 0 },
+    downloads: { type: Number, default: 0 }, // times opened, by students and staff
   },
   { timestamps: true },
 );

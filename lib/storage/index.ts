@@ -12,6 +12,8 @@ export { safeFileName, type FileExt, type StorageDriver } from "./types";
 export const VIDEO_URL_TTL_SEC = 4 * 60 * 60;
 export const UPLOAD_URL_TTL_SEC = 15 * 60;
 export const DOWNLOAD_URL_TTL_SEC = 5 * 60;
+/** The viewer fetches the file as soon as it has the link, so the link needn't outlive that. */
+export const VIEW_URL_TTL_SEC = 60;
 
 /** R2 when its four variables are set; the local disk store in development and tests; production without R2 is an error. */
 export function storageMode(): "r2" | "local" {

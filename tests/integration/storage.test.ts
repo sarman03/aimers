@@ -103,8 +103,8 @@ describe("upload intents", () => {
     const student = { id: new mongoose.Types.ObjectId().toString(), role: "student" as const };
     const ok = { fileName: "x.pdf", size: 1000, contentType: "application/pdf" };
     await expect(createUploadIntent(student, ok)).rejects.toMatchObject({ status: 403 });
-    await expect(createUploadIntent(admin, { ...ok, contentType: "image/png" })).rejects.toThrow("Allowed for study material: PDF, Word");
-    await expect(createUploadIntent(admin, { ...ok, fileName: "x.exe" })).rejects.toThrow("Allowed for study material: PDF, Word");
+    await expect(createUploadIntent(admin, { ...ok, contentType: "image/png" })).rejects.toThrow("Allowed for study material: PDF, JPG");
+    await expect(createUploadIntent(admin, { ...ok, fileName: "x.exe" })).rejects.toThrow("Allowed for study material: PDF, JPG");
     await expect(createUploadIntent(admin, { ...ok, size: MAX_MATERIAL_BYTES + 1 })).rejects.toThrow("50 MB");
     await expect(createUploadIntent(admin, { ...ok, size: 0 })).rejects.toBeInstanceOf(UploadError);
     const r = await createUploadIntent(teacher, ok);
@@ -127,25 +127,21 @@ describe("upload intents", () => {
   });
 
   const bytes = (...b: number[]) => new Uint8Array([...b, ...new Array(40).fill(65)]);
-  const ZIP = bytes(0x50, 0x4b, 3, 4);
-  const OLE = bytes(0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1);
-  const samples: [string, FileExt, Uint8Array, "inline" | "attachment"][] = [
-    ["a.docx", "docx", ZIP, "attachment"], ["a.pptx", "pptx", ZIP, "attachment"], ["a.xlsx", "xlsx", ZIP, "attachment"], ["a.zip", "zip", ZIP, "attachment"],
-    ["a.doc", "doc", OLE, "attachment"], ["a.ppt", "ppt", OLE, "attachment"], ["a.xls", "xls", OLE, "attachment"],
-    ["a.JPEG", "jpg", bytes(0xff, 0xd8, 0xff), "inline"], ["a.png", "png", bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), "inline"],
-    ["a.webp", "webp", new TextEncoder().encode("RIFF1234WEBPVP8 "), "inline"], ["a.txt", "txt", new TextEncoder().encode("नोट्स"), "inline"],
+  const samples: [string, FileExt, Uint8Array][] = [
+    ["a.JPEG", "jpg", bytes(0xff, 0xd8, 0xff)], ["a.png", "png", bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)],
+    ["a.webp", "webp", new TextEncoder().encode("RIFF1234WEBPVP8 ")], ["a.txt", "txt", new TextEncoder().encode("नोट्स")],
   ];
   const send = async (name: string, ext: FileExt, body: Uint8Array) => {
     const { key, url } = await createUploadIntent(admin, { fileName: name, size: body.byteLength, contentType: CONTENT_TYPES[ext] });
     expect((await put(url, body)).status).toBe(200);
     return key;
   };
-  it.each(samples)("stores and serves %s", async (name, ext, body, disposition) => {
+  it.each(samples)("stores and serves %s", async (name, ext, body) => {
     const key = await send(name, ext, body);
     expect(key.endsWith(`.${ext}`)).toBe(true);
     await claimUpload(admin.id, key);
     const got = await GET(new Request(new URL(await storage().presignGet(key, { fileName: "Notes", ttlSec: 60 }), BASE)));
-    expect(got.headers.get("content-disposition")).toBe(`${disposition}; filename="Notes.${ext}"`);
+    expect(got.headers.get("content-disposition")).toBe(`inline; filename="Notes.${ext}"`);
     expect(got.headers.get("content-type")).toBe(ext === "txt" ? "text/plain; charset=utf-8" : CONTENT_TYPES[ext]);
     expect(new Uint8Array(await got.arrayBuffer())).toEqual(body);
   });
@@ -153,6 +149,10 @@ describe("upload intents", () => {
     const key = await send(name, ext, new Uint8Array([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xff, 0xff]));
     await expect(claimUpload(admin.id, key)).rejects.toThrow("renamed from another type");
     expect(await storage().head(key)).toBeNull();
+  });
+
+  it.each(["docx", "doc", "pptx", "ppt", "xlsx", "xls", "zip"] as const)("refuses .%s: the on-site viewer can't show it", async (ext) => {
+    await expect(createUploadIntent(admin, { fileName: `a.${ext}`, size: 10, contentType: CONTENT_TYPES[ext] })).rejects.toThrow("as PDF first");
   });
 
   it("makes file names safe for headers", () => {

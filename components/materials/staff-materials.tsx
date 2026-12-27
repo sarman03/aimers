@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { buttonClasses } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
 import { MATERIAL_TYPE_LABELS, formatFileSize } from "@/lib/materials/labels";
-import { formatLabel } from "@/lib/storage/formats";
+import { formatLabel, viewKind } from "@/lib/storage/formats";
 import type { MaterialFilters, StaffMaterialRow } from "@/lib/materials/materials";
 
 const TYPES = Object.entries(MATERIAL_TYPE_LABELS).map(([value, label]) => ({ value, label }));
@@ -41,7 +41,7 @@ export function MaterialFiltersForm({ base, filters, subjects, batches }: { base
 export function StaffMaterialsTable({ rows, base, emptyText }: { rows: StaffMaterialRow[]; base: string; emptyText: string }) {
   if (rows.length === 0) return <EmptyState title="No materials found" description={emptyText} />;
   return (
-    <Table caption="Study materials" head={<><Th>Material</Th><Th>Type</Th><Th>For</Th><Th>Status</Th><Th className="text-right">Downloads</Th><Th><span className="sr-only">File</span></Th></>}>
+    <Table caption="Study materials" head={<><Th>Material</Th><Th>Type</Th><Th>For</Th><Th>Status</Th><Th className="text-right">Times opened</Th><Th><span className="sr-only">File</span></Th></>}>
       {rows.map((m) => (
         <tr key={m.id}>
           <Td>
@@ -56,7 +56,7 @@ export function StaffMaterialsTable({ rows, base, emptyText }: { rows: StaffMate
           <Td>{m.batches.length ? m.batches.map((b) => b.label).join(", ") : <span className="text-slate-600">All students</span>}</Td>
           <Td>
             <span className="flex flex-wrap gap-1">
-              <StatusPill on={m.isPublished} onLabel="Visible" offLabel="Draft" />
+              <StatusPill on={m.isPublished && viewKind(m.fileName) !== null} onLabel="Visible" offLabel={m.isPublished ? "Hidden: replace with a PDF" : "Draft"} />
               {m.isFree && <span className="inline-flex rounded-full bg-gold-50 px-2.5 py-0.5 text-xs font-bold text-gold-700">Free</span>}
             </span>
           </Td>

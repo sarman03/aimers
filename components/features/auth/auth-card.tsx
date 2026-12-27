@@ -5,7 +5,7 @@ import { AnswerSheet } from "@/components/public-ui/answer-sheet";
 import { TileGrid } from "@/components/public-ui/tile-grid";
 import { cn } from "@/lib/utils";
 
-const INCLUDED = ["Live classes on Google Meet", "Chapter-wise and full-length tests", "Results and analysis straight after each test", "Study material to read and download"];
+const INCLUDED = ["Live classes on Google Meet", "Chapter-wise and full-length tests", "Results and analysis straight after each test", "Study material to read online"];
 
 /**
  * Login and register: a dark panel about what students get beside the white form card. On phones

@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/pdfjs/**",
     // Not part of this project (created by an editor extension)
     ".github/modernize/**",
   ]),

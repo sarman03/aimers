@@ -6,12 +6,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { clearTestDB, startTestDB, stopTestDB } from "../helpers/db";
 import { PUT } from "@/app/api/storage/local/route";
 import { AuditLog, Batch, Chapter, Course, Enrolment, ExamCategory, Material, Subject, TeacherAssignment } from "@/lib/db/models";
-import { canDownload, listMaterialsForStudent } from "@/lib/materials/access";
+import { canOpen, listMaterialsForStudent } from "@/lib/materials/access";
 import {
   createMaterial, deleteMaterial, getMaterialForStaff, listMaterialsForStaff, materialFormOptions, materialSchema, updateMaterial, type MaterialInput,
 } from "@/lib/materials/materials";
 import { storage } from "@/lib/storage";
-import { CONTENT_TYPES } from "@/lib/storage/formats";
 import { createUploadIntent } from "@/lib/storage/uploads";
 
 let dir = "";
@@ -150,30 +149,36 @@ describe("student access", () => {
     expect((await listMaterialsForStudent(s.student.id)).items.map((i) => i.title)).toEqual(["Syllabus"]);
   });
 
-  it("names downloads after the title, with the file's own type", async () => {
+  it("hides older files the viewer can't show from students, but not from staff", async () => {
     const s = await setup();
-    const fileKey = await uploaded(s.admin, new Uint8Array([0x50, 0x4b, 3, 4, 1, 2]), "ch1.PPTX", CONTENT_TYPES.pptx);
-    const id = await createMaterial(s.input({ fileKey }), s.admin);
-    expect(await canDownload(s.student, id)).toMatchObject({ ok: true, fileName: "Cell notes.pptx" });
-    expect((await listMaterialsForStudent(s.student.id)).items[0].format).toBe("PowerPoint");
+    const id = await createMaterial(s.input({ fileKey: await uploaded(s.admin) }), s.admin);
+    await Material.updateOne({ _id: id }, { $set: { fileName: "ch1.PPTX" } });
+    expect(await canOpen(s.student, id)).toEqual({ ok: false, reason: "not_found" });
+    const list = await listMaterialsForStudent(s.student.id);
+    expect(list.items).toEqual([]);
+    expect(list.options.subjects).toEqual([]);
+    expect(await canOpen(s.admin, id)).toMatchObject({ ok: true, fileName: "Cell notes.pptx" });
+    await Material.updateOne({ _id: id }, { $set: { fileName: "ch1.JPEG" } });
+    expect(await canOpen(s.student, id)).toMatchObject({ ok: true });
+    expect((await listMaterialsForStudent(s.student.id)).items[0].format).toBe("JPG");
   });
 
-  it("decides downloads for every role", async () => {
+  it("decides who may open what for every role", async () => {
     const s = await setup();
     const paid = await createMaterial(s.input({ fileKey: await uploaded(s.admin) }), s.admin);
     const free = await createMaterial(s.input({ title: "Free sheet", batches: [s.b._id.toString()], isFree: true, fileKey: await uploaded(s.admin) }), s.admin);
     const draft = await createMaterial(s.input({ title: "Draft", isPublished: false, fileKey: await uploaded(s.admin) }), s.admin);
 
-    expect(await canDownload(s.student, paid)).toMatchObject({ ok: true, fileName: "Cell notes.pdf" });
-    expect(await canDownload(s.other, paid)).toEqual({ ok: false, reason: "forbidden" });
-    expect(await canDownload(s.other, free)).toMatchObject({ ok: true });
-    expect(await canDownload(s.student, draft)).toEqual({ ok: false, reason: "not_found" });
-    expect(await canDownload(s.teacher, draft)).toMatchObject({ ok: true });
-    expect(await canDownload(s.teacher2, paid)).toEqual({ ok: false, reason: "forbidden" });
-    expect(await canDownload(s.admin, draft)).toMatchObject({ ok: true });
-    expect(await canDownload(s.student, "nope")).toEqual({ ok: false, reason: "not_found" });
+    expect(await canOpen(s.student, paid)).toMatchObject({ ok: true, fileName: "Cell notes.pdf" });
+    expect(await canOpen(s.other, paid)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await canOpen(s.other, free)).toMatchObject({ ok: true });
+    expect(await canOpen(s.student, draft)).toEqual({ ok: false, reason: "not_found" });
+    expect(await canOpen(s.teacher, draft)).toMatchObject({ ok: true });
+    expect(await canOpen(s.teacher2, paid)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await canOpen(s.admin, draft)).toMatchObject({ ok: true });
+    expect(await canOpen(s.student, "nope")).toEqual({ ok: false, reason: "not_found" });
 
     await Enrolment.updateOne({ student: s.student.id }, { $set: { status: "suspended" } });
-    expect(await canDownload(s.student, paid)).toEqual({ ok: false, reason: "forbidden" });
+    expect(await canOpen(s.student, paid)).toEqual({ ok: false, reason: "forbidden" });
   });
 });

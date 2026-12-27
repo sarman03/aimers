@@ -118,7 +118,7 @@ export function UploadField({ current, error, onBusyChange }: { current?: { name
         }}
         className="mt-1.5 block w-full rounded-lg border border-navy-200 bg-white text-sm text-navy-900 file:mr-3 file:min-h-11 file:cursor-pointer file:border-0 file:bg-navy-900 file:px-4 file:font-semibold file:text-white hover:file:bg-navy-800 disabled:opacity-60"
       />
-      <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">{UPLOAD_RULES.material.allowed} The file is stored privately; students get a link that works for 5 minutes.</p>
+      <p id={`${id}-hint`} className="mt-1 text-xs text-slate-600">{UPLOAD_RULES.material.allowed} The file is stored privately; students read it on the website and can&rsquo;t download it.</p>
       {up.phase === "uploading" && (
         <UploadProgress name={up.name} loaded={up.loaded} total={up.size} elapsedMs={up.elapsedMs} onCancel={() => xhr.current?.abort()} />
       )}

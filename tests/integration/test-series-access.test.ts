@@ -6,7 +6,7 @@ import { enrol, makeSeries, publishedTest } from "../helpers/series";
 import { Course, Enrolment, Lecture, LiveClass, Material } from "@/lib/db/models";
 import { listStudentAnnouncements } from "@/lib/dashboard/announcements";
 import { canWatch } from "@/lib/lectures/access";
-import { canDownload } from "@/lib/materials/access";
+import { canOpen } from "@/lib/materials/access";
 import { listLecturesForStudent } from "@/lib/lectures/access";
 import { activeBatchIds, listClassesForBatches } from "@/lib/classes/student";
 import { studentIdsForTestBatches, testBatchIds } from "@/lib/exams/access";
@@ -92,7 +92,7 @@ describe("a series gives tests only", () => {
     const user = { id: buyer, role: "student" as const };
     expect(await listClassesForBatches(await activeBatchIds(buyer), "upcoming")).toEqual([]);
     expect(await canWatch(user, lecture._id.toString())).toMatchObject({ ok: false });
-    expect(await canDownload(user, material._id.toString())).toMatchObject({ ok: false });
+    expect(await canOpen(user, material._id.toString())).toMatchObject({ ok: false });
     expect((await listLecturesForStudent(buyer)).items).toEqual([]);
     // The course student still has all of it.
     expect(await canWatch({ id: w.student.id, role: "student" }, lecture._id.toString())).toMatchObject({ ok: true });

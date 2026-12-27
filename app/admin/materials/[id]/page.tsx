@@ -23,7 +23,7 @@ export default async function MaterialPage({ params }: PageProps<"/admin/materia
       </nav>
       <h1 className="mt-3 text-3xl font-extrabold">{m.title}</h1>
       <p className="mt-2 text-sm text-slate-600">
-        {m.typeLabel} · added {formatDate(m.createdAt)} · {m.downloads === 1 ? "1 download" : `${m.downloads} downloads`} ·{" "}
+        {m.typeLabel} · added {formatDate(m.createdAt)} · {m.downloads === 1 ? "opened once" : `opened ${m.downloads} times`} ·{" "}
         <a href={`/api/materials/${m.id}/download`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center font-semibold text-navy-800 underline underline-offset-4">Open file</a>
       </p>
       <section aria-labelledby="details" className="mt-6">

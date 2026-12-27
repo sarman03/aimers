@@ -205,7 +205,7 @@ This only sends an email. It doesn't stop the charges.
 - [ ] In the admin, upload a short MP4 lecture for a test batch and save it.
 - [ ] Log in as a student with access to that batch, and check that the video plays and can be skipped forward.
 - [ ] Log in as a student without access, and check that they can't see it.
-- [ ] Upload a PDF in Study materials and download it as a student.
+- [ ] Upload a PDF in Study materials and open it as a student.
 - [ ] The next day, open the bucket in Cloudflare and check that there is a `backups` folder.
 - [ ] Delete the test lecture and PDF from the website.
 

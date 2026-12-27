@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import type { AdminFormState } from "@/lib/admin/form-data";
 import { MATERIAL_TYPE_LABELS } from "@/lib/materials/labels";
+import { viewKind } from "@/lib/storage/formats";
 import type { MaterialFormOptions, StaffMaterialRow } from "@/lib/materials/materials";
 import { UploadField } from "./upload-field";
 
@@ -34,9 +35,14 @@ export function MaterialForm({ action, initial, options }: {
       <div className="sm:col-span-2"><FormAlert state={state} /></div>
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <div className="sm:col-span-2">
+        {initial && !viewKind(initial.fileName) && (
+          <p className="mb-3 rounded-xl border border-gold-300 bg-gold-50 p-3 text-sm font-semibold text-navy-900">
+            Students can&rsquo;t see this material: this type of file can&rsquo;t be shown on the website. Save it as a PDF and replace the file below.
+          </p>
+        )}
         <UploadField current={initial ? { name: initial.fileName, size: initial.fileSize } : undefined} error={fe.file} onBusyChange={setUploading} />
       </div>
-      <TextField className="sm:col-span-2" name="title" label="Title" defaultValue={initial?.title} required error={fe.title} placeholder="e.g. Cell structure: chapter notes" hint="Students see this, and the downloaded file is named after it." />
+      <TextField className="sm:col-span-2" name="title" label="Title" defaultValue={initial?.title} required error={fe.title} placeholder="e.g. Cell structure: chapter notes" hint="Students see this above the file." />
       <SelectField name="type" label="Type" options={TYPES} defaultValue={initial?.type ?? "notes"} required error={fe.type} />
       <div
         className="grid gap-4 sm:col-span-2 sm:grid-cols-3"
@@ -61,7 +67,7 @@ export function MaterialForm({ action, initial, options }: {
           name="isFree"
           label="Free for every signed-in student"
           defaultChecked={initial?.isFree}
-          hint={options.canMakeGeneral ? "Anyone with an account can download it, enrolled or not. Free material can be left without a batch." : "Anyone with an account can download it, enrolled or not."}
+          hint={options.canMakeGeneral ? "Anyone with an account can read it, enrolled or not. Free material can be left without a batch." : "Anyone with an account can read it, enrolled or not."}
         />
         <CheckboxField name="isPublished" label="Visible to students" defaultChecked={initial?.isPublished ?? true} hint="Untick to keep it as a draft." />
       </div>

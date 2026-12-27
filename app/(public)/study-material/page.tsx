@@ -27,7 +27,7 @@ export default async function StudyMaterialPage() {
   const notes = await listFreeResources({ type: "notes" });
   return (
     <>
-      <PageHero title="Study material" description="Download course material from your dashboard, organised by subject, chapter and topic." />
+      <PageHero title="Study material" description="Read course material in your dashboard, organised by subject, chapter and topic." />
       <Container className="py-16 sm:py-20">
         <SectionTitle title="What's included" />
         <div className="mt-10"><FeatureGrid items={TYPES} /></div>

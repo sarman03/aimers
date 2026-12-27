@@ -52,6 +52,6 @@ Netlify, MongoDB Atlas, Google, Cloudflare and Razorpay; only Razorpay also need
 - [ ] Run the k6 load test (README → Load test) with 300 students for 60 minutes against the production setup before real students use it, or against a copy. Under 1% of requests may fail, and 95% of saves must answer within 800 ms. Then run the cleanup.
 
 ## 10. Final checks (both)
-- [ ] Register a new student (with a real email), buy a course, join a class link, download a PDF, take a test and see the result.
+- [ ] Register a new student (with a real email), buy a course, join a class link, open a study material PDF, take a test and see the result.
 - [ ] Admin: record an offline payment and see the student get access; release answers for a test; download a batch report CSV.
 - [ ] Phone check on Android Chrome and iPhone Safari: home, course page, login, dashboard and the exam screen.

@@ -33,10 +33,11 @@ export const MAX_MATERIAL_BYTES = 50 * MB;
 export const MAX_VIDEO_BYTES = 2 * 1024 * MB;
 
 export const UPLOAD_RULES: Record<UploadPurpose, { exts: readonly FileExt[]; max: number; allowed: string }> = {
+  // Only what the on-site viewer can show: students read material on the website and can't download it.
   material: {
-    exts: ["pdf", "doc", "docx", "ppt", "pptx", "xls", "xlsx", "jpg", "png", "webp", "txt", "zip"],
+    exts: ["pdf", "jpg", "png", "webp", "txt"],
     max: MAX_MATERIAL_BYTES,
-    allowed: "Allowed for study material: PDF, Word, PowerPoint, Excel, JPG, PNG, WebP, TXT or ZIP, up to 50 MB.",
+    allowed: "Allowed for study material: PDF, JPG, PNG, WebP or TXT, up to 50 MB. Save Word, PowerPoint and Excel files as PDF first.",
   },
   lecture: { exts: ["mp4", "mov", "webm"], max: MAX_VIDEO_BYTES, allowed: "Allowed for lectures: MP4, MOV or WebM, up to 2 GB." },
 };
@@ -47,12 +48,28 @@ export const IMAGES_ALLOWED = "Allowed for images: JPG, PNG or WebP, up to 4 MB.
 
 const MKV = "MKV videos don't play on many phones and browsers. In OBS, choose File, then Remux Recordings, to turn it into an MP4, and upload that.";
 
-/** The file's type for this kind of upload, going by its name; null if it isn't allowed there. */
-export function uploadExt(purpose: UploadPurpose, fileName: string): FileExt | null {
+/** The file's type going by its name; null if it is one the site has never stored. */
+export function fileExt(fileName: string): FileExt | null {
   const raw = /\.([a-z0-9]+)$/.exec(fileName.trim().toLowerCase())?.[1];
   const ext = raw === "jpeg" ? "jpg" : raw;
-  return UPLOAD_RULES[purpose].exts.find((e) => e === ext) ?? null;
+  return FILE_EXTS.find((e) => e === ext) ?? null;
 }
+
+/** The file's type for this kind of upload, going by its name; null if it isn't allowed there. */
+export function uploadExt(purpose: UploadPurpose, fileName: string): FileExt | null {
+  const ext = fileExt(fileName);
+  return ext && UPLOAD_RULES[purpose].exts.includes(ext) ? ext : null;
+}
+
+export type ViewKind = "pdf" | "image" | "text";
+/** How the on-site viewer shows a study material; null for older Word, PowerPoint, Excel and ZIP uploads, which it can't. */
+export function viewKind(fileName: string): ViewKind | null {
+  const ext = uploadExt("material", fileName);
+  if (!ext) return null;
+  return ext === "pdf" ? "pdf" : ext === "txt" ? "text" : "image";
+}
+/** The same test as viewKind() !== null, for database queries. */
+export const VIEWABLE_NAME_RE = /\.(pdf|jpe?g|png|webp|txt)\s*$/i;
 
 export function wrongTypeMessage(purpose: UploadPurpose, fileName: string): string {
   const { allowed } = UPLOAD_RULES[purpose];
@@ -85,6 +102,6 @@ export const acceptFor = (purpose: UploadPurpose) =>
 const FORMAT_LABELS: Partial<Record<FileExt, string>> = { doc: "Word", docx: "Word", ppt: "PowerPoint", pptx: "PowerPoint", xls: "Excel", xlsx: "Excel", webp: "WebP" };
 /** "PDF", "Word", "JPG"… for a study material's file name. */
 export function formatLabel(fileName: string): string {
-  const ext = uploadExt("material", fileName);
+  const ext = fileExt(fileName);
   return ext ? (FORMAT_LABELS[ext] ?? ext.toUpperCase()) : "File";
 }

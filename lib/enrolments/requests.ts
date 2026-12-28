@@ -3,7 +3,7 @@ import type { Actor } from "@/lib/admin/actor";
 import { NotFoundError } from "@/lib/admin/errors";
 import { writeAudit } from "@/lib/audit/write-audit";
 import { connectDB } from "@/lib/db/connect";
-import { Batch, Course, Enrolment, EnrolmentRequest, ExamCategory, REQUEST_STATUSES } from "@/lib/db/models";
+import { Batch, Course, Enrolment, EnrolmentRequest, ExamCategory, REQUEST_STATUSES, type EnrolmentRequestDoc } from "@/lib/db/models";
 import { alertTeam } from "@/lib/email/team";
 import { enrolmentRequestAlert } from "@/lib/email/templates";
 import { EXPIRY_WARNING_DAYS } from "@/lib/payments/student";
@@ -94,12 +94,45 @@ export type RequestRow = {
   student: { id: string; name: string; email: string; mobile: string; city: string };
 };
 
-export async function listRequestsAdmin(opts: { status: RequestStatus; page?: number }) {
+/**
+ * Requests not marked activated whose student can already open the course, directly or (for a series) through a course
+ * that includes it. Same rule as getEnrolView: access close to ending doesn't count, as the student may be renewing.
+ */
+async function requestsWithAccess(): Promise<mongoose.Types.ObjectId[]> {
+  const open = await EnrolmentRequest.find({ status: { $ne: "activated" } }, { student: 1, course: 1 }).lean();
+  if (open.length === 0) return [];
+  const [enrolments, series] = await Promise.all([
+    Enrolment.find(
+      { student: { $in: open.map((r) => r.student) }, status: { $in: ["active", "paused"] }, validUntil: { $gt: new Date(Date.now() + EXPIRY_WARNING_DAYS * DAY) } },
+      { student: 1, course: 1, status: 1 },
+    ).lean(),
+    Course.find({ _id: { $in: open.map((r) => r.course) }, kind: "test_series" }, { includedIn: 1 }).lean(),
+  ]);
+  const key = (student: unknown, course: unknown) => `${student}:${course}`;
+  const enrolled = new Set(enrolments.map((e) => key(e.student, e.course)));
+  const active = new Set(enrolments.filter((e) => e.status === "active").map((e) => key(e.student, e.course)));
+  const includedIn = new Map(series.map((c) => [c._id.toString(), c.includedIn ?? []]));
+  return open
+    .filter((r) => enrolled.has(key(r.student, r.course)) || (includedIn.get(r.course.toString()) ?? []).some((c) => active.has(key(r.student, c))))
+    .map((r) => r._id);
+}
+
+/** Every status together lists what needs work first: new, then activated, then dismissed; newest first in each. */
+export async function listRequestsAdmin(opts: { status: RequestStatus | "all"; page?: number }) {
   await connectDB();
   const page = Math.max(1, Math.floor(opts.page ?? 1) || 1);
+  const withAccess = await requestsWithAccess();
+  const shownStatus = { $addFields: { status: { $cond: [{ $in: ["$_id", withAccess] }, "activated", "$status"] } } };
   const [docs, grouped] = await Promise.all([
-    EnrolmentRequest.find({ status: opts.status }).sort({ lastClickedAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
-    EnrolmentRequest.aggregate<{ _id: RequestStatus; n: number }>([{ $group: { _id: "$status", n: { $sum: 1 } } }]),
+    EnrolmentRequest.aggregate<EnrolmentRequestDoc & { _id: mongoose.Types.ObjectId }>([
+      shownStatus,
+      ...(opts.status === "all" ? [] : [{ $match: { status: opts.status } }]),
+      { $addFields: { order: { $indexOfArray: [REQUEST_STATUSES, "$status"] } } },
+      { $sort: { order: 1, lastClickedAt: -1, _id: -1 } },
+      { $skip: (page - 1) * PAGE_SIZE },
+      { $limit: PAGE_SIZE },
+    ]),
+    EnrolmentRequest.aggregate<{ _id: RequestStatus; n: number }>([shownStatus, { $group: { _id: "$status", n: { $sum: 1 } } }]),
   ]);
   const [people, courses] = await Promise.all([
     users().find({ _id: { $in: docs.map((d) => d.student) } }).toArray(),
@@ -122,12 +155,13 @@ export async function listRequestsAdmin(opts: { status: RequestStatus; page?: nu
       },
     };
   });
-  return { rows, counts, total: counts[opts.status], pageSize: PAGE_SIZE };
+  const total = opts.status === "all" ? counts.new + counts.activated + counts.dismissed : counts[opts.status];
+  return { rows, counts, total, pageSize: PAGE_SIZE };
 }
 
 export async function countNewRequests(): Promise<number> {
   await connectDB();
-  return EnrolmentRequest.countDocuments({ status: "new" });
+  return EnrolmentRequest.countDocuments({ status: "new", _id: { $nin: await requestsWithAccess() } });
 }
 
 export async function setRequestStatus(id: string, status: "new" | "dismissed", actor: Actor): Promise<void> {

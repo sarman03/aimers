@@ -78,4 +78,47 @@ describe("enrolment requests", () => {
     expect((await listRequestsAdmin({ status: "dismissed" })).total).toBe(1);
     await expect(setRequestStatus("nope", "new", actor)).rejects.toThrow();
   });
+
+  it("lists every status together: new first, then activated, then dismissed", async () => {
+    const { courseId } = await setup();
+    const ids = Array.from({ length: 4 }, () => new mongoose.Types.ObjectId().toString());
+    const at = (n: number) => new Date(Date.now() - n * DAY);
+    await EnrolmentRequest.create([
+      { student: ids[0], course: courseId, status: "dismissed", lastClickedAt: at(0) },
+      { student: ids[1], course: courseId, status: "activated", lastClickedAt: at(1) },
+      { student: ids[2], course: courseId, status: "new", lastClickedAt: at(3) },
+      { student: ids[3], course: courseId, status: "new", lastClickedAt: at(2) },
+    ]);
+    const { rows, total, counts } = await listRequestsAdmin({ status: "all" });
+    expect(rows.map((r) => r.student.id)).toEqual([ids[3], ids[2], ids[1], ids[0]]);
+    expect(total).toBe(4);
+    expect(counts).toEqual({ new: 2, activated: 1, dismissed: 1 });
+  });
+
+  it("shows a request as activated once the student has access, except near the end when they may renew", async () => {
+    const { course, batch, studentId, courseId } = await setup();
+    await recordEnrolmentRequest(studentId, courseId);
+    await Enrolment.create({ student: studentId, course: course._id, batch: batch._id, validFrom: new Date(), validUntil: new Date(Date.now() + 100 * DAY), source: "offline" });
+    const all = await listRequestsAdmin({ status: "all" });
+    expect(all.rows[0].status).toBe("activated");
+    expect(all.counts).toEqual({ new: 0, activated: 1, dismissed: 0 });
+    expect((await listRequestsAdmin({ status: "new" })).rows).toEqual([]);
+    expect((await listRequestsAdmin({ status: "activated" })).rows).toHaveLength(1);
+    expect(await countNewRequests()).toBe(0);
+    for (const change of [{ validUntil: new Date(Date.now() + 5 * DAY) }, { validUntil: new Date(Date.now() + 100 * DAY), status: "suspended" as const }]) {
+      await Enrolment.updateOne({}, { $set: change });
+      expect((await listRequestsAdmin({ status: "all" })).rows[0].status).toBe("new");
+      expect(await countNewRequests()).toBe(1);
+    }
+  });
+
+  it("counts access to a series through a course that includes it, but only for that student", async () => {
+    const { course, batch, studentId } = await setup();
+    const series = await Course.create({ title: "PAU Test Series", slug: "pau-series", kind: "test_series", examCategory: course.examCategory, price: 1, includedIn: [course._id] });
+    const other = new mongoose.Types.ObjectId().toString();
+    await EnrolmentRequest.create([studentId, other].map((student) => ({ student, course: series._id, status: "new" as const, lastClickedAt: new Date() })));
+    await Enrolment.create({ student: studentId, course: course._id, batch: batch._id, validFrom: new Date(), validUntil: new Date(Date.now() + 100 * DAY), source: "offline" });
+    const { rows } = await listRequestsAdmin({ status: "all" });
+    expect(rows.map((r) => [r.student.id, r.status])).toEqual([[other, "new"], [studentId, "activated"]]);
+  });
 });

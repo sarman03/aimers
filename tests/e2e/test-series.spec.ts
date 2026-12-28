@@ -255,7 +255,8 @@ test("enrolling asks for the test series only, and a course student is told they
   await visitor.close();
 
   await admin.goto("/admin/enrolments");
-  await expect(admin.getByRole("listitem").filter({ hasText: "Vani Visitor" }).getByText("Test series", { exact: true })).toBeVisible();
+  await expect(admin.getByRole("row").filter({ hasText: "Vani Visitor" }).getByText("Test series", { exact: true })).toBeVisible();
+  if (process.env.SHOTS) await admin.screenshot({ path: `${process.env.SHOTS}/enrolments-new-${test.info().project.name}.png`, fullPage: true });
 
   const student = await login(browser, "series-course@example.com", `/student/enrol/${slug}`);
   await expect(student.getByText("You already have this test series.")).toBeVisible();

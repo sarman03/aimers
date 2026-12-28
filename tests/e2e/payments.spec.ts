@@ -48,7 +48,7 @@ test("a student enrols through WhatsApp and an admin unlocks all courses from th
 
   const admin = await login(browser, ENROL_ADMIN, "/admin/enrolments");
   await expect(admin.getByRole("heading", { level: 1, name: "Enrolment requests" })).toBeVisible();
-  const row = admin.getByRole("listitem").filter({ hasText: "Bhavna Buyer" });
+  const row = admin.getByRole("row").filter({ hasText: "Bhavna Buyer" });
   await expect(row.getByText("PPMET & Nursing Course 2027")).toBeVisible();
   await row.getByRole("link", { name: "Activate access" }).click();
   await expect(admin.getByRole("heading", { level: 1, name: "Record offline payment" })).toBeVisible();
@@ -62,8 +62,11 @@ test("a student enrols through WhatsApp and an admin unlocks all courses from th
   await admin.getByRole("button", { name: "Record payment" }).click();
   await expect(admin.getByText("Payment recorded and access activated.")).toBeVisible();
   expect((await latestEmail(admin.request, BUYER, paid)).subject).toMatch(/^You're enrolled: .*PAU CET & BSET Course 2027/);
-  await admin.goto("/admin/enrolments?status=activated");
-  await expect(admin.getByRole("listitem").filter({ hasText: "Bhavna Buyer" })).toBeVisible();
+  await admin.goto("/admin/enrolments");
+  await expect(row.getByText("Activated", { exact: true })).toBeVisible();
+  await expect(row.getByRole("link", { name: "Activate access" })).toHaveCount(0);
+  await expect(row.getByRole("button")).toHaveCount(0);
+  if (process.env.SHOTS) await admin.screenshot({ path: `${process.env.SHOTS}/enrolments-${test.info().project.name}.png`, fullPage: true });
   await admin.close();
 
   await student.goto("/student/courses");
